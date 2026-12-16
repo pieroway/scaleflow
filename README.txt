@@ -1,4 +1,4 @@
-SCALEFLOW 1.0 — Progressive Web App
+SCALEFLOW 1.1 — Progressive Web App
 
 INSTALL ON IPHONE
 1. Unzip ScaleFlow-PWA.zip on a computer.
@@ -15,7 +15,9 @@ INSTALL ON IPHONE
 PRACTICE
 Start/Pause/Resume and Tempo are always in the top toolbar. Tempo changes
 retain the generated notes. Tap Settings or drag the handle from the bottom
-in portrait / toward the left in landscape. Use the tabs to switch categories.
+in portrait / toward the left in landscape. Tap a section heading to expand or collapse it. The double-chevron button
+expands all sections when any are closed, or collapses all when all are open.
+Section expansion states are saved on this device.
 Drag the drawer grip down/right, tap Close, or tap outside to dismiss.
 Settings are stored on the device using localStorage when available. Each new
 session generates fresh music. Ties and slurs are generated within measures.
@@ -33,10 +35,14 @@ sw.js for future code changes. The service worker refreshes on a subsequent
 online visit; close and reopen if needed.
 
 VERIFICATION
-Chromium browser automation with a mobile-sized viewport passed initial score
-rendering, tempo preservation, tabs, instrument changes, rhythm selection,
+Version 1.0: Chromium browser automation with a mobile-sized viewport passed initial score
+rendering, tempo preservation, instrument changes, rhythm selection,
 engraving settings, continuous scrolling, play/pause, landscape layout and
 simulated pointer drag opening/closing. Local HTTP navigation in the test
 environment was blocked, so actual service-worker caching, persistence across
 reloads and Safari/iPhone installation/audio have not been verified. The app
-has not been published to an external host.
+was not published during the original test.
+
+Version 1.1: JavaScript syntax and section logic tests passed, including
+independent and global toggles, saved expansion state, and legacy tab migration.
+The revised drawer has not been tested in a real browser or on an iPhone.

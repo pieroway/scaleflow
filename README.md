@@ -1,4 +1,4 @@
-# ScaleFlow 1.0
+# ScaleFlow 1.1
 
 An installable, offline-capable music practice web app for wind instruments.
 
@@ -11,4 +11,6 @@ An installable, offline-capable music practice web app for wind instruments.
 5. Open that URL in Safari on iPhone, choose Share > Add to Home Screen, enable Open as Web App, then Add.
 6. Launch while online and check for Offline ready before testing offline.
 
-No build step or backend is required. All app and manifest paths are relative, so project-site deployment is supported. The `.nojekyll` file bypasses Jekyll processing. Future updates should increment the cache version in `sw.js` and commit the changed files. The public repository and published site are accessible to others. See README.txt for original app notes and verification limitations. Actual GitHub deployment, service-worker caching and physical iPhone operation have not been verified.
+Settings use independently expandable sections; the double-chevron button expands or collapses all sections. Expansion states persist on this device.
+
+No build step or backend is required. All app and manifest paths are relative, so project-site deployment is supported. The `.nojekyll` file bypasses Jekyll processing. Future updates should increment the cache version in `sw.js` and commit the changed files. The public repository and published site are accessible to others. See README.txt for original app notes and verification limitations. See README.txt for test coverage and limitations.
