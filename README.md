@@ -4,28 +4,11 @@ ScaleFlow is a music sight-reading practice app for wind players. It generates a
 
 ## Take a look
 
-![ScaleFlow practice score on a phone](docs/screenshots/practice-mobile.png)
+<img src="docs/screenshots/practice-mobile.png" alt="ScaleFlow practice score on a phone" width="273">
 
 ### Settings by category
 
-<table>
-  <tr>
-    <td valign="top"><img src="docs/screenshots/settings-display.png" alt="Expanded Display settings" width="320"></td>
-    <td valign="top"><img src="docs/screenshots/settings-instrument.png" alt="Expanded Instrument settings" width="320"></td>
-  </tr>
-  <tr>
-    <td valign="top"><img src="docs/screenshots/settings-rhythm.png" alt="Expanded Rhythm settings" width="320"></td>
-    <td valign="top"><img src="docs/screenshots/settings-engraving.png" alt="Expanded Engraving settings" width="320"></td>
-  </tr>
-  <tr>
-    <td valign="top"><img src="docs/screenshots/settings-audio.png" alt="Expanded Audio settings" width="320"></td>
-    <td valign="top"><img src="docs/screenshots/settings-sync.png" alt="Expanded Sync settings" width="320"></td>
-  </tr>
-  <tr>
-    <td valign="top"><img src="docs/screenshots/settings-exercise.png" alt="Expanded Exercise settings" width="320"></td>
-    <td></td>
-  </tr>
-</table>
+![Seven settings categories in a three-column masonry layout](docs/screenshots/settings-masonry.png)
 
 ## Start practicing
 
