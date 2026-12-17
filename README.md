@@ -14,3 +14,5 @@ An installable, offline-capable music practice web app for wind instruments.
 Settings use independently expandable sections; the double-chevron button expands or collapses all sections. Expansion states persist on this device.
 
 No build step or backend is required. All app and manifest paths are relative, so project-site deployment is supported. The `.nojekyll` file bypasses Jekyll processing. Future updates should increment the cache version in `sw.js` and commit the changed files. The public repository and published site are accessible to others. See README.txt for original app notes and verification limitations. See README.txt for test coverage and limitations.
+
+Music notation glyphs use Bravura by Steinberg Media Technologies GmbH, bundled as `fonts/Bravura.woff2` under the SIL Open Font License 1.1. See `fonts/LICENSE-Bravura.txt`. The browser downloads and caches the font with the app, so users do not need to install it.

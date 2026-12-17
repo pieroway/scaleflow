@@ -23,7 +23,7 @@ In Page mode, swipe right for the previous page or left for the next page.
 The arrows above the score also turn pages. Manual turns pause playback.
 With Repeat on, drag across bars to select a passage. Manual page turns switch
 Repeat off. Turn it on again to recall the passage saved on that page.
-Page history lasts until you generate new music or reload.
+Page history lasts until you start a new session or reload.
 Settings are stored on the device using localStorage when available. Each new
 session generates fresh music. Ties and slurs are generated within measures.
 Reference sounds are synthesized, not instrument recordings.

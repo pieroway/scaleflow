@@ -16,13 +16,28 @@
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
     const groups = [
-        ['Display', select('mode', 'Display mode', [['page', 'Page mode'], ['scroll', 'Scrolling mode']], 'page') + grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + select('transition', 'Page / system transition', [['flip', 'Page flip'], ['slide', 'Slide left'], ['instant', 'Instant'], ['continuous', 'Continuous scroll']], 'flip') + grid(select('speed', 'Transition speed', [[150, '150 ms'], [300, '300 ms'], [500, '500 ms'], [750, '750 ms']], 300), button('test', 'Preview')) + grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
-        ['Instrument', select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'flute') + grid(select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass']], 'treble'), select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C')) + `<p id='sig'>No sharps or flats</p>` + select('range', 'Written range', [['28,35', 'C4 – C5']], '28,35') + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') + select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0)],
-        ['Rhythm', select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) + `<p id='rhythmmsg'>4 beats per measure</p>` + grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 0], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 1], [.25, '𝅘𝅥𝅯 Sixteenth', 1]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) + select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0)],
-        ['Engraving', select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'traditional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties'), check('slurs', 'Legato slurs')) + `<p>Ties sustain identical pitches. Slurs approximate legato playback. Both are generated within measures.</p>`],
-        ['Audio', select('audio', 'Audio mode', [['along', 'Play along'], ['preview', 'Preview'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + grid(select('lead', 'Preview timing', [[.5, '½ beat ahead'], [1, '1 beat ahead'], [2, '2 beats ahead']], 1), select('tone', 'Reference sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'flute')) + slider('vol', 'Volume', 0, 100, 1, 50, '50%') + grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>A = 440 Hz · Synthesized reference tones.</p>`],
-        ['Sync', slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + `<p>Negative values play the reference earlier. Tempo changes retain notes but may briefly interrupt a sounding tone.</p>`],
-        ['Exercise', `<p>Generate fresh music using your current settings. The app saves your settings on this device, but a new session generates a fresh exercise.</p>` + button('reset', '↻ Generate new music') + `<p>ScaleFlow 1.1 · Works offline after initial load and caching. No account, microphone or external audio samples required.</p>`]];
+        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Scrolling mode</strong> moves one line past the PLAY marker as you play.</p>` +
+            select('mode', 'Display mode', [['page', 'Page mode'], ['scroll', 'Scrolling mode']], 'page') + `<p>A <strong>system</strong> is one line of music. Choose how many measures (bars) go on each line. In Page mode, <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
+            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Choose how the music moves to the next page or line. Shorter times give faster transitions. For uninterrupted movement, choose <strong>Continuous scroll</strong> in Scrolling mode.</p>` +
+            select('transition', 'Page / system transition', [['flip', 'Page flip'], ['slide', 'Slide left'], ['instant', 'Instant'], ['continuous', 'Continuous scroll']], 'flip') + grid(select('speed', 'Transition speed', [[150, '150 ms'], [300, '300 ms'], [500, '500 ms'], [750, '750 ms']], 300), button('test', 'Preview')) + `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
+            grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
+        ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
+            select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'flute') + grid(select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass']], 'treble'), select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C')) + `<p id='sig'>No sharps or flats</p>` + `<p>Start with a <strong>written range</strong> you can play comfortably. Practice scales for stepwise motion, then try random notes and intervals to practice jumps.</p>` +
+            select('range', 'Written range', [['28,35', 'C4 – C5']], '28,35') + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
+            check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
+            select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0)],
+        ['Rhythm', `<p>The top number tells you how many beats to count in each measure. In 3/4, count “1, 2, 3” and begin again. Changing rhythm settings starts a fresh exercise.</p>` +
+            select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) + `<p id='rhythmmsg'>4 beats per measure</p>` + `<p>Start with <strong>Quarter only</strong> for one note per beat. Half notes last two beats and whole notes last four. Fit two eighths or four sixteenths into one beat.</p>` +
+            grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 0], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 1], [.25, '𝅘𝅥𝅯 Sixteenth', 1]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) + `<p>A <strong>whole-bar rest</strong> means staying silent for the entire measure. Keep counting so you come back in on time. At 25%, roughly one in four measures after the first will be a rest.</p>` +
+            select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0)],
+        ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
+            select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'traditional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties'), check('slurs', 'Legato slurs')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. Changing ties or slurs generates fresh music.</p>`],
+        ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it. <strong>Preview</strong> lets you hear the next pitch early. Choose how far ahead to listen with Preview timing.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
+            select('audio', 'Audio mode', [['along', 'Play along'], ['preview', 'Preview'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + grid(select('lead', 'Preview timing', [[.5, '½ beat ahead'], [1, '1 beat ahead'], [2, '2 beats ahead']], 1), select('tone', 'Reference sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'flute')) + slider('vol', 'Volume', 0, 100, 1, 50, '50%') + `<p>Start and Resume give you one measure of count-in clicks at your tempo. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p>` +
+            grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>Use <strong>Hear next</strong> to check the upcoming pitch without moving forward. Reference sounds are synthesized and tuned to A = 440 Hz.</p>`],
+        ['Sync', `<p>In <strong>Play along</strong>, each note should sound as it turns red. In <strong>Preview</strong>, you should hear it ahead of the beat by the amount you chose under Audio.</p>
+            <p>Your device, headphones or earbuds can delay the sound, especially over Bluetooth. If the timing feels off, adjust Sync while the music plays.</p>` + slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + `<p><strong>Sound late?</strong> Move left to play it earlier. <strong>Sound early?</strong> Move right to play it later. Use the buttons for small adjustments. Zero removes the adjustment.</p>`],
+        ['Exercise', `<p>Want another try at a difficult passage? Go back with the page arrows and use <strong>Repeat</strong> to select the bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`]];
     $('fields').innerHTML = groups.map(([title, html], i) => `<section class='settingSection'><h3><button type='button' class='sectionHeader' id='section${i}' aria-expanded='false' aria-controls='group${i}'><span>${title}</span><span class='chevron' aria-hidden='true'></span></button></h3><div id='group${i}' class='fields' role='region' aria-labelledby='section${i}' hidden>${html}</div></section>`).join('');
     const zoomHelp = $('zoomHelp'), fitHint = $('fitHint');
     let hintPinned = false;
@@ -127,7 +142,7 @@
     }
     const loopStart = () => loop ? loop.first * M : 0;
     const loopLength = () => (loop.end - loop.first) * M;
-    const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000, preview = () => v('audio') === 'preview' ? n('lead') : 0, initial = () => loopStart() - Math.max(1, preview()) - .4 / beat;
+    const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000, preview = () => v('audio') === 'preview' ? n('lead') : 0, initial = () => loopStart() - preview();
     const page = () => v('mode') === 'page', continuous = () => !page() && v('transition') === 'continuous', size = () => n('barsper') * (page() ? systemsPerPage() : 1), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() && adaptivePage() ? currentPage().index : Math.floor(measure() / size());
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function name(p) { return letters[p.d % 7] + (p.a ? sym(p.a) : '') + (v('format') === 'octave' ? Math.floor(p.d / 7) : ''); }
@@ -173,6 +188,16 @@
         }
     }
     function schedule() {
+        if (countIn) {
+            const now = clock();
+            while (countIn.next < M) {
+                const delay = countIn.start + countIn.next * beat - now;
+                if (delay > .12) break;
+                if (delay >= -.1) sound(null, true, delay, countIn.next === 0);
+                countIn.next++;
+            }
+            return;
+        }
         if (!running) return;
         const now = clock(), horizon = now + .12;
         if (['along', 'preview'].includes(v('audio'))) {
@@ -209,11 +234,19 @@
         }
         schedule();
     }
-    function changeTempo(value) { const bpm = Math.max(20, Math.min(240, Math.round(Number(value) / 5) * 5)); if (!Number.isFinite(bpm)) return; const nb = 60 / bpm; $('tempo').value = bpm; $('bpm').textContent = bpm + ' BPM'; if (nb !== beat) { if (running) { const now = clock(); pos = (now - anchor) / beat; updateActive(); stopSounds(); beat = nb; anchor = now - pos * beat; requeue(); } else { beat = nb; if (!started) pos = initial(); } } status(); draw(true); save(); }
+    function changeTempo(value) { const bpm = Math.max(20, Math.min(240, Math.round(Number(value) / 5) * 5)); if (!Number.isFinite(bpm)) return; const nb = 60 / bpm; $('tempo').value = bpm; $('bpm').textContent = bpm + ' BPM'; if (nb !== beat) { if (countIn) {
+            const now = clock(), elapsed = Math.max(0, (now - countIn.start) / beat);
+            stopSounds();
+            beat = nb;
+            countIn.start = now - elapsed * beat;
+            countIn.next = Math.ceil(elapsed);
+            schedule();
+        } else if (running) { const now = clock(); pos = (now - anchor) / beat; updateActive(); stopSounds(); beat = nb; anchor = now - pos * beat; requeue(); } else { beat = nb; if (!started) pos = initial(); } } status(); draw(true); save(); }
+    const glyph = (x, y, char, size = 48, anchor = 'middle') => `<text x='${x}' y='${y}' font-family='Bravura' font-size='${size}' text-anchor='${anchor}' fill='currentColor'>${char}</text>`;
     const line = (x, y, X, Y, col = '#303030', w = 1) => `<path d='M${x} ${y}L${X} ${Y}' stroke='${col}' stroke-width='${w}' fill='none'/>`, text = (x, y, t, s = 12, col = '#222', a = 'middle') => `<text x='${x}' y='${y}' font-size='${s}' text-anchor='${a}' fill='${col}'>${t}</text>`;
     function staff(x, X, B) { let s = ''; for (let j = 0; j < 5; j++)s += line(x, B - j * 12, X, B - j * 12); return s; }
-    const prefixWidth = () => 96 + Math.abs(sigs[v('key')]) * 15;
-    function prefix(B, meter = true) { let s = `<g transform='translate(0 ${B - 154})'>`; if (v('clef') === 'bass') s += `<path d='M19 118 C12 103 39 97 41 116 C43 130 29 143 16 149 C31 137 34 125 32 116 C30 107 21 108 22 117' fill='#222'/><circle cx='20' cy='118' r='5'/><circle cx='49' cy='112' r='2.5'/><circle cx='49' cy='124' r='2.5'/>`; else s += `<path d='M25 174 C39 184 45 168 41 153 L28 101 C23 83 34 67 39 78 C51 100 29 112 20 124 C7 144 30 163 47 147 C59 134 37 122 28 134 C23 141 27 149 34 150' stroke='#222' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='27' cy='174' r='4'/>`; const k = sigs[v('key')], bass = v('clef') === 'bass', ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]); for (let j = 0; j < Math.abs(k); j++)s += text(63 + j * 15, 154 - ps[j] * 6 + 5, k > 0 ? '♯' : '♭', 23); if (meter) { const x = 73 + Math.abs(k) * 15; s += `<g font-weight='bold'>${text(x, 128, M, 27)}${text(x, 152, 4, 27)}</g>`; } return s + '</g>'; }
+    const prefixWidth = () => 90 + Math.abs(sigs[v('key')]) * 6;
+    function prefix(B, meter = true) { let s = `<g transform='translate(0 ${B - 154})'>`; s += glyph(v('clef') === 'bass' ? 30 : 28, v('clef') === 'bass' ? 118 : 142, v('clef') === 'bass' ? '\uE062' : '\uE050', 72); const k = sigs[v('key')], bass = v('clef') === 'bass', ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]); for (let j = 0; j < Math.abs(k); j++)s += `<g transform='translate(${63 + j * 6} ${154 - ps[j] * 6 + 5}) scale(.62 .62)'>${glyph(0, 0, k > 0 ? '\uE262' : '\uE260', 48)}</g>`; if (meter) { const x = 73 + Math.abs(k) * 6; s += `<g font-weight='bold'>${text(x, 128, M, 27)}${text(x, 152, 4, 27)}</g>`; } return s + '</g>'; }
     function isRed(e) {
         if (e.i === active || (manual.get(e.i) || 0) > performance.now()) return true;
         if (!running || v('audio') !== 'preview') return false;
@@ -238,7 +271,7 @@
         if (first.d === 4) return [{ e: first, x: x + (first.accidental ? 34 : 24) }];
         const prop = v('spacing') === 'proportional', ws = weights(bar), total = ws.reduce((a, b) => a + b, 0); let used = 0; return bar.notes.map((e, j) => { const px = prop ? x + 24 + (w - 48) * e.local / M : x + 14 + (w - 28) * (used + ws[j] * .5) / total; used += ws[j]; return { e, x: px }; }); }
     function scrollWidth(bar) { return v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
-    function head(item, B, nameY, stem) { const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom(), whole = e.d === 4, hollow = e.d >= 2, down = stem ? stem.down : step >= 4, sx = x + (down ? -6 : 6), tip = stem ? stem.y : y + (down ? 33 : -33); let s = `<g class='note${isRed(e) ? ' red' : ''}' data-note='${e.i}'><title>${name(e.p)}</title><rect x='${x - 12}' y='${y - 20}' width='24' height='40' fill='transparent'/>`; for (let j = -2; j >= step; j -= 2)s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3); for (let j = 10; j <= step; j += 2)s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3); if (e.accidental) s += text(x - 12, y + 5, e.accidental, 21, 'currentColor', 'end'); s += `<ellipse cx='${x}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${x} ${y})' fill='${hollow ? 'white' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`; if (!whole) { s += line(sx, y, sx, tip, 'currentColor', 1.6); if (!stem && e.d < 1) { const sign = down ? -1 : 1, flags = e.d === .25 ? 2 : 1; for (let f = 0; f < flags; f++) { const fy = tip + sign * f * 8; s += `<path d='M${sx} ${fy} Q${sx + 16} ${fy + sign * 10} ${sx + 8} ${fy + sign * 23} Q${sx + 11} ${fy + sign * 13} ${sx} ${fy + sign * 8}Z' fill='currentColor'/>`; } } } if (c('names')) s += text(x, nameY, name(e.p), 13, 'currentColor'); return s + '</g>'; }
+    function head(item, B, nameY, stem) { const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom(), whole = e.d === 4, hollow = e.d >= 2, down = stem ? stem.down : step >= 4, sx = x + (down ? -6 : 6), tip = stem ? stem.y : y + (down ? 33 : -33); let s = `<g class='note${isRed(e) ? ' red' : ''}' data-note='${e.i}'><title>${name(e.p)}</title><rect x='${x - 12}' y='${y - 20}' width='24' height='40' fill='transparent'/>`; for (let j = -2; j >= step; j -= 2)s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3); for (let j = 10; j <= step; j += 2)s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3); if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', 48, 'end'); s += `<ellipse cx='${x}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${x} ${y})' fill='${hollow ? 'white' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`; if (!whole) { s += line(sx, y, sx, tip, 'currentColor', 1.6); if (!stem && e.d < 1) { const sign = down ? -1 : 1, flags = e.d === .25 ? 2 : 1; for (let f = 0; f < flags; f++) { const fy = tip + sign * f * 8; s += `<path d='M${sx} ${fy} Q${sx + 16} ${fy + sign * 10} ${sx + 8} ${fy + sign * 23} Q${sx + 11} ${fy + sign * 13} ${sx} ${fy + sign * 8}Z' fill='currentColor'/>`; } } } if (c('names')) s += text(x, nameY, name(e.p), 13, 'currentColor'); return s + '</g>'; }
     function drawBar(items, B, nameY) {
         const { e: first, x: center } = items[0];
         if (first.rest) {
@@ -366,7 +399,7 @@
         }
         return { W, H: step * rows, s };
     }
-    function renderScroll(p, test = false) { const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1)), { B, H } = metrics(), h = H + 20, marker = L + 30, chunk = n('barsper'), m = test ? p * chunk : measure(), bar = barAt(m), local = test ? 0 : pos - m * M, w0 = scrollWidth(bar), its = layout(bar, 0, w0); let i = 0; while (i + 1 < its.length && its[i + 1].e.local <= local) i++; const a = its[i], b = its[i + 1], nextX = b ? b.x : layout(barAt(m + 1), w0, scrollWidth(barAt(m + 1)))[0].x, vx = local < 0 ? a.x + local * 55 : reduced() ? a.x : a.x + (nextX - a.x) * Math.max(0, Math.min(1, (local - a.e.local) / a.e.d)); let s = `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>` + staff(10, W, B + 12) + prefix(B + 12) + line(marker, 19, marker, h - 11, '#23786e') + text(marker, 12, 'PLAY', 10, '#23786e') + `<g clip-path='url(#clip)'>`; const first = Math.max(0, m - 1, continuous() ? 0 : p * chunk), end = continuous() ? m + 12 : (p + 1) * chunk; let origin = first < m ? -scrollWidth(barAt(first)) : 0; for (let k = first; k < end; k++) { const br = barAt(k), x = marker + origin - vx, w = scrollWidth(br); if (x > W + 40) break; if (x + w > L - 30) { s += repeatMark(br, x, w, B + 12); if (c('numbers')) s += text(x + 5, B - 60, k + 1, 11, '#69727a', 'start'); s += drawBar(layout(br, x, w), B + 12, h - 10); if (c('bars')) s += line(x + w, B - 36, x + w, B + 12, '#222', 1.6); } origin += w; } return { W, H: h, s: s + '</g>' }; }
+    function renderScroll(p, test = false) { const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1)), { B, H } = metrics(), h = H + 20, marker = L + 18, chunk = n('barsper'), m = test ? p * chunk : measure(), bar = barAt(m), local = test ? 0 : pos - m * M, w0 = scrollWidth(bar), its = layout(bar, 0, w0); let i = 0; while (i + 1 < its.length && its[i + 1].e.local <= local) i++; const a = its[i], b = its[i + 1], nextX = b ? b.x : layout(barAt(m + 1), w0, scrollWidth(barAt(m + 1)))[0].x, vx = local < 0 ? a.x + local * 55 : reduced() ? a.x : a.x + (nextX - a.x) * Math.max(0, Math.min(1, (local - a.e.local) / a.e.d)); let s = `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>` + staff(10, W, B + 12) + prefix(B + 12) + line(marker, 19, marker, h - 11, '#23786e') + text(marker, 12, 'PLAY', 10, '#23786e') + `<g clip-path='url(#clip)'>`; const first = Math.max(0, m - 1, continuous() ? 0 : p * chunk), end = continuous() ? m + 12 : (p + 1) * chunk; let origin = first < m ? -scrollWidth(barAt(first)) : 0; for (let k = first; k < end; k++) { const br = barAt(k), x = marker + origin - vx, w = scrollWidth(br); if (x > W + 40) break; if (x + w > L - 30) { s += repeatMark(br, x, w, B + 12); if (c('numbers')) s += text(x + 5, B - 60, k + 1, 11, '#69727a', 'start'); s += drawBar(layout(br, x, w), B + 12, h - 10); if (c('bars')) s += line(x + w, B - 36, x + w, B + 12, '#222', 1.6); } origin += w; } return { W, H: h, s: s + '</g>' }; }
     function apply(data) { svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`); const width = paper.clientWidth || 360, height = paper.clientHeight || 300; const fit = Math.min(width / data.W, height / data.H); const displayWidth = Math.min(width, data.W * fit); stage.style.width = displayWidth + 'px'; stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px'; svg.innerHTML = data.s; }
     function clearAnimation() { clearTimeout(turnTimer); for (const a of animations) a.cancel(); animations = []; if (old) old.remove(); old = null; }
     function cancelTurn() { clearAnimation(); clearTimeout(testTimer); testing = false; }
@@ -374,14 +407,37 @@
     function animateTurn(snapshot) { clearAnimation(); if (!canAnimate()) return; old = snapshot; old.removeAttribute('id'); old.classList.add('old'); old.setAttribute('aria-hidden', 'true'); const clip = old.querySelector('clipPath'); if (clip) { clip.id = 'oldclip'; for (const el of old.querySelectorAll('[clip-path]')) el.setAttribute('clip-path', 'url(#oldclip)'); } stage.appendChild(old); const opt = { duration: n('speed'), easing: 'ease-in-out', fill: 'both' }; if (v('transition') === 'slide') { animations.push(old.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], opt), svg.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], opt)); } else { old.style.transformOrigin = 'left center'; old.style.backfaceVisibility = 'hidden'; animations.push(old.animate([{ transform: 'rotateY(0deg)', opacity: 1 }, { transform: 'rotateY(-65deg)', opacity: 1, offset: .65 }, { transform: 'rotateY(-95deg)', opacity: 0 }], opt)); } turnTimer = setTimeout(clearAnimation, n('speed') + 20); }
     function draw(force = false) { if (testing) return; const p = section(), sig = [p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (!page() || force || sig !== signature) { const snap = changed && seen >= 0 && p === seen + 1 && running && !continuous() && canAnimate() ? svg.cloneNode(true) : null; if (changed) cancelTurn(); apply(page() ? renderPage(p) : renderScroll(p)); signature = sig; if (changed) { seen = p; paper.scrollLeft = paper.scrollTop = 0; if (snap) animateTurn(snap); } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
     function describe() { const k = sigs[v('key')]; $('transition').querySelector('[value=continuous]').disabled = page(); if (page() && v('transition') === 'continuous') $('transition').value = 'flip'; $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : continuous() ? 'Continuous scroll' : 'Scroll'); $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · '); $('speed').disabled = !['flip', 'slide'].includes(v('transition')); $('systems').disabled = !page(); $('barsper').disabled = continuous(); $('lead').disabled = v('audio') !== 'preview'; $('hear').disabled = v('audio') === 'silent'; $('format').disabled = !c('names'); $('accent').disabled = !c('metro'); $('accidentals').disabled = v('key') === 'Chromatic'; $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic'; }
-    function status() { const s = running ? (pos < loopStart() ? 'Count-in' : 'Playing') : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= loopStart() ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); if (repeatEnabled && !loop) $('position').textContent = 'Tap a bar or drag across bars';
+    function status() { const s = countIn ? 'Count-in ' + countIn.remaining : running ? 'Playing' : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running || countIn ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= loopStart() ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); if (repeatEnabled && !loop) $('position').textContent = 'Tap a bar or drag across bars';
         $('start').disabled = starting || (repeatEnabled && !loop);
-        $('repeat').disabled = starting;
+        $('repeat').disabled = starting || !!countIn;
         $('pageNav').hidden = !page();
         $('prevPage').disabled = starting || !page() || section() === 0;
         $('nextPage').disabled = starting;
-        $('test').disabled = running || starting || continuous() || repeatEnabled; $('slower').disabled = n('tempo') <= 20; $('faster').disabled = n('tempo') >= 240; }
-    function halt() { running = false; clearInterval(timer); cancelAnimationFrame(raf); stopSounds(); cancelTurn(); }
+        $('test').disabled = running || !!countIn || starting || continuous() || repeatEnabled; $('slower').disabled = n('tempo') <= 20; $('faster').disabled = n('tempo') >= 240; }
+    // Keep the cue outside the SVG, which scrolling mode rebuilds on every frame.
+    const playbackCue = $('playbackCue');
+    let countIn = null;
+    function clearCountIn() {
+        countIn = null;
+        playbackCue.hidden = true;
+    }
+    function updatePlaybackCue(progress) {
+        if (!countIn.resume || active < 0) return;
+        const current = svg.querySelector(`[data-note="${active}"]`);
+        const symbol = current?.querySelector('ellipse') ?? current?.querySelector('rect');
+        if (!symbol) {
+            playbackCue.hidden = true;
+            return;
+        }
+        const box = symbol.getBoundingClientRect(), origin = stage.getBoundingClientRect();
+        const diameter = Math.max(34, box.width + 22);
+        playbackCue.style.width = playbackCue.style.height = diameter + 'px';
+        playbackCue.style.left = (box.left - origin.left + box.width / 2) + 'px';
+        playbackCue.style.top = (box.top - origin.top + box.height / 2) + 'px';
+        playbackCue.style.opacity = Math.min(1, (1 - progress) * 2);
+        playbackCue.hidden = false;
+    }
+    function halt() { clearCountIn(); running = false; clearInterval(timer); cancelAnimationFrame(raf); stopSounds(); cancelTurn(); }
     const guide = $('guide');
     $('help').addEventListener('click', () => {
         pause();
@@ -393,7 +449,16 @@
     guide.addEventListener('keydown', e => {
         if (e.key === 'Escape') e.stopPropagation();
     });
-    function pause() { if (running) { pos = (clock() - anchor) / beat; updateActive(); halt(); status(); draw(true); } }
+    function pause() {
+        if (!running && !countIn) return;
+        if (running) {
+            pos = (clock() - anchor) / beat;
+            updateActive();
+        }
+        halt();
+        status();
+        draw(true);
+    }
     let repeatEnabled = false, selection = null, keyboardAnchor = null, keyboardEnd = null;
     const repeatButton = $('repeat');
     function setRepeatMode(enabled) {
@@ -430,7 +495,7 @@
             selectRange(savedLoop.first, savedLoop.end - 1, false);
             return;
         }
-        if (!repeatEnabled && pos >= 0) {
+        if (!repeatEnabled && (started || pos > 0)) {
             active = barAt(measure()).notes[0].i - 1;
             updateActive();
             started = true;
@@ -477,7 +542,7 @@
         return nearest || best === 0 ? hit : null;
     }
     svg.addEventListener('pointerdown', e => {
-        if (!repeatEnabled || running || starting || panelOpen || !e.isPrimary || e.button !== 0) return;
+        if (!repeatEnabled || countIn || running || starting || panelOpen || !e.isPrimary || e.button !== 0) return;
         const first = barUnderPointer(e, false);
         if (first === null) return;
         e.preventDefault();
@@ -506,7 +571,7 @@
         else draw(true);
     });
     svg.addEventListener('keydown', e => {
-        if (!repeatEnabled || running || starting || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+        if (!repeatEnabled || countIn || running || starting || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
         e.preventDefault();
         const bars = [...svg.querySelectorAll('[data-bar]')].map(el => Number(el.dataset.bar));
         const delta = e.key === 'ArrowRight' ? 1 : -1;
@@ -560,9 +625,57 @@
     });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
     function reset() { pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
-    function tick(t) { if (!running) return; if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; } lastFrame = t; pos = (clock() - anchor) / beat; updateActive(); status(); draw(); raf = requestAnimationFrame(tick); }
-    $('start').addEventListener('click', async () => { if (running) { pause(); return; } if (starting) return; cancelTurn(); draw(true); starting = true; $('start').disabled = true; status(); const g = version, ok = await enableAudio(); if (g !== version) return; starting = false; $('start').disabled = false; if (guide.open) { status(); return; } ac = ok; anchor = clock() - pos * beat; running = true; started = true; lastFrame = 0; requeue(); status(); if (!ok && v('audio') !== 'silent') $('status').textContent = 'Audio unavailable'; timer = setInterval(schedule, 25); raf = requestAnimationFrame(tick); });
-    async function hear(i) { const e = get(i), g = version; if (!e || e.rest || v('audio') === 'silent') return; const dur = Math.min(1.5, e.d * beat * .92); if (await enableAudio() && g === version && sound(e, false, 0, false, dur)) { const until = performance.now() + dur * 1000; manual.set(i, until); draw(true); setTimeout(() => { if (g !== version) return; if (manual.get(i) === until) manual.delete(i); draw(); }, dur * 1000 + 15); } }
+    function tick(t) {
+        if (!running && !countIn) return;
+        if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
+        lastFrame = t;
+        const now = clock();
+        if (countIn) {
+            const elapsed = Math.max(0, (now - countIn.start) / beat);
+            if (elapsed < M) {
+                const remaining = M - Math.floor(elapsed);
+                if (remaining !== countIn.remaining) {
+                    countIn.remaining = remaining;
+                    status();
+                }
+                updatePlaybackCue(elapsed / M);
+                raf = requestAnimationFrame(tick);
+                return;
+            }
+            // Keep the playhead frozen until the last count-in beat has elapsed.
+            anchor = countIn.start + M * beat - pos * beat;
+            clearCountIn();
+            running = started = true;
+            requeue();
+        }
+        pos = (now - anchor) / beat;
+        updateActive();
+        status();
+        draw();
+        raf = requestAnimationFrame(tick);
+    }
+    $('start').addEventListener('click', async () => {
+        if (running || countIn) { pause(); return; }
+        if (starting) return;
+        cancelTurn();
+        starting = true;
+        status();
+        const g = version, ok = await enableAudio();
+        if (g !== version) return;
+        starting = false;
+        if (guide.open || document.hidden) { status(); return; }
+        ac = ok;
+        stopSounds();
+        countIn = { start: clock() + .04, next: 0, remaining: M, resume: started };
+        lastFrame = 0;
+        status();
+        draw(true);
+        updatePlaybackCue(0);
+        schedule();
+        timer = setInterval(schedule, 25);
+        raf = requestAnimationFrame(tick);
+    });
+    async function hear(i) { const e = get(i), g = version; if (countIn || !e || e.rest || v('audio') === 'silent') return; const dur = Math.min(1.5, e.d * beat * .92); if (await enableAudio() && g === version && !countIn && sound(e, false, 0, false, dur)) { const until = performance.now() + dur * 1000; manual.set(i, until); draw(true); setTimeout(() => { if (g !== version) return; if (manual.get(i) === until) manual.delete(i); draw(); }, dur * 1000 + 15); } }
     function rhythms() { M = n('meter'); let msg = ''; for (const el of checks) { el.disabled = Number(el.dataset.d) > M; if (el.disabled) el.checked = false; } let chosen = checks.filter(el => el.checked && !el.disabled); if (!chosen.length || M % Math.min(...chosen.map(el => Number(el.dataset.d))) !== 0) { checks[2].checked = true; chosen = checks.filter(el => el.checked && !el.disabled); msg = 'Quarters added. '; } durs = chosen.map(el => Number(el.dataset.d)); $('rhythmmsg').textContent = msg + M + ' beats / bar'; reset(); save(); }
     function sync(value) { $('sync').value = Math.max(-300, Math.min(300, value)); const a = n('sync'); $('syncval').textContent = (a < 0 ? '−' : a > 0 ? '+' : '') + Math.abs(a) + ' ms'; if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } save(); }
     function save() { try { const values = {}; for (const el of document.querySelectorAll('input[id],select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value; localStorage.setItem('scaleflow.settings.v1', JSON.stringify({ values, durations: checks.map(el => el.checked), expanded: sectionHeaders.map(el => el.getAttribute('aria-expanded') === 'true') })); } catch { } }
