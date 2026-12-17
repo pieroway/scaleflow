@@ -82,7 +82,7 @@
     let ctx = null, ac = false, running = false, starting = false, started = false, anchor = 0, pos = -1, beat = 1, raf = 0, timer = 0, voices = new Set(), version = 0, lastFrame = 0;
     let pool = [], idx = 0, dir = 1, steps = 0, limit = 4, durs = [4, 1, .5, .25], M = 4, events = [], bars = new Map(), base = 0, generated = 0, active = -1, nextAudio = 0, nextBeat = 0, manual = new Map(), seen = -1, signature = '', old = null, animations = [], turnTimer = 0, testTimer = 0, testing = false;
     const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000, preview = () => v('audio') === 'preview' ? n('lead') : 0, initial = () => -Math.max(1, preview()) - .4 / beat;
-    const page = () => v('mode') === 'page', continuous = () => !page() && v('transition') === 'continuous', size = () => n('barsper') * (page() ? systemsPerPage() : 1), measure = () => Math.max(0, Math.floor(pos / M)), section = () => page() && c('zoom') ? currentLargePage().index : Math.floor(measure() / size());
+    const page = () => v('mode') === 'page', continuous = () => !page() && v('transition') === 'continuous', size = () => n('barsper') * (page() ? systemsPerPage() : 1), measure = () => Math.max(0, Math.floor(pos / M)), section = () => page() && adaptivePage() ? currentPage().index : Math.floor(measure() / size());
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function name(p) { return letters[p.d % 7] + (p.a ? sym(p.a) : '') + (v('format') === 'octave' ? Math.floor(p.d / 7) : ''); }
     function ranges(wanted) { $('range').innerHTML = opts((v('clef') === 'bass' ? br : tr).map(p => [p.join(','), p.map(d => letters[d % 7] + Math.floor(d / 7)).join(' – ')]), wanted); }
@@ -92,7 +92,7 @@
     function barAt(m) { while (generated <= m) makeBar(); return bars.get(m); }
     function get(i) { if (i < base) return null; while (base + events.length <= i) makeBar(); return events[i - base]; }
     function updateActive() { let guard = 0; while (get(active + 1).b <= pos + .000001 && guard++ < 5000) active++; }
-    function trim() { const keep = Math.max(0, measure() - Math.max(50, size())), bar = barAt(keep); if (!bar) return; let k = Math.min(bar.notes[0].i, active - 40); if (['along', 'preview'].includes(v('audio'))) k = Math.min(k, nextAudio - 2); if (k > base) { events.splice(0, k - base); base = k; } for (const [m, b] of bars) if (m < keep && b.notes.at(-1).i < base) bars.delete(m); for (const [i, t] of manual) if (t < performance.now()) manual.delete(i); }
+    function trim() { const keep = Math.max(0, measure() - Math.max(50, page() && adaptivePage() && packedPage ? packedPage.next - packedPage.first : size())), bar = barAt(keep); if (!bar) return; let k = Math.min(bar.notes[0].i, active - 40); if (['along', 'preview'].includes(v('audio'))) k = Math.min(k, nextAudio - 2); if (k > base) { events.splice(0, k - base); base = k; } for (const [m, b] of bars) if (m < keep && b.notes.at(-1).i < base) bars.delete(m); for (const [i, t] of manual) if (t < performance.now()) manual.delete(i); }
     async function enableAudio() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw Error(); if (!ctx || ctx.state === 'closed') ctx = new AC(); if (ctx.state !== 'running') await ctx.resume(); return ctx.state === 'running'; } catch { return false; } }
     function stopSounds() { for (const o of voices) { try { o.stop(); } catch { } } voices.clear(); manual.clear(); }
     function held(e) { let last = e; while (last.tieTo) last = get(last.i + 1); return last.b - e.b + last.d * (last.legato ? .995 : .92); }
@@ -115,35 +115,34 @@
     function head(item, B, nameY, stem) { const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom(), whole = e.d === 4, hollow = e.d >= 2, down = stem ? stem.down : step >= 4, sx = x + (down ? -6 : 6), tip = stem ? stem.y : y + (down ? 33 : -33); let s = `<g class='note${isRed(e) ? ' red' : ''}' data-note='${e.i}'><title>${name(e.p)}</title><rect x='${x - 12}' y='${y - 20}' width='24' height='40' fill='transparent'/>`; for (let j = -2; j >= step; j -= 2)s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3); for (let j = 10; j <= step; j += 2)s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3); if (e.accidental) s += text(x - 12, y + 5, e.accidental, 21, 'currentColor', 'end'); s += `<ellipse cx='${x}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${x} ${y})' fill='${hollow ? 'white' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`; if (!whole) { s += line(sx, y, sx, tip, 'currentColor', 1.6); if (!stem && e.d < 1) { const sign = down ? -1 : 1, flags = e.d === .25 ? 2 : 1; for (let f = 0; f < flags; f++) { const fy = tip + sign * f * 8; s += `<path d='M${sx} ${fy} Q${sx + 16} ${fy + sign * 10} ${sx + 8} ${fy + sign * 23} Q${sx + 11} ${fy + sign * 13} ${sx} ${fy + sign * 8}Z' fill='currentColor'/>`; } } } if (c('names')) s += text(x, nameY, name(e.p), 13, 'currentColor'); return s + '</g>'; }
     function drawBar(items, B, nameY) { let s = '', beams = '', stems = new Map(); if (c('beams')) { for (let j = 0; j < items.length;) { if (items[j].e.d >= 1) { j++; continue; } const start = j, b = Math.floor(items[j].e.local); while (j < items.length && items[j].e.d < 1 && Math.floor(items[j].e.local) === b) j++; const g = items.slice(start, j); if (g.length < 2) continue; const down = g.reduce((a, it) => a + it.e.p.d - bottom(), 0) / g.length >= 4, sign = down ? 1 : -1, ys = g.map(it => pitchY(it.e, B)), x0 = g[0].x + (down ? -6 : 6), x1 = g.at(-1).x + (down ? -6 : 6), slope = Math.max(-.22, Math.min(.22, (ys.at(-1) - ys[0]) / (x1 - x0))), raw = ys.map((y, k) => y - slope * (g[k].x - g[0].x)), y0 = (down ? Math.max(...raw) : Math.min(...raw)) + sign * 34, by = x => y0 + slope * (x - x0); g.forEach(it => stems.set(it.e.i, { down, y: by(it.x + (down ? -6 : 6)) })); beams += line(x0, by(x0), x1, by(x1), '#20242a', 4.2); for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = g[k].x + (down ? -6 : 6); if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = g[k + 1].x + (down ? -6 : 6); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, nameY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom() >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) { const end = items[k], top = Math.min(...items.slice(j, k + 1).map(q => pitchY(q.e, B))) - 44; s += `<path d='M${it.x} ${y - 15} Q${(it.x + end.x) / 2} ${top - 13} ${end.x} ${pitchY(end.e, B) - 15}' fill='none' stroke='#222' stroke-width='1.6'/>`; } } } return s; }
     function metrics() { const [lo, hi] = v('range').split(',').map(Number), B = Math.max(100, 60 + (hi - bottom()) * 6), H = B + Math.max(52, (bottom() - lo) * 6 + 36) + (c('names') ? 18 : 0); return { B, H }; }
-    // Use a stable sample so denser measures cannot move page boundaries during playback.
-    let sampleBars = [];
+    const enlargement = 1.2;
+    const adaptivePage = () => c('zoom') || v('systems') === 'fill';
+    let packedPage = null;
     function systemsPerPage() {
-        if (c('zoom')) {
-            const fit = Math.max(1, Math.floor(paper.clientHeight / (metrics().H * enlargement)));
-            return v('systems') === 'fill' ? fit : Math.min(fit, n('systems'));
-        }
-        if (v('systems') !== 'fill') return n('systems');
-        const width = paper.clientWidth || 360, count = n('barsper');
-        if (!sampleBars.length) {
-            const first = bars.keys().next().value ?? 0;
-            sampleBars = Array.from({ length: 4 }, (_, i) => barAt(first + i));
-        }
-        const widths = sampleBars.slice(0, count).map(needed);
-        const musicWidth = v('spacing') === 'traditional'
-            ? widths.reduce((a, b) => a + b, 0) : count * Math.max(...widths);
-        const scale = width / Math.max(width, 280, prefixWidth() + 16 + musicWidth);
-        return Math.max(1, Math.floor(paper.clientHeight / (metrics().H * scale)));
+        if (!adaptivePage()) return n('systems');
+        const scale = c('zoom') ? enlargement : 1;
+        const fit = Math.max(1, Math.floor(paper.clientHeight / (metrics().H * scale)));
+        return v('systems') === 'fill' ? fit : Math.min(fit, n('systems'));
     }
-    const enlargement = 1.2; // Target size. A single wide measure may need a smaller scale.
-    let largePage = null;
+    function targetWidth() {
+        const width = paper.clientWidth || 360;
+        return c('zoom') ? width / enlargement : Math.max(280, width);
+    }
     function systemWidth(group) {
         const widths = group.map(needed);
         return v('spacing') === 'traditional' ? widths.reduce((a, b) => a + b, 0)
             : group.length * Math.max(...widths);
     }
-    function packLargePage(first, index, key) {
-        const available = paper.clientWidth / enlargement - prefixWidth() - 16;
-        const sets = [], limit = n('barsper'), rows = systemsPerPage();
+    function pageWidth(sets) {
+        const base = v('systems') === 'fill' ? sets.slice(0, systemsPerPage()) : sets;
+        return Math.max(targetWidth(), prefixWidth() + 16 + Math.max(...base.map(systemWidth)));
+    }
+    function packPage(first, index, key) {
+        const margin = prefixWidth() + 16;
+        const available = c('zoom') ? targetWidth() - margin : Infinity;
+        const initialRows = systemsPerPage();
+        const sets = [], limit = n('barsper');
+        let rows = initialRows;
         let next = first;
         for (let r = 0; r < rows; r++) {
             const group = [barAt(next++)];
@@ -154,29 +153,34 @@
                 next++;
             }
             sets.push(group);
+            if (v('systems') === 'fill' && sets.length === initialRows) {
+                // Lock the original staff size before using the remaining vertical space.
+                const renderedHeight = metrics().H * (paper.clientWidth || 360) / pageWidth(sets);
+                rows = Math.max(1, Math.floor(paper.clientHeight / renderedHeight));
+            }
         }
         return { first, next, index, key, sets };
     }
-    function currentLargePage() {
+    function currentPage() {
         const key = [paper.clientWidth, paper.clientHeight, v('systems'), v('barsper'),
-            v('spacing'), c('names')].join('|');
+            v('spacing'), c('names'), c('zoom')].join('|');
         const m = measure();
-        if (!largePage || largePage.key !== key || m < largePage.first || !bars.has(largePage.first)) {
+        if (!packedPage || packedPage.key !== key || m < packedPage.first || !bars.has(packedPage.first)) {
             // A long exercise may have discarded earlier bars. Reflow from retained music.
             const first = bars.keys().next().value ?? 0;
-            largePage = packLargePage(first, Math.floor(first / size()), key);
+            packedPage = packPage(first, Math.floor(first / size()), key);
         }
-        while (m >= largePage.next) {
-            largePage = packLargePage(largePage.next, largePage.index + 1, key);
+        while (m >= packedPage.next) {
+            packedPage = packPage(packedPage.next, packedPage.index + 1, key);
         }
-        return largePage;
+        return packedPage;
     }
     function pageSystems(p) {
-        if (c('zoom')) {
-            const current = currentLargePage();
+        if (adaptivePage()) {
+            const current = currentPage();
             // Preview the next page without advancing the playback cursor.
             return p === current.index ? current.sets
-                : packLargePage(current.next, current.index + 1, current.key).sets;
+                : packPage(current.next, current.index + 1, current.key).sets;
         }
         const bpr = n('barsper'), capacity = systemsPerPage(), start = p * bpr * capacity;
         // After a large resize, the beginning of a longer page may have been trimmed.
@@ -193,15 +197,20 @@
         const sets = pageSystems(p), rows = sets.length;
         const L = prefixWidth(), equal = v('spacing') !== 'traditional';
         const width = paper.clientWidth || 360;
-        const target = c('zoom') ? width / enlargement : Math.max(280, width);
-        const W = Math.max(target, L + 16 + Math.max(...sets.map(systemWidth)));
+        const W = pageWidth(sets);
         const { B, H } = metrics();
         const step = v('systems') === 'fill' ? Math.max(H, paper.clientHeight * W / width / rows) : H;
-        const R = W - 10;
         let s = '';
         for (let r = 0; r < rows; r++) {
-            const y = B + r * step + (step - H) / 2, group = sets[r];
-            const total = systemWidth(group);
+            const group = sets[r], total = systemWidth(group);
+            // A wide extra line must not reduce the size of the other systems.
+            const lineWidth = Math.max(W, L + 16 + total), R = lineWidth - 10;
+            const scale = W / lineWidth;
+            const y = B + r * step + (step - H) / 2;
+            if (scale < 1) {
+                const center = (r + 0.5) * step;
+                s += `<g transform="translate(0 ${center * (1 - scale)}) scale(${scale})">`;
+            }
             let x = L;
             s += staff(10, R, y) + prefix(y, r === 0 && p === 0);
             for (const bar of group) {
@@ -211,6 +220,7 @@
                 x += w;
                 if (c('bars')) s += line(x, y - 48, x, y, '#222', 1.6);
             }
+            if (scale < 1) s += '</g>';
         }
         return { W, H: step * rows, s };
     }
@@ -225,7 +235,7 @@
     function status() { const s = running ? (pos < 0 ? 'Count-in' : 'Playing') : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= 0 ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); $('test').disabled = running || starting || continuous(); $('slower').disabled = n('tempo') <= 20; $('faster').disabled = n('tempo') >= 240; }
     function halt() { running = false; clearInterval(timer); cancelAnimationFrame(raf); stopSounds(); cancelTurn(); }
     function pause() { if (running) { pos = (clock() - anchor) / beat; updateActive(); halt(); status(); draw(true); } }
-    function reset() { version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; base = 0; generated = 0; events = []; bars.clear(); largePage = null; sampleBars = []; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; base = 0; generated = 0; events = []; bars.clear(); packedPage = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) { if (!running) return; if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; } lastFrame = t; pos = (clock() - anchor) / beat; updateActive(); status(); draw(); trim(); raf = requestAnimationFrame(tick); }
     $('start').addEventListener('click', async () => { if (running) { pause(); return; } if (starting) return; cancelTurn(); draw(true); starting = true; $('start').disabled = true; status(); const g = version, ok = await enableAudio(); if (g !== version) return; starting = false; $('start').disabled = false; ac = ok; anchor = clock() - pos * beat; running = true; started = true; lastFrame = 0; requeue(); status(); if (!ok && v('audio') !== 'silent') $('status').textContent = 'Audio unavailable'; timer = setInterval(schedule, 25); raf = requestAnimationFrame(tick); });
     async function hear(i) { const e = get(i), g = version; if (!e || v('audio') === 'silent') return; const dur = Math.min(1.5, e.d * beat * .92); if (await enableAudio() && g === version && sound(e, false, 0, false, dur)) { const until = performance.now() + dur * 1000; manual.set(i, until); draw(true); setTimeout(() => { if (g !== version) return; if (manual.get(i) === until) manual.delete(i); draw(); }, dur * 1000 + 15); } }
