@@ -1,5 +1,5 @@
-const CACHE='scaleflow-v1.1.13';
-const FILES=['./','./index.html','./style.css?v=1.1.13','./app.js?v=1.1.13','./manifest.webmanifest','./fonts/Bravura.woff2','./icon-180.png','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
+const CACHE='scaleflow-v1.1.21';
+const FILES=['./','./index.html','./style.css?v=1.1.13','./app.js?v=1.1.21','./samples/manifest.json','./manifest.webmanifest','./fonts/Bravura.woff2','./icon-180.png','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);const response=await fetch('./samples/manifest.json');if(!response.ok)throw Error('Sample list unavailable');const manifest=await response.json();const files=[...new Set(Object.values(manifest).flat().map(item=>'./samples/'+item.file))];await cache.addAll([...FILES,...files]);await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('scaleflow-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));return;}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});

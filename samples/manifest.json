@@ -1,0 +1,348 @@
+{
+  "flute": [
+    {
+      "midi": 60,
+      "file": "flute-60.mp3",
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_C4_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 64,
+      "file": "flute-64.mp3",
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_E4_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 72,
+      "file": "flute-72.mp3",
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_C5_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 76,
+      "file": "flute-76.mp3",
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_E5_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 84,
+      "file": "flute-84.mp3",
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_C6_v1_1.wav",
+      "library": "vsco"
+    }
+  ],
+  "piccolo": [
+    {
+      "midi": 72,
+      "file": "piccolo-72.mp3",
+      "source": "Woodwinds/Piccolo/Sus/piccolo_C5_sustain1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 79,
+      "file": "piccolo-79.mp3",
+      "source": "Woodwinds/Piccolo/Sus/piccolo_G5_sustain1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 84,
+      "file": "piccolo-84.mp3",
+      "source": "Woodwinds/Piccolo/Sus/piccolo_C6_sustain1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 91,
+      "file": "piccolo-91.mp3",
+      "source": "Woodwinds/Piccolo/Sus/piccolo_G6_sustain1.wav",
+      "library": "vsco"
+    }
+  ],
+  "trombone": [
+    {
+      "midi": 41,
+      "file": "trombone-41.mp3",
+      "source": "Brass/Tenor Trombone/sus/tenortbn_sus_F2_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 48,
+      "file": "trombone-48.mp3",
+      "source": "Brass/Tenor Trombone/sus/tenortbn_sus_C3_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 51,
+      "file": "trombone-51.mp3",
+      "source": "Brass/Tenor Trombone/sus/tenortbn_sus_D#3_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 53,
+      "file": "trombone-53.mp3",
+      "source": "Brass/Tenor Trombone/sus/tenortbn_sus_F3_v1_1.wav",
+      "library": "vsco"
+    }
+  ],
+  "basstrombone": [
+    {
+      "midi": 36,
+      "file": "basstrombone-36.mp3",
+      "source": "Brass/OldTrombone/Sustain/Trombone_Sustain_C2_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 41,
+      "file": "basstrombone-41.mp3",
+      "source": "Brass/OldTrombone/Sustain/Trombone_Sustain_F2_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 48,
+      "file": "basstrombone-48.mp3",
+      "source": "Brass/OldTrombone/Sustain/Trombone_Sustain_C3_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 53,
+      "file": "basstrombone-53.mp3",
+      "source": "Brass/OldTrombone/Sustain/Trombone_Sustain_F3_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 55,
+      "file": "basstrombone-55.mp3",
+      "source": "Brass/OldTrombone/Sustain/Trombone_Sustain_G3_v2_1.wav",
+      "library": "vsco"
+    }
+  ],
+  "tuba": [
+    {
+      "midi": 29,
+      "file": "tuba-29.mp3",
+      "source": "Brass/Tuba/sus/Tuba3_sus_F1_v1_rr1_Mid.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 34,
+      "file": "tuba-34.mp3",
+      "source": "Brass/Tuba/sus/Tuba3_sus_A#1_v1_rr1_Mid.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 41,
+      "file": "tuba-41.mp3",
+      "source": "Brass/Tuba/sus/Tuba3_sus_F2_v1_rr1_Mid.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 46,
+      "file": "tuba-46.mp3",
+      "source": "Brass/Tuba/sus/Tuba3_sus_A#2_v1_rr1_Mid.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 50,
+      "file": "tuba-50.mp3",
+      "source": "Brass/Tuba/sus/Tuba3_sus_D3_v1_rr1_Mid.wav",
+      "library": "vsco"
+    }
+  ],
+  "bassoon": [
+    {
+      "midi": 36,
+      "file": "bassoon-36.mp3",
+      "source": "Woodwinds/Bassoon/sus/PSBassoon_C2_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 43,
+      "file": "bassoon-43.mp3",
+      "source": "Woodwinds/Bassoon/sus/PSBassoon_G2_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 48,
+      "file": "bassoon-48.mp3",
+      "source": "Woodwinds/Bassoon/sus/PSBassoon_C3_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 56,
+      "file": "bassoon-56.mp3",
+      "source": "Woodwinds/Bassoon/sus/PSBassoon_G#3_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 60,
+      "file": "bassoon-60.mp3",
+      "source": "Woodwinds/Bassoon/sus/PSBassoon_C4_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 63,
+      "file": "bassoon-63.mp3",
+      "source": "Woodwinds/Bassoon/sus/PSBassoon_D#4_v2_1.wav",
+      "library": "vsco"
+    }
+  ],
+  "oboe": [
+    {
+      "midi": 58,
+      "file": "oboe-58.mp3",
+      "source": "Woodwinds/Oboe/Sus/Oboe_Sus_A#3_v1_Main.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 65,
+      "file": "oboe-65.mp3",
+      "source": "Woodwinds/Oboe/Sus/Oboe_Sus_F4_v1_Main.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 70,
+      "file": "oboe-70.mp3",
+      "source": "Woodwinds/Oboe/Sus/Oboe_Sus_A#4_v1_Main.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 77,
+      "file": "oboe-77.mp3",
+      "source": "Woodwinds/Oboe/Sus/Oboe_Sus_F5_v1_Main.wav",
+      "library": "vsco"
+    }
+  ],
+  "trumpet": [
+    {
+      "midi": 55,
+      "file": "trumpet-55.mp3",
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v1_rr1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 62,
+      "file": "trumpet-62.mp3",
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v1_rr1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 69,
+      "file": "trumpet-69.mp3",
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A4_v1_rr1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 72,
+      "file": "trumpet-72.mp3",
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C5_v1_rr1.wav",
+      "library": "vsco"
+    }
+  ],
+  "clarinet": [
+    {
+      "midi": 46,
+      "file": "clarinet-46.mp3",
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v1_rr1_sum.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 53,
+      "file": "clarinet-53.mp3",
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v1_rr1_sum.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 58,
+      "file": "clarinet-58.mp3",
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#3_v1_rr1_sum.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 65,
+      "file": "clarinet-65.mp3",
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F4_v1_rr1_sum.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 70,
+      "file": "clarinet-70.mp3",
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#4_v1_rr1_sum.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 78,
+      "file": "clarinet-78.mp3",
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F#5_v1_rr1_sum.wav",
+      "library": "vsco"
+    }
+  ],
+  "horn": [
+    {
+      "midi": 41,
+      "file": "horn-41.mp3",
+      "source": "Brass/F Horn/sus/MOHorn_sus_F2_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 48,
+      "file": "horn-48.mp3",
+      "source": "Brass/F Horn/sus/MOHorn_sus_C3_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 62,
+      "file": "horn-62.mp3",
+      "source": "Brass/F Horn/sus/MOHorn_sus_D4_v1_1.wav",
+      "library": "vsco"
+    },
+    {
+      "midi": 65,
+      "file": "horn-65.mp3",
+      "source": "Brass/F Horn/sus/MOHorn_sus_F4_v1_1.wav",
+      "library": "vsco"
+    }
+  ],
+  "sax": [
+    {
+      "midi": 42,
+      "file": "sax-42.mp3",
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_F#2_vl2_rr1.wav",
+      "library": "vcsl"
+    },
+    {
+      "midi": 48,
+      "file": "sax-48.mp3",
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_C3_vl2_rr1.wav",
+      "library": "vcsl"
+    },
+    {
+      "midi": 54,
+      "file": "sax-54.mp3",
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_F#3_vl2_rr1.wav",
+      "library": "vcsl"
+    },
+    {
+      "midi": 60,
+      "file": "sax-60.mp3",
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_C4_vl2_rr1.wav",
+      "library": "vcsl"
+    },
+    {
+      "midi": 66,
+      "file": "sax-66.mp3",
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_F#4_vl2_rr1.wav",
+      "library": "vcsl"
+    },
+    {
+      "midi": 72,
+      "file": "sax-72.mp3",
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_C5_vl2_rr1.wav",
+      "library": "vcsl"
+    },
+    {
+      "midi": 76,
+      "file": "sax-76.mp3",
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E5_vl2_rr1.wav",
+      "library": "vcsl"
+    }
+  ]
+}

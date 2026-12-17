@@ -1,0 +1,7 @@
+# Sample source
+
+The recordings in `manifest.json` come from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the [Versilian Community Sample Library](https://github.com/sgossner/VCSL), created by Versilian Studios. Both libraries release these recordings under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each manifest entry gives the original path and root pitch. The files here are loudness normalized and converted to mono MP3 at 96 kb/s.
+
+The available libraries do not have dedicated euphonium or alto saxophone samples. ScaleFlow uses tenor trombone recordings for euphonium and tenor saxophone recordings for alto saxophone. Its bass trombone preset uses the VSCO Old Trombone recording set. The custom preset uses flute samples.
+
+`build_samples.py --normalize` regenerates the files and manifest from the original recordings. It requires Python and `imageio-ffmpeg` (`python -m pip install imageio-ffmpeg`).
