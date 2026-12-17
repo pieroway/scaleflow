@@ -1,6 +1,85 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#153d49"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ScaleFlow"><title>ScaleFlow · Music practice</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=1.1.4"></head><body>
-<main id="app"><header><div class="brand"><span class="mark">♫</span><div><h1>ScaleFlow</h1><div id="heading">Flute · C major · 4/4</div></div><button id="settings" aria-controls="drawer" aria-expanded="false">⚙ Settings</button></div><div class="transport"><button id="start" class="primary">▶ Start</button><div class="tempo"><label for="tempo">Tempo <strong id="bpm">60 BPM</strong></label><div><button id="slower" aria-label="Decrease tempo">−5</button><input id="tempo" type="range" min="20" max="240" step="5" value="60"><button id="faster" aria-label="Increase tempo">+5</button></div></div></div><div class="status"><span id="position">Page 1 · Measure 1</span><span id="status" aria-live="polite">Ready</span></div></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#153d49"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ScaleFlow"><title>ScaleFlow · Music practice</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=1.1.5"></head><body>
+<main id="app"><header><div class="brand"><span class="mark">♫</span><div><h1>ScaleFlow</h1><div id="heading">Flute · C major · 4/4</div></div><button id="help" aria-haspopup="dialog" aria-controls="guide">Help</button><button id="settings" aria-controls="drawer" aria-expanded="false">⚙ Settings</button></div><div class="transport"><button id="start" class="primary">▶ Start</button><div class="tempo"><label for="tempo">Tempo <strong id="bpm">60 BPM</strong></label><div><button id="slower" aria-label="Decrease tempo">−5</button><input id="tempo" type="range" min="20" max="240" step="5" value="60"><button id="faster" aria-label="Increase tempo">+5</button></div></div></div><div class="status"><div id="pageNav" role="group" aria-label="Browse pages"><button id="prevPage" aria-label="Previous page" title="Previous page" disabled>‹</button><button id="nextPage" aria-label="Next page" title="Next page">›</button></div><span id="position">Page 1 · Measure 1</span><span id="status" aria-live="polite">Ready</span></div></header>
 <section class="practice" id="practice"><div id="paper" class="paper"><div id="stage"><svg id="score" role="img" aria-label="Generated sheet music" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"></svg></div></div></section>
-<footer><span id="offline">ScaleFlow · Practice anywhere</span><button id="edge" aria-controls="drawer" aria-expanded="false">SETTINGS</button></footer>
+<footer><button id="repeat" type="button" aria-pressed="false" aria-controls="score">↻ Repeat</button><span id="offline">ScaleFlow · Practice anywhere</span><button id="edge" aria-controls="drawer" aria-expanded="false">SETTINGS</button></footer>
 <div id="shade" aria-hidden="true"></div><aside id="drawer" inert aria-hidden="true" aria-label="Practice settings"><div id="grip" class="grip"><i></i></div><div class="drawerTitle"><h2>Practice settings</h2><button id="sectionToggle" type="button" aria-label="Expand all sections" title="Expand all sections" aria-controls="fields"><span class="doubleChevron" aria-hidden="true"></span></button><button id="close" aria-label="Close settings">✕ Close</button></div><div id="fields"></div></aside>
-</main><script src="app.js?v=1.1.4"></script><script>if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>document.getElementById('offline').textContent='ScaleFlow · Offline ready').catch(()=>{}));}</script></body></html>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="guideBar">
+    <h2 id="guideTitle">ScaleFlow help</h2>
+    <form method="dialog"><button autofocus aria-label="Close help">Close</button></form>
+  </div>
+  <div class="guideBody" tabindex="0" role="region" aria-label="Practice guide">
+    <h3>Play your first exercise</h3>
+    <p>ScaleFlow generates music for you to sight-read. Follow the score and play along with the reference notes. ScaleFlow does not listen to or grade your playing.</p>
+    <ol>
+      <li>Open <strong>Settings → Instrument</strong>. Choose your instrument, a familiar key and a comfortable written range.</li>
+      <li>Under <strong>Rhythm</strong>, choose <strong>4/4</strong> and <strong>Quarter only</strong>. Leave whole-bar rests off for now.</li>
+      <li>Under <strong>Audio</strong>, choose <strong>Play along</strong> and turn on the metronome. Close Settings<span class="mobileTip"> by swiping down on the handle at the top of the panel</span>.</li>
+      <li>Set <strong>Tempo</strong> to 60 BPM and press <strong>Start</strong>. After the short count-in, play one note per click. Count “1, 2, 3, 4” and repeat.</li>
+    </ol>
+    <p>Try eight measures. Then press <strong>Pause</strong>. When that feels comfortable, add eighth notes or increase the tempo by 5 BPM.</p>
+    <h3>Explore the controls</h3>
+    <details><summary>Playback and Settings</summary>
+      <p><strong>Pause</strong> holds your place. <strong>Resume</strong> continues the same exercise. Opening Help pauses playback too. Music keeps generating until you pause.</p>
+      <p><strong>BPM</strong> means beats per minute. Use the slider or the ±5 buttons to change speed without changing the notes. A sounding note may briefly break. The status line shows the current page or system, measure and beat.</p>
+      <p class="mobileTip">Tap <strong>SETTINGS</strong> at the bottom. To close it, swipe down on the short handle at the top of the panel, even when holding your phone sideways.</p>
+      <p class="desktopTip">Use <strong>Settings</strong> at the top. To dismiss the panel, use <strong>Close</strong>, press Escape or click outside it.</p>
+      <p>Tap a section heading to open or close it. The double chevron opens all sections, or closes them if all are open. Some controls become available only when a related option is selected.</p>
+    </details>
+    <details><summary>Go back to earlier music</summary>
+      <p>In Page mode, swipe right across the score for the previous page or left for the next. You can also use the arrows above the music or the Page Up and Page Down keys.</p>
+      <p>Turning a page by hand pauses playback at its first measure. Press <strong>Resume</strong> to play from there, or choose <strong>Repeat</strong> and drag across the passage you want to practice.</p>
+      <p>Turning a page manually switches Repeat off. Turn it back on to recall the passage saved on that page or select a new one. While Repeat is on, drag across bars to select them. Use the arrows or swipe from a blank area to turn the page.</p>
+      <p>The original notes stay available throughout this exercise. Changing screen size can move measures between pages. Generating new music or reloading starts a new history.</p>
+    </details>
+    <details><summary>Repeat a passage</summary>
+      <p>Choose <strong>↻ Repeat</strong> below the music. Playback pauses so you can select a passage. Drag your finger or mouse from the first bar to the last, across lines if needed. Tap a single bar to repeat just that bar.</p>
+      <p>The double barlines and inward-facing dots mark the beginning and end of the highlighted passage. Press <strong>Start</strong>. After one count-in, the same notes and rests repeat until you turn Repeat off. Pause to select a different passage. With the score focused, use the arrow keys to pick a bar and Shift + arrow to extend the selection.</p>
+      <p>Choose the highlighted Repeat button again to return to normal playback and note tapping. Each page remembers its own passage. Generating new music clears all selections.</p>
+    </details>
+    <details><summary>Reading the score</summary>
+      <p>Read from left to right, then move to the next line. A <strong>measure</strong> (bar) is a group of beats. Vertical barlines separate measures. A <strong>system</strong> is one line of music.</p>
+      <p>Higher positions on the five lines and spaces mean higher notes. The clef identifies the pitches. Short extra lines extend the staff. Turn on <strong>Display → Note names</strong> for a guide. In C4, the 4 identifies the octave.</p>
+      <p>Red marks the current note or rest. A tapped note or an upcoming reference note in Preview can also turn red. In scrolling mode, follow the <strong>PLAY</strong> marker.</p>
+      <p>A hollow oval without a stem near the start of a bar is a <strong>whole note</strong>. Hold it for four beats. A centered black rectangle hanging below the second line from the top is a <strong>whole-bar rest</strong>. Stay silent and count every beat of that measure.</p>
+    </details>
+    <details><summary>Display and page turns</summary>
+      <p><strong>Page mode</strong> shows several lines together. Choose measures per system and systems per page. <strong>Fill available height</strong> fits complete lines into the space, including more than five when possible.</p>
+      <p><strong>Larger notation</strong> makes the music bigger when space allows. In Page mode your counts become maximums, so fewer measures or lines may appear. Turn it off to use your original counts again.</p>
+      <p><strong>Scrolling mode</strong> moves a single line past the marker. Choose <strong>Continuous scroll</strong> to move through the exercise without system changes.</p>
+      <p>Choose <strong>Page flip</strong>, <strong>Slide left</strong> or <strong>Instant</strong> for transitions. Smaller millisecond values mean faster animations. While paused, use <strong>Preview</strong> to try a transition. Reduced motion on your device can limit animation.</p>
+      <p>Show or hide barlines, measure numbers and note names. Choose whether names include octave numbers.</p>
+    </details>
+    <details><summary>Instrument, key and practice patterns</summary>
+      <p>An instrument preset sets the clef, written range, reference pitch and sound. Choose <strong>Custom</strong> to set them yourself. The written range limits the notes you see. <strong>Reference pitch</strong> changes what you hear. For example, a B♭ clarinet’s written C sounds a concert B♭.</p>
+      <p>The key signature sets sharps (♯) and flats (♭). A sharp raises a pitch a half step, a flat lowers it and a natural (♮) cancels an alteration. Choose <strong>Chromatic</strong> for half steps, or enable outside accidentals and set their frequency in a major key.</p>
+      <p>Practice ascending or descending scales, go continuously up and down, or try steps that change direction at random. Choose random notes and intervals to practice larger jumps.</p>
+    </details>
+    <details><summary>Rhythm, counting and rests</summary>
+      <p>In 2/4, 3/4 and 4/4, a quarter note gets one beat. The top number tells you how many beats to count per measure.</p>
+      <dl>
+        <dt>Whole</dt><dd>4 beats</dd><dt>Half</dt><dd>2 beats</dd><dt>Quarter</dt><dd>1 beat</dd>
+        <dt>Eighth</dt><dd>2 per beat · “1 and”</dd><dt>Sixteenth</dt><dd>4 per beat · “1 e and a”</dd>
+      </dl>
+      <p>Select the note lengths you want to practice. <strong>Select all</strong> includes every available length. ScaleFlow adds quarters if needed to fill a measure.</p>
+      <p><strong>Whole-bar rests</strong> sets the chance of a silent measure after the first one. At 25%, expect about one in four over time. The metronome keeps counting through rests. In 3/4, count three beats before coming back in.</p>
+    </details>
+    <details><summary>Engraving, beams, ties and slurs</summary>
+      <p><strong>Traditional</strong> gives busier measures more space. <strong>Equal measures</strong> uses the same width for each bar in a system. <strong>Proportional</strong> spaces notes according to their timing.</p>
+      <p><strong>Beams</strong> group short notes so you can see the beat. A <strong>tie</strong> connects two notes of the same pitch. Hold through both without starting the second note again. A <strong>slur</strong> connects different notes. Change pitch smoothly in one connected phrase. ScaleFlow generates both within a measure.</p>
+    </details>
+    <details><summary>Audio, metronome and timing</summary>
+      <p><strong>Play along</strong> sounds the written part as you play. <strong>Preview</strong> plays it a half beat, one beat or two beats ahead. Listen for the next pitch while playing the current one.</p>
+      <p><strong>On demand</strong> lets you tap a note or use <strong>Hear next</strong> without automatic reference notes. <strong>Silent</strong> turns off reference notes. The metronome has its own switch. Turn it off too for quiet practice.</p>
+      <p>Choose a synthesized reference sound and set the volume. <strong>Accent first beat</strong> makes the first click of each bar stand out. Reference tones use A = 440 Hz.</p>
+      <p>If sound arrives late, go to <strong>Sync</strong> and try a more negative timing adjustment. If it arrives early, move toward positive values. Adjust in 5 ms steps. <strong>Zero</strong> removes the offset.</p>
+    </details>
+    <details><summary>New music, saved settings and offline use</summary>
+      <p><strong>Exercise → Generate new music</strong> replaces the current exercise and returns to the start. Changing pitch or rhythm settings can also generate fresh music. Tempo and display changes keep the notes.</p>
+      <p>ScaleFlow saves your preferences and expanded Settings sections in this browser when local storage is available. Reloading creates a new exercise. No account or microphone is required.</p>
+      <p>Open ScaleFlow online and wait for <strong>Offline ready</strong> before disconnecting. On iPhone, use Safari’s Share menu to add ScaleFlow to your Home Screen. Launch it from the new icon once while online to prepare it for offline use.</p>
+    </details>
+  </div>
+</dialog>
+<script src="app.js?v=1.1.5"></script><script>if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>document.getElementById('offline').textContent='ScaleFlow · Offline ready').catch(()=>{}));}</script></body></html>

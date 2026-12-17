@@ -14,11 +14,16 @@ INSTALL ON IPHONE
 
 PRACTICE
 Start/Pause/Resume and Tempo are always in the top toolbar. Tempo changes
-retain the generated notes. Tap Settings or drag the handle from the bottom
-in portrait / toward the left in landscape. Tap a section heading to expand or collapse it. The double-chevron button
+retain the generated notes. On mobile, tap SETTINGS to open the panel and
+swipe down on its top handle to close it. On desktop, use Settings and Close.
+Tap a section heading to expand or collapse it. The double-chevron button
 expands all sections when any are closed, or collapses all when all are open.
 Section expansion states are saved on this device.
-Drag the drawer grip down/right, tap Close, or tap outside to dismiss.
+In Page mode, swipe right for the previous page or left for the next page.
+The arrows above the score also turn pages. Manual turns pause playback.
+With Repeat on, drag across bars to select a passage. Manual page turns switch
+Repeat off. Turn it on again to recall the passage saved on that page.
+Page history lasts until you generate new music or reload.
 Settings are stored on the device using localStorage when available. Each new
 session generates fresh music. Ties and slurs are generated within measures.
 Reference sounds are synthesized, not instrument recordings.
