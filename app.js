@@ -4,7 +4,7 @@
     const v = id => $(id).value, n = id => Number(v(id)), c = id => $(id).checked;
     const letters = 'CDEFGAB', semi = [0, 2, 4, 5, 7, 9, 11], sh = 'FCGDAEB', fl = 'BEADGCF', sigs = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7, Chromatic: 0 };
     const tr = [[28, 35], [28, 42], [35, 42], [42, 49], [28, 49], [26, 40], [30, 40], [30, 44], [26, 44], [28, 45]], br = [[14, 21], [16, 23], [16, 30], [18, 25], [18, 32], [21, 28], [21, 35], [13, 28], [13, 32], [14, 28], [10, 24], [7, 21]];
-    const presets = { flute: ['Flute', 'treble', '28,35', 0, 'flute'], piccolo: ['Piccolo', 'treble', '28,42', 12, 'flute'], trombone: ['Tenor trombone', 'bass', '16,30', 0, 'brass'], basstrombone: ['Bass trombone', 'bass', '13,28', 0, 'brass'], euphonium: ['Euphonium', 'bass', '16,30', 0, 'brass'], tuba: ['Tuba', 'bass', '10,24', 0, 'brass'], bassoon: ['Bassoon', 'bass', '13,32', 0, 'pure'], oboe: ['Oboe', 'treble', '26,40', 0, 'pure'], trumpet: ['B♭ trumpet', 'treble', '30,44', -2, 'brass'], clarinet: ['B♭ clarinet', 'treble', '26,44', -2, 'pure'], alto: ['E♭ alto sax', 'treble', '28,45', -9, 'pure'], tenor: ['B♭ tenor sax', 'treble', '28,45', -14, 'pure'], horn: ['F French horn', 'treble', '26,40', -7, 'brass'] };
+    const presets = { piano: ['Piano', 'treble', '28,35', 0, 'pure'], flute: ['Flute', 'treble', '28,35', 0, 'flute'], piccolo: ['Piccolo', 'treble', '28,42', 12, 'flute'], trombone: ['Tenor trombone', 'bass', '16,30', 0, 'brass'], basstrombone: ['Bass trombone', 'bass', '13,28', 0, 'brass'], euphonium: ['Euphonium', 'bass', '16,30', 0, 'brass'], tuba: ['Tuba', 'bass', '10,24', 0, 'brass'], bassoon: ['Bassoon', 'bass', '13,32', 0, 'pure'], oboe: ['Oboe', 'treble', '26,40', 0, 'pure'], trumpet: ['B♭ trumpet', 'treble', '30,44', -2, 'brass'], clarinet: ['B♭ clarinet', 'treble', '26,44', -2, 'pure'], alto: ['E♭ alto sax', 'treble', '28,45', -9, 'pure'], tenor: ['B♭ tenor sax', 'treble', '28,45', -14, 'pure'], horn: ['F French horn', 'treble', '26,40', -7, 'brass'] };
     const opts = (arr, selected) => arr.map(q => { const [a, b] = Array.isArray(q) ? q : [q, q]; return `<option value='${a}'${String(a) === String(selected) ? ' selected' : ''}>${b}</option>`; }).join('');
     const select = (id, label, arr, def) => `<div><label for='${id}'>${label}</label><select id='${id}'>${opts(arr, def)}</select></div>`;
     const check = (id, label, on = false) => `<label class='check'><input type='checkbox' id='${id}'${on ? ' checked' : ''}> ${label}</label>`;
@@ -22,10 +22,13 @@
             select('transition', 'Page / system transition', [['flip', 'Page flip'], ['slide', 'Slide left'], ['instant', 'Instant'], ['continuous', 'Continuous scroll']], 'flip') + grid(select('speed', 'Transition speed', [[150, '150 ms'], [300, '300 ms'], [500, '500 ms'], [750, '750 ms']], 300), button('test', 'Preview')) + `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
-            select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'flute') + grid(select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass']], 'treble'), select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C')) + `<p id='sig'>No sharps or flats</p>` + `<p>Start with a <strong>written range</strong> you can play comfortably. Practice scales for stepwise motion, then try random notes and intervals to practice jumps.</p>` +
-            select('range', 'Written range', [['28,35', 'C4 – C5']], '28,35') + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
-            check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
+            select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass']], 'treble') + `<p>Set a <strong>written range</strong> you can play comfortably.</p>` +
+            `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
             select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0)],
+        ['Practice', `<p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
+            select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
+            check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') +
+            `<p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
         ['Rhythm', `<p>The top number tells you how many beats to count in each measure. In 3/4, count “1, 2, 3” and begin again. Changing rhythm settings starts a fresh exercise.</p>` +
             select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) + `<p id='rhythmmsg'>4 beats per measure</p>` + `<p>Start with <strong>Quarter only</strong> for one note per beat. Half notes last two beats and whole notes last four. Fit two eighths or four sixteenths into one beat.</p>` +
             grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 1], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 0], [.25, '𝅘𝅥𝅯 Sixteenth', 0]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) + `<p>A <strong>whole-bar rest</strong> means staying silent for the entire measure. Keep counting so you come back in on time. At 25%, roughly one in four measures after the first will be a rest.</p>` +
@@ -33,11 +36,11 @@
         ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
             select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
         ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it. <strong>Preview</strong> lets you hear the next pitch early. Choose how far ahead to listen with Preview timing.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
-            select('audio', 'Audio mode', [['along', 'Play along'], ['preview', 'Preview'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + grid(select('lead', 'Preview timing', [[.5, '½ beat ahead'], [1, '1 beat ahead'], [2, '2 beats ahead']], 1), select('tone', 'Reference sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'flute')) + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume give you one measure of count-in clicks at your tempo. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p>` +
+            select('audio', 'Audio mode', [['along', 'Play along'], ['preview', 'Preview'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + grid(select('lead', 'Preview timing', [[.5, '½ beat ahead'], [1, '1 beat ahead'], [2, '2 beats ahead']], 1), select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure')) + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume give you one measure of count-in clicks at your tempo. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
             grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>Use <strong>Hear next</strong> to check the upcoming pitch without moving forward. Sampled instruments use CC0 recordings from VSCO 2 Community Edition and VCSL. They are available offline after Offline ready appears.</p>`],
         ['Sync', `<p>In <strong>Play along</strong>, each note should sound as it turns red. In <strong>Preview</strong>, you should hear it ahead of the beat by the amount you chose under Audio.</p>
             <p>Your device, headphones or earbuds can delay the sound, especially over Bluetooth. If the timing feels off, adjust Sync while the music plays.</p>` + slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + `<p><strong>Sound late?</strong> Move left to play it earlier. <strong>Sound early?</strong> Move right to play it later. Use the buttons for small adjustments. Zero removes the adjustment.</p>`],
-        ['Exercise', `<p>Want another try at a difficult passage? Go back with the page arrows and use <strong>Repeat</strong> to select the bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`]];
+    ];
     $('fields').innerHTML = groups.map(([title, html], i) => `<section class='settingSection'><h3><button type='button' class='sectionHeader' id='section${i}' aria-expanded='false' aria-controls='group${i}'><span>${title}</span><span class='chevron' aria-hidden='true'></span></button></h3><div id='group${i}' class='fields' role='region' aria-labelledby='section${i}' hidden>${html}</div></section>`).join('');
     const zoomHelp = $('zoomHelp'), fitHint = $('fitHint');
     let hintPinned = false;
@@ -126,7 +129,7 @@
     const rand = k => Math.floor(Math.random() * k), midi = d => (Math.floor(d / 7) + 1) * 12 + semi[d % 7], sym = a => a === 1 ? '♯' : a === -1 ? '♭' : '♮', bottom = () => v('clef') === 'bass' ? 18 : 30;
     let ctx = null, ac = false, running = false, starting = false, started = false, anchor = 0, pos = -1, beat = 1, raf = 0, timer = 0, voices = new Set(), version = 0, lastFrame = 0, sampleManifest = null, sampleBank = new Map();
     let pool = [], idx = 0, dir = 1, steps = 0, limit = 4, durs = [4, 1, .5, .25], M = 4, events = [], bars = new Map(), generated = 0, active = -1, nextAudio = 0, nextBeat = 0, manual = new Map(), seen = -1, signature = '', old = null, animations = [], turnTimer = 0, testTimer = 0, testing = false;
-    let loop = null, scrollLoop = null, audioShift = 0;
+    let loop = null, scrollLoop = null, audioShift = 0, loadedSection = null;
     // Anchor saved passages to the music, since resizing can change page numbers.
     const pageLoops = new Map();
     function repeatForPage() {
@@ -146,7 +149,30 @@
     const page = () => v('mode') === 'page', continuous = () => !page() && v('transition') === 'continuous', size = () => n('barsper') * (page() ? systemsPerPage() : 1), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() && adaptivePage() ? currentPage().index : Math.floor(measure() / size());
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function name(p) { return letters[p.d % 7] + (p.a ? sym(p.a) : '') + (v('format') === 'octave' ? Math.floor(p.d / 7) : ''); }
-    function ranges(wanted) { $('range').innerHTML = opts((v('clef') === 'bass' ? br : tr).map(p => [p.join(','), p.map(d => letters[d % 7] + Math.floor(d / 7)).join(' – ')]), wanted); }
+    function rangeName(d) { return letters[d % 7] + Math.floor(d / 7); }
+    const customRange = () => v('clef') === 'bass' ? [7, 42] : [21, 49];
+    function positionRangeBubble(id) {
+        const input = $(id), bubble = $(id + 'bubble');
+        if (!input || !bubble) return;
+        const min = Number(input.min), max = Number(input.max), value = Number(input.value);
+        const fraction = max === min ? 0 : (value - min) / (max - min);
+        bubble.textContent = rangeName(value);
+        bubble.style.left = `calc(9px + ${fraction} * (100% - 18px))`;
+    }
+    function ranges(wanted, preset = false) {
+        const available = v('clef') === 'bass' ? br : tr;
+        const min = Math.min(...available.map(p => p[0])), max = Math.max(...available.map(p => p[1]));
+        let lo = wanted ? Number(wanted.split(',')[0]) : Number($('range').value.split(',')[0]);
+        let hi = wanted ? Number(wanted.split(',')[1]) : Number($('range').value.split(',')[1]);
+        let [limitMin, limitMax] = v('inst') === 'piano' ? [5, 56] : preset ? [min, max] : customRange();
+        lo = Math.max(limitMin, Math.min(limitMax, Number.isFinite(lo) ? lo : limitMin));
+        hi = Math.max(lo, Math.min(limitMax, Number.isFinite(hi) ? hi : lo));
+        $('lowerRange').min = String(limitMin); $('lowerRange').max = String(limitMax); $('lowerRange').value = String(lo);
+        $('upperRange').min = String(limitMin); $('upperRange').max = String(limitMax); $('upperRange').value = String(hi);
+        $('lowerRangeval').textContent = rangeName(lo); $('upperRangeval').textContent = rangeName(hi);
+        positionRangeBubble('lowerRange'); positionRangeBubble('upperRange');
+        $('range').value = lo + ',' + hi;
+    }
     function buildPool() { pool = []; const [lo, hi] = v('range').split(',').map(Number); for (let d = lo; d <= hi; d++) { pool.push({ d, a: keyAcc(d) }); if (v('key') === 'Chromatic' && d < hi && [0, 1, 3, 4, 5].includes(d % 7)) pool.push({ d, a: 1 }); } }
     function nextPitch() { const k = pool.length; if (k < 2) return pool[0]; if (v('pattern') === 'random') { let j = rand(k - 1); if (j >= idx) j++; idx = j; } else if (v('pattern') === 'up') idx = (idx + 1) % k; else if (v('pattern') === 'down') idx = (idx + k - 1) % k; else { if (idx === k - 1) { dir = -1; steps = 0; } else if (idx === 0) { dir = 1; steps = 0; } else if (v('pattern') === 'walk' && steps >= limit) { dir = -dir; steps = 0; limit = 2 + rand(6); } idx += dir; steps++; } return pool[idx]; }
     function makeBar() {
@@ -158,9 +184,60 @@
             bars.set(number, { number, notes: [rest] });
             return;
         }
-        let b = 0; while (b < M) { const allowed = durs.filter(d => d <= M - b && (d >= 1 ? b % 1 === 0 : b % d === 0)), d = allowed.length ? allowed[rand(allowed.length)] : Math.min(...durs), i = events.length, prev = notes.at(-1), tie = !!(c('ties') && prev && !prev.tieFrom && Math.random() < .18); const p = tie ? prev.p : i === 0 ? pool[idx] : nextPitch(); let a = p.a; if (!tie && v('key') !== 'Chromatic' && c('accidentals') && Math.random() < n('chance') / 100) a = a ? 0 : Math.random() < .5 ? 1 : -1; const pitch = { d: p.d, a, m: midi(p.d) + a }, before = acc.has(p.d) ? acc.get(p.d) : keyAcc(p.d), e = { i, p: pitch, d, b: number * M + b, local: b, measure: number, accidental: a === before ? '' : sym(a), tieFrom: tie, tieTo: false, slurEnd: null, legato: false, tenuto: !tie && c('tenuto') && Math.random() < .25 }; if (tie) { prev.tieTo = true; prev.tenuto = false; } acc.set(p.d, a); notes.push(e); events.push(e); b += d; } if (c('slurs')) { for (let j = 0; j < notes.length - 1; j++) { if (Math.random() > .32) continue; let k = j + 1; while (k < Math.min(notes.length, j + 3) && !notes[k].tieFrom && !notes[k].tieTo && !notes[k - 1].tieFrom && !notes[k - 1].tieTo && notes[k].p.m !== notes[k - 1].p.m) k++; if (k - j >= 2) { notes[j].slurEnd = notes[k - 1].i; for (let q = j; q < k - 1; q++)notes[q].legato = true; j = k - 1; } } } bars.set(number, { number, notes }); }
-    function barAt(m) { while (generated <= m) makeBar(); return bars.get(m); }
-    function get(i) { if (i < 0) return null; while (events.length <= i) makeBar(); return events[i]; }
+        let b = 0;
+        while (b < M) {
+            const allowed = durs.filter(d => d <= M - b && (d >= 1 ? b % 1 === 0 : b % d === 0));
+            const d = allowed.length ? allowed[rand(allowed.length)] : Math.min(...durs);
+            const i = events.length;
+            const prev = notes.at(-1);
+            const tie = !!(c('ties') && prev && !prev.tieFrom && prev.d !== .25 && d !== .25 && Math.random() < .18);
+            const p = tie ? prev.p : i === 0 ? pool[idx] : nextPitch();
+            let a = p.a;
+            if (!tie && v('key') !== 'Chromatic' && c('accidentals') && Math.random() < n('chance') / 100) a = a ? 0 : Math.random() < .5 ? 1 : -1;
+            const pitch = { d: p.d, a, m: midi(p.d) + a };
+            if (prev && prev.d === .25 && d === .25 && prev.p.m === pitch.m) {
+                prev.d = .5;
+                prev.tieTo = false;
+                acc.set(p.d, a);
+                b += d;
+                continue;
+            }
+            const before = acc.has(p.d) ? acc.get(p.d) : keyAcc(p.d);
+            const e = { i, p: pitch, d, b: number * M + b, local: b, measure: number, accidental: a === before ? '' : sym(a), tieFrom: tie, tieTo: false, slurEnd: null, legato: false, tenuto: !tie && c('tenuto') && Math.random() < .25 };
+            if (tie) {
+                prev.tieTo = true;
+                prev.tenuto = false;
+            }
+            acc.set(p.d, a);
+            notes.push(e);
+            events.push(e);
+            b += d;
+        }
+        if (c('slurs')) {
+            for (let j = 0; j < notes.length - 1; j++) {
+                if (Math.random() > .32) continue;
+                let k = j + 1;
+                while (k < Math.min(notes.length, j + 3) && !notes[k].tieFrom && !notes[k].tieTo && !notes[k - 1].tieFrom && !notes[k - 1].tieTo && notes[k].p.m !== notes[k - 1].p.m) k++;
+                if (k - j >= 2) {
+                    notes[j].slurEnd = notes[k - 1].i;
+                    for (let q = j; q < k - 1; q++) notes[q].legato = true;
+                    j = k - 1;
+                }
+            }
+        }
+        bars.set(number, { number, notes });
+    }
+    function barAt(m) {
+        if (loadedSection) return bars.get((m % loadedSection.bars.length + loadedSection.bars.length) % loadedSection.bars.length);
+        while (generated <= m) makeBar();
+        return bars.get(m);
+    }
+    function get(i) {
+        if (i < 0) return null;
+        if (loadedSection) return events[i] || null;
+        while (events.length <= i) makeBar();
+        return events[i];
+    }
     function updateActive() {
         if (loop && pos >= loop.end * M) {
             // Shift the clock by complete cycles, preserving sub-beat timing and queued audio.
@@ -205,7 +282,9 @@
         source.playbackRate.value = 2 ** ((midi - item.midi) / 12);
         source.connect(gain); gain.connect(ctx.destination);
         const level = Math.max(.0002, n('vol') / 100 * .75);
-        const end = Math.min(t + dur + overlap, t + item.buffer.duration / source.playbackRate.value - .02);
+        const naturalEnd = t + item.buffer.duration / source.playbackRate.value - .02;
+        const sustainPedal = v('inst') === 'piano' && v('pianoPedal') === 'sustain';
+        const end = Math.min(sustainPedal ? naturalEnd : t + dur + overlap, naturalEnd);
         const attackEnd = t + Math.min(.025, (end - t) * .2);
         const releaseStart = Math.max(attackEnd, end - (e.tenuto ? Math.min(.04, dur * .1) : Math.max(.06, dur * .2)));
         gain.gain.setValueAtTime(0, t);
@@ -240,6 +319,7 @@
         const now = clock(), horizon = now + .12;
         if (['along', 'preview'].includes(v('audio'))) {
             for (let guard = 0; guard < 128; guard++) {
+                if (loadedSection && !loop && nextAudio >= events.length) break;
                 const e = get(nextAudio);
                 const at = anchor + (e.b + audioShift - preview()) * beat + offset();
                 if (at > horizon) break;
@@ -249,6 +329,7 @@
         }
         let bt = anchor + nextBeat * beat + offset(), guard = 0;
         while (bt <= horizon && guard++ < 128) {
+            if (loadedSection && !loop && nextBeat * beat >= loadedSection.bars.length * M) break;
             if (c('metro') && bt >= now - .1) sound(null, true, bt - now, c('accent') && nextBeat % M === 0);
             bt = anchor + (++nextBeat) * beat + offset();
         }
@@ -272,7 +353,7 @@
         }
         schedule();
     }
-    function changeTempo(value) { const bpm = Math.max(20, Math.min(240, Math.round(Number(value) / 5) * 5)); if (!Number.isFinite(bpm)) return; const nb = 60 / bpm; $('tempo').value = bpm; $('bpm').textContent = bpm + ' BPM'; if (nb !== beat) { if (countIn) {
+    function changeTempo(value) { const bpm = Math.max(40, Math.min(180, Math.round(Number(value) / 5) * 5)); if (!Number.isFinite(bpm)) return; const nb = 60 / bpm; $('tempo').value = bpm; $('bpm').textContent = bpm + ' BPM'; if (nb !== beat) { if (countIn) {
             const now = clock(), elapsed = Math.max(0, (now - countIn.start) / beat);
             stopSounds();
             beat = nb;
@@ -300,6 +381,30 @@
     function naturalWidth(bar) { return 28 + weights(bar).reduce((a, b) => a + b, 0); }
     function propWidth(bar) { let scale = 40; for (let j = 0; j < bar.notes.length; j++)scale = Math.max(scale, (bar.notes[j + 1]?.accidental ? 44 : 27) / bar.notes[j].d); return 48 + M * scale; }
     function needed(bar) { return v('spacing') === 'proportional' ? propWidth(bar) : naturalWidth(bar); }
+    function head(item, B, nameY, stem) {
+        const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom();
+        const whole = e.d === 4, hollow = e.d >= 2;
+        const down = stem ? stem.down : step >= 4;
+        const sx = x + (down ? -6 : 6), tip = stem ? stem.y : y + (down ? 33 : -33);
+        let s = `<g class='note${isRed(e) ? ' red' : ''}' data-note='${e.i}'><title>${name(e.p)}</title><rect x='${x - 12}' y='${y - 20}' width='24' height='40' fill='transparent'/>`;
+        for (let j = -2; j >= step; j -= 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
+        for (let j = 10; j <= step; j += 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
+        if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', 48, 'end');
+        s += `<ellipse cx='${x}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${x} ${y})' fill='${hollow ? 'transparent' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`;
+        if (!whole) {
+            s += line(sx, y, sx, tip, 'currentColor', 1.6);
+            if (!stem && e.d < 1) {
+                const sign = down ? -1 : 1, flags = e.d === .25 ? 2 : 1;
+                for (let f = 0; f < flags; f++) {
+                    const fy = tip + sign * f * 8;
+                    s += `<path d='M${sx} ${fy} Q${sx + 16} ${fy + sign * 10} ${sx + 8} ${fy + sign * 23} Q${sx + 11} ${fy + sign * 13} ${sx} ${fy + sign * 8}Z' fill='currentColor'/>`;
+                }
+            }
+        }
+        if (e.tenuto) s += line(x - 5, y + (down ? -14 : 14), x + 5, y + (down ? -14 : 14), 'currentColor', 2);
+        if (c('names')) s += text(x, nameY, name(e.p), 13, 'currentColor');
+        return s + '</g>';
+    }
     function layout(bar, x, w) {
         const first = bar.notes[0];
         if (first.rest) return [{ e: first, x: x + w / 2 }];
@@ -309,7 +414,6 @@
         if (first.d === 4) return [{ e: first, x: x + (first.accidental ? 34 : 24) }];
         const prop = v('spacing') === 'proportional', ws = weights(bar), total = ws.reduce((a, b) => a + b, 0); let used = 0; return bar.notes.map((e, j) => { const px = prop ? x + 24 + (w - 48) * e.local / M : x + 14 + (w - 28) * (used + ws[j] * .5) / total; used += ws[j]; return { e, x: px }; }); }
     function scrollWidth(bar) { return v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
-    function head(item, B, nameY, stem) { const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom(), whole = e.d === 4, hollow = e.d >= 2, down = stem ? stem.down : step >= 4, sx = x + (down ? -6 : 6), tip = stem ? stem.y : y + (down ? 33 : -33); let s = `<g class='note${isRed(e) ? ' red' : ''}' data-note='${e.i}'><title>${name(e.p)}</title><rect x='${x - 12}' y='${y - 20}' width='24' height='40' fill='transparent'/>`; for (let j = -2; j >= step; j -= 2)s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3); for (let j = 10; j <= step; j += 2)s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3); if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', 48, 'end'); s += `<ellipse cx='${x}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${x} ${y})' fill='${hollow ? 'white' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`; if (!whole) { s += line(sx, y, sx, tip, 'currentColor', 1.6); if (!stem && e.d < 1) { const sign = down ? -1 : 1, flags = e.d === .25 ? 2 : 1; for (let f = 0; f < flags; f++) { const fy = tip + sign * f * 8; s += `<path d='M${sx} ${fy} Q${sx + 16} ${fy + sign * 10} ${sx + 8} ${fy + sign * 23} Q${sx + 11} ${fy + sign * 13} ${sx} ${fy + sign * 8}Z' fill='currentColor'/>`; } } } if (e.tenuto) s += line(x - 5, y + (down ? -14 : 14), x + 5, y + (down ? -14 : 14), 'currentColor', 2); if (c('names')) s += text(x, nameY, name(e.p), 13, 'currentColor'); return s + '</g>'; }
     function slurPath(group, B, stems) {
         const first = group[0], last = group.at(-1);
         const down = group.filter(it => stems.get(it.e.i)?.down ?? (it.e.p.d - bottom() >= 4)).length >= group.length / 2;
@@ -365,11 +469,12 @@
         const available = c('zoom') ? targetWidth() - margin : Infinity;
         const initialRows = systemsPerPage();
         const sets = [], limit = n('barsper');
-        let rows = initialRows;
+        const barLimit = loadedSection ? loadedSection.bars.length : Infinity;
+        let rows = loadedSection ? Math.min(initialRows, Math.max(0, barLimit - first)) : initialRows;
         let next = first;
-        for (let r = 0; r < rows; r++) {
+        for (let r = 0; r < rows && next < barLimit; r++) {
             const group = [barAt(next++)];
-            while (group.length < limit) {
+            while (group.length < limit && next < barLimit) {
                 const bar = barAt(next);
                 if (systemWidth([...group, bar]) > available) break;
                 group.push(bar);
@@ -405,6 +510,17 @@
     function pageSystems(p) {
         if (adaptivePage()) return packedAt(p).sets;
         const bpr = n('barsper'), rows = systemsPerPage(), first = p * bpr * rows;
+        if (loadedSection) {
+            const groups = [];
+            for (let r = 0; r < rows && first + r * bpr < loadedSection.bars.length; r++) {
+                const group = [];
+                for (let j = 0; j < bpr && first + r * bpr + j < loadedSection.bars.length; j++) {
+                    group.push(barAt(first + r * bpr + j));
+                }
+                groups.push(group);
+            }
+            return groups;
+        }
         return Array.from({ length: rows }, (_, r) =>
             Array.from({ length: bpr }, (_, j) => barAt(first + r * bpr + j)));
     }
@@ -462,14 +578,15 @@
     function canAnimate() { return ['flip', 'slide'].includes(v('transition')) && !reduced() && typeof svg.animate === 'function'; }
     function animateTurn(snapshot) { clearAnimation(); if (!canAnimate()) return; old = snapshot; old.removeAttribute('id'); old.classList.add('old'); old.setAttribute('aria-hidden', 'true'); const clip = old.querySelector('clipPath'); if (clip) { clip.id = 'oldclip'; for (const el of old.querySelectorAll('[clip-path]')) el.setAttribute('clip-path', 'url(#oldclip)'); } stage.appendChild(old); const opt = { duration: n('speed'), easing: 'ease-in-out', fill: 'both' }; if (v('transition') === 'slide') { animations.push(old.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], opt), svg.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], opt)); } else { old.style.transformOrigin = 'left center'; old.style.backfaceVisibility = 'hidden'; animations.push(old.animate([{ transform: 'rotateY(0deg)', opacity: 1 }, { transform: 'rotateY(-65deg)', opacity: 1, offset: .65 }, { transform: 'rotateY(-95deg)', opacity: 0 }], opt)); } turnTimer = setTimeout(clearAnimation, n('speed') + 20); }
     function draw(force = false) { if (testing) return; const p = section(), sig = [p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (!page() || force || sig !== signature) { const snap = changed && seen >= 0 && p === seen + 1 && running && !continuous() && canAnimate() ? svg.cloneNode(true) : null; if (changed) cancelTurn(); apply(page() ? renderPage(p) : renderScroll(p)); signature = sig; if (changed) { seen = p; paper.scrollLeft = paper.scrollTop = 0; if (snap) animateTurn(snap); } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
-    function describe() { const k = sigs[v('key')]; $('transition').querySelector('[value=continuous]').disabled = page(); if (page() && v('transition') === 'continuous') $('transition').value = 'flip'; $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : continuous() ? 'Continuous scroll' : 'Scroll'); $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · '); $('speed').disabled = !['flip', 'slide'].includes(v('transition')); $('systems').disabled = !page(); $('barsper').disabled = continuous(); $('lead').disabled = v('audio') !== 'preview'; $('hear').disabled = v('audio') === 'silent'; $('format').disabled = !c('names'); $('accent').disabled = !c('metro'); $('accidentals').disabled = v('key') === 'Chromatic'; $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic'; }
+    function describe() { const k = sigs[v('key')]; $('transition').querySelector('[value=continuous]').disabled = page(); if (page() && v('transition') === 'continuous') $('transition').value = 'flip'; $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : continuous() ? 'Continuous scroll' : 'Scroll'); $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · '); $('speed').disabled = !['flip', 'slide'].includes(v('transition')); $('systems').disabled = !page(); $('barsper').disabled = continuous(); $('lead').disabled = v('audio') !== 'preview'; $('hear').disabled = v('audio') === 'silent'; $('format').disabled = !c('names'); $('accent').disabled = !c('metro'); $('accidentals').disabled = v('key') === 'Chromatic'; $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic'; $('pianoPedal').disabled = v('inst') !== 'piano' || v('source') !== 'sample'; }
     function status() { const s = countIn ? 'Count-in ' + countIn.remaining : running ? 'Playing' : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running || countIn ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= loopStart() ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); if (repeatEnabled && !loop) $('position').textContent = 'Tap a bar or drag across bars';
         $('start').disabled = starting || (repeatEnabled && !loop);
         $('repeat').disabled = starting || !!countIn;
+        $('saveSection').disabled = starting || !savedSectionsReady || !loop;
         $('pageNav').hidden = !page();
         $('prevPage').disabled = starting || !page() || section() === 0;
-        $('nextPage').disabled = starting;
-        $('test').disabled = running || !!countIn || starting || continuous() || repeatEnabled; $('slower').disabled = n('tempo') <= 20; $('faster').disabled = n('tempo') >= 240; }
+        $('nextPage').disabled = starting || (!!loadedSection && page() && !pageSystems(section() + 1).length);
+        $('test').disabled = running || !!countIn || starting || continuous() || repeatEnabled; $('slower').disabled = n('tempo') <= 40; $('faster').disabled = n('tempo') >= 180; }
     // Keep the cue outside the SVG, which scrolling mode rebuilds on every frame.
     const playbackCue = $('playbackCue');
     let countIn = null;
@@ -639,9 +756,10 @@
         if (!page() || starting || panelOpen || guide.open || selection) return;
         const target = section() + delta;
         if (target < 0) return;
+        if (loadedSection && !pageSystems(target).length) return;
         pause();
         halt();
-        if (repeatEnabled) setRepeatMode(false);
+        if (repeatEnabled && !loadedSection) setRepeatMode(false);
         const first = adaptivePage() ? packedAt(target).first : target * size();
         const note = barAt(first).notes[0];
         pos = first * M;
@@ -680,7 +798,7 @@
         browsePage(dx > 0 ? -1 : 1);
     });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
-    function reset() { pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
@@ -705,6 +823,16 @@
             requeue();
         }
         pos = (now - anchor) / beat;
+        if (loadedSection && !loop && pos >= loadedSection.bars.length * M) {
+            halt();
+            started = false;
+            pos = 0;
+            active = -1;
+            nextAudio = nextBeat = 0;
+            status();
+            draw(true);
+            return;
+        }
         updateActive();
         status();
         draw();
@@ -734,11 +862,209 @@
     async function hear(i) { const e = get(i), g = version; if (countIn || !e || e.rest || v('audio') === 'silent') return; const dur = Math.min(1.5, e.d * beat * .92); if (await enableAudio() && g === version && !countIn && sound(e, false, 0, false, dur)) { const until = performance.now() + dur * 1000; manual.set(i, until); draw(true); setTimeout(() => { if (g !== version) return; if (manual.get(i) === until) manual.delete(i); draw(); }, dur * 1000 + 15); } }
     function rhythms() { M = n('meter'); let msg = ''; for (const el of checks) { el.disabled = Number(el.dataset.d) > M; if (el.disabled) el.checked = false; } let chosen = checks.filter(el => el.checked && !el.disabled); if (!chosen.length || M % Math.min(...chosen.map(el => Number(el.dataset.d))) !== 0) { checks[2].checked = true; chosen = checks.filter(el => el.checked && !el.disabled); msg = 'Quarters added. '; } durs = chosen.map(el => Number(el.dataset.d)); $('rhythmmsg').textContent = msg + M + ' beats / bar'; reset(); save(); }
     function sync(value) { $('sync').value = Math.max(-300, Math.min(300, value)); const a = n('sync'); $('syncval').textContent = (a < 0 ? '−' : a > 0 ? '+' : '') + Math.abs(a) + ' ms'; if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } save(); }
+    const savedSectionsKey = 'scaleflow.sections.v1';
+    let savedSections = [], savedSectionsReady = true;
+    function savedSectionMessage(message) { $('savedSectionStatus').textContent = message; }
+    function validSavedSection(item) {
+        const s = item && item.settings;
+        if (!item || typeof item.id !== 'string' || typeof item.name !== 'string' || !Array.isArray(item.bars) || !item.bars.length ||
+            !s || ![2, 3, 4].includes(s.meter) || !Object.prototype.hasOwnProperty.call(sigs, s.key) ||
+            !['treble', 'bass'].includes(s.clef) || !(s.instrument === 'custom' || presets[s.instrument]) ||
+            !Number.isFinite(s.trans) || !Number.isFinite(s.tempo) || s.tempo < 40 || s.tempo > 180 || !/^\d+,\d+$/.test(s.range) ||
+            !Array.isArray(s.durations) || !s.durations.some(d => [4, 2, 1, .5, .25].includes(d) && d <= s.meter)) return false;
+        return item.bars.every((bar, index) => bar && bar.number === index && Array.isArray(bar.notes) && bar.notes.length > 0 &&
+            bar.notes.every(note => note && Number.isFinite(note.i) && Number.isFinite(note.d) && Number.isFinite(note.local) &&
+                note.local >= 0 && note.local < s.meter && (note.rest === true || (note.p && Number.isFinite(note.p.d) && Number.isFinite(note.p.m) && Number.isFinite(note.p.a)))));
+    }
+    function refreshSavedSections() {
+        const selectEl = $('savedSection'), selected = selectEl.value;
+        selectEl.replaceChildren(new Option(savedSections.length ? 'Choose a saved section' : 'No saved sections', ''));
+        for (const section of savedSections) {
+            const count = section.bars.length, label = count === 1 ? 'bar' : 'bars';
+            const option = new Option(`${section.name} (${count} ${label})`, section.id);
+            selectEl.add(option);
+        }
+        selectEl.value = savedSections.some(section => section.id === selected) ? selected : '';
+        $('loadSection').disabled = $('deleteSection').disabled = !savedSectionsReady || !selectEl.value;
+        $('saveSection').disabled = !savedSectionsReady || !loop;
+    }
+    function readSavedSections() {
+        try {
+            const raw = localStorage.getItem(savedSectionsKey);
+            const entries = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(entries) || !entries.every(validSavedSection)) throw Error('Saved section data is invalid.');
+            savedSections = entries;
+            savedSectionsReady = true;
+            refreshSavedSections();
+            return true;
+        } catch (error) {
+            savedSections = [];
+            savedSectionsReady = false;
+            refreshSavedSections();
+            savedSectionMessage(`Saved sections are unavailable: ${error.message}`);
+            return false;
+        }
+    }
+    function writeSavedSections() {
+        try {
+            localStorage.setItem(savedSectionsKey, JSON.stringify(savedSections));
+            return true;
+        } catch (error) {
+            savedSectionMessage(`Could not save sections in this browser: ${error.message}`);
+            return false;
+        }
+    }
+    function captureSelectedSection(name) {
+        const remap = new Map(), pendingSlurs = [], result = [];
+        let nextIndex = 0;
+        for (let measure = loop.first; measure < loop.end; measure++) {
+            const notes = barAt(measure).notes.map(note => {
+                const saved = {
+                    i: nextIndex++, rest: !!note.rest, d: note.d, local: note.local,
+                    tieFrom: !!note.tieFrom, tieTo: !!note.tieTo, legato: !!note.legato,
+                    tenuto: !!note.tenuto, accidental: note.accidental || '',
+                    slurEnd: note.slurEnd === null ? null : note.slurEnd
+                };
+                if (note.p) saved.p = { ...note.p };
+                remap.set(note.i, saved.i);
+                pendingSlurs.push(saved);
+                return saved;
+            });
+            result.push({ number: measure - loop.first, notes });
+        }
+        for (const note of pendingSlurs) {
+            if (note.slurEnd !== null) note.slurEnd = remap.has(note.slurEnd) ? remap.get(note.slurEnd) : null;
+        }
+        return {
+            id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+            name,
+            savedAt: new Date().toISOString(),
+            settings: {
+                meter: M, key: v('key'), clef: v('clef'), instrument: v('inst'),
+                trans: n('trans'), range: v('range'), tempo: n('tempo'),
+                durations: checks.filter(el => el.checked && !el.disabled).map(el => Number(el.dataset.d))
+            },
+            bars: result
+        };
+    }
+    function saveSelectedSection() {
+        const name = $('savedSectionName').value.trim();
+        if (!savedSectionsReady) { savedSectionMessage('Saved sections are unavailable in this browser.'); return; }
+        if (!loop) { savedSectionMessage('Select one or more bars with Repeat before saving.'); return; }
+        if (!name) { savedSectionMessage('Enter a name for this section before saving.'); $('savedSectionName').focus(); return; }
+        const section = captureSelectedSection(name);
+        if (!validSavedSection(section)) { savedSectionMessage('This selection could not be saved as a valid section.'); return; }
+        savedSections.push(section);
+        if (!writeSavedSections()) { savedSections.pop(); return; }
+        refreshSavedSections();
+        $('savedSection').value = section.id;
+        refreshSavedSections();
+        $('savedSectionName').value = '';
+        save();
+        const count = section.bars.length, label = count === 1 ? 'bar' : 'bars';
+        savedSectionMessage(`Saved “${name}” (${count} ${label}) in this browser.`);
+    }
+    function loadSavedSection(entry) {
+        if (!validSavedSection(entry)) { savedSectionMessage('This saved section is invalid and cannot be loaded.'); return; }
+        version++;
+        starting = false;
+        halt();
+        const s = entry.settings;
+        $('inst').value = s.instrument;
+        $('clef').value = s.clef;
+        $('key').value = s.key;
+        $('meter').value = String(s.meter);
+        $('trans').value = String(s.trans);
+        $('tempo').value = String(s.tempo);
+        $('bpm').textContent = s.tempo + ' BPM';
+        M = s.meter;
+        beat = 60 / s.tempo;
+        $('rhythmmsg').textContent = M + ' beats / bar';
+        checks.forEach(el => {
+            const duration = Number(el.dataset.d);
+            el.disabled = duration > M;
+            el.checked = !el.disabled && s.durations.includes(duration);
+        });
+        durs = checks.filter(el => el.checked).map(el => Number(el.dataset.d));
+        if (presets[s.instrument]) $('tone').value = v('source') === 'synth' ? 'pure' : presets[s.instrument][4];
+        ranges(s.range, !!presets[s.instrument]);
+        loadedSection = entry;
+        events = [];
+        bars.clear();
+        const remap = new Map(), pendingSlurs = [];
+        for (const bar of entry.bars) {
+            const notes = bar.notes.map(note => {
+                const event = {
+                    ...note, i: events.length, b: bar.number * M + note.local,
+                    measure: bar.number, local: note.local, p: note.p ? { ...note.p } : undefined
+                };
+                remap.set(note.i, event.i);
+                events.push(event);
+                pendingSlurs.push(event);
+                return event;
+            });
+            bars.set(bar.number, { number: bar.number, notes });
+        }
+        for (const note of pendingSlurs) {
+            if (note.slurEnd !== null) note.slurEnd = remap.has(note.slurEnd) ? remap.get(note.slurEnd) : null;
+        }
+        generated = entry.bars.length;
+        pageLoops.clear();
+        scrollLoop = null;
+        pages.length = pageIndex = 0;
+        pageKey = '';
+        signature = '';
+        seen = -1;
+        active = -1;
+        nextAudio = nextBeat = 0;
+        audioShift = 0;
+        started = false;
+        setRepeatMode(true);
+        loop = { first: 0, end: entry.bars.length, firstNote: 0, lastNote: events.length - 1 };
+        keyboardAnchor = 0;
+        keyboardEnd = entry.bars.length - 1;
+        pos = initial();
+        showRange(0, entry.bars.length - 1);
+        describe();
+        status();
+        draw(true);
+        if (v('source') === 'sample') loadSamples();
+        save();
+        savedSectionMessage(`Loaded “${entry.name}” as a standalone score. It will repeat until Repeat is turned off.`);
+        $('sectionsDialog').close();
+    }
+    $('sectionsOpen').addEventListener('click', () => { pause(); $('sectionsDialog').showModal(); });
+    $('saveSection').addEventListener('click', saveSelectedSection);
+    $('savedSection').addEventListener('change', () => { refreshSavedSections(); save(); });
+    $('loadSection').addEventListener('click', () => {
+        const entry = savedSections.find(section => section.id === $('savedSection').value);
+        if (entry) loadSavedSection(entry);
+    });
+    $('deleteSection').addEventListener('click', () => {
+        const id = $('savedSection').value, entry = savedSections.find(section => section.id === id);
+        if (!entry || !savedSectionsReady) return;
+        savedSections = savedSections.filter(section => section.id !== id);
+        if (!writeSavedSections()) { savedSections.push(entry); refreshSavedSections(); return; }
+        refreshSavedSections();
+        savedSectionMessage(`Deleted “${entry.name}”.`);
+    });
     function save() { try { const values = {}; for (const el of document.querySelectorAll('input[id],select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value; localStorage.setItem('scaleflow.settings.v1', JSON.stringify({ values, durations: checks.map(el => el.checked), expanded: sectionHeaders.map(el => el.getAttribute('aria-expanded') === 'true') })); } catch { } }
     function restore() { try { const s = JSON.parse(localStorage.getItem('scaleflow.settings.v1') || 'null'); if (!s) return; for (const [id, val] of Object.entries(s.values || {})) { const el = $(id); if (!el || id === 'range') continue; if (el.type === 'checkbox') el.checked = !!val; else if (el.tagName === 'SELECT') { if ([...el.options].some(o => o.value === String(val))) el.value = val; } else el.value = val; } ranges(s.values?.range); if (Array.isArray(s.durations)) checks.forEach((el, i) => el.checked = !!s.durations[i]); if (Array.isArray(s.expanded)) sectionHeaders.forEach((_, i) => setSection(i, s.expanded[i] === true)); else if (Number.isInteger(s.tab) && s.tab >= 0 && s.tab < sectionHeaders.length) setSection(s.tab, true); updateSectionToggle(); } catch { } }
     $('reset').addEventListener('click', () => { reset(); closeDesktopSettings(); }); $('hear').addEventListener('click', () => hear(loop && (active < 0 || active === loop.lastNote) ? loop.firstNote : Math.max(0, active + 1))); svg.addEventListener('click', e => { if (testing || panelOpen || repeatEnabled || performance.now() < ignoreNoteUntil) return; const el = e.target.closest('[data-note]'); if (el) hear(Number(el.dataset.note)); }); $('tempo').addEventListener('input', () => changeTempo(n('tempo'))); $('slower').addEventListener('click', () => changeTempo(n('tempo') - 5)); $('faster').addEventListener('click', () => changeTempo(n('tempo') + 5)); checks.forEach(el => el.addEventListener('change', rhythms)); $('meter').addEventListener('change', rhythms); $('restChance').addEventListener('change', rhythms); $('quarter').addEventListener('click', () => { checks.forEach(el => el.checked = Number(el.dataset.d) === 1); rhythms(); }); $('all').addEventListener('click', () => { checks.forEach(el => el.checked = !el.disabled); rhythms(); }); $('sync').addEventListener('input', () => sync(n('sync'))); $('earlier').addEventListener('click', () => sync(n('sync') - 5)); $('later').addEventListener('click', () => sync(n('sync') + 5)); $('zero').addEventListener('click', () => sync(0));
     $('test').addEventListener('click', () => { if (running || starting || continuous()) return; closeDesktopSettings(); cancelTurn(); draw(true); const g = version; testing = true; testTimer = setTimeout(() => { if (g !== version || !testing) return; const snap = svg.cloneNode(true), p = section() + 1; apply(page() ? renderPage(p) : renderScroll(p, true)); animateTurn(snap); testTimer = setTimeout(() => { if (g !== version) return; cancelTurn(); signature = ''; draw(true); }, (canAnimate() ? n('speed') : 0) + 1000); }, reduced() ? 0 : 350); });
-    $('inst').addEventListener('change', () => { const p = presets[v('inst')]; if (p) { $('clef').value = p[1]; ranges(p[2]); $('trans').value = String(p[3]); $('tone').value = p[4]; } if (v('source') === 'sample') loadSamples(); reset(); save(); }); $('clef').addEventListener('change', () => { $('inst').value = 'custom'; ranges(); reset(); save(); }); $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'range', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto']) $(id).addEventListener('change', () => { reset(); save(); });
-    for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'transition', 'speed', 'mode', 'barsper', 'systems']) $(id).addEventListener('change', () => { cancelTurn(); seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
-    ranges('28,35'); restore(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
+    $('inst').addEventListener('change', () => { const p = presets[v('inst')]; if (p) { $('clef').value = p[1]; ranges(p[2], true); $('trans').value = String(p[3]); $('tone').value = v('source') === 'synth' ? 'pure' : p[4]; } else { ranges('', false); } if (v('source') === 'sample') loadSamples(); reset(); save(); }); $('clef').addEventListener('change', () => { $('inst').value = 'custom'; ranges('', false); reset(); save(); });
+    function writtenRangeChanged(changed) {
+        let lo = Number($('lowerRange').value), hi = Number($('upperRange').value);
+        if (lo > hi) { if (changed === 'lower') hi = lo; else lo = hi; }
+        $('lowerRange').value = String(lo); $('upperRange').value = String(hi);
+        $('lowerRangeval').textContent = rangeName(lo); $('upperRangeval').textContent = rangeName(hi);
+        positionRangeBubble('lowerRange'); positionRangeBubble('upperRange');
+        $('range').value = lo + ',' + hi; $('inst').value = 'custom';
+        reset(); save();
+    }
+    $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
+    $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
+    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto']) $(id).addEventListener('change', () => { reset(); save(); });
+    for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'transition', 'speed', 'mode', 'barsper', 'systems']) $(id).addEventListener('change', () => { cancelTurn(); seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
+    ranges('28,35', true); restore(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();

@@ -13,6 +13,7 @@ LIBRARIES = {
     'vcsl': 'https://api.github.com/repos/sgossner/VCSL/git/trees/master?recursive=1',
 }
 FOLDERS = {
+    'piano': ('vsco', 'Keys/Upright Piano/'),
     'flute': ('vsco', 'Woodwinds/Flute/susNV/'),
     'piccolo': ('vsco', 'Woodwinds/Piccolo/Sus/'),
     'trombone': ('vsco', 'Brass/Tenor Trombone/sus/'),
@@ -26,6 +27,10 @@ FOLDERS = {
     'sax': ('vcsl', 'Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/'),
 }
 def pitch(path):
+    piano = re.search(r'Player_dyn\d+_rr\d+_(\d{3})\.wav$', path)
+    if piano:
+        key = int(piano[1])
+        return 108 if key == 44 else 21 + key * 2
     match = re.search(r'[_-]([A-G])(#?)(-?\d)(?=[_.-])', path)
     if not match:
         return None
@@ -35,7 +40,7 @@ for name, url in LIBRARIES.items():
     with urllib.request.urlopen(url) as response:
         LIBRARIES[name] = json.load(response)['tree']
 
-RANGES = {'flute': (60, 84), 'piccolo': (72, 96), 'trombone': (40, 80), 'basstrombone': (36, 76), 'tuba': (29, 70), 'bassoon': (36, 82), 'oboe': (58, 86), 'trumpet': (56, 88), 'clarinet': (48, 88), 'horn': (43, 84), 'sax': (42, 84)}
+RANGES = {'piano': (21, 108), 'flute': (60, 84), 'piccolo': (72, 96), 'trombone': (40, 80), 'basstrombone': (36, 76), 'tuba': (29, 70), 'bassoon': (36, 82), 'oboe': (58, 86), 'trumpet': (56, 88), 'clarinet': (48, 88), 'horn': (43, 84), 'sax': (42, 84)}
 manifest = {}
 sample_dir = Path('samples')
 sample_dir.mkdir(exist_ok=True)
@@ -49,7 +54,8 @@ for key, (library, folder) in FOLDERS.items():
                 notes[midi].append(path)
     low, high = RANGES[key]
     candidates = sorted(notes)
-    anchors = sorted({min(candidates, key=lambda p: abs(p - target)) for target in range(low, high + 1, 6)})
+    targets = list(range(low, high + 1, 6)) + [high]
+    anchors = sorted({min(candidates, key=lambda p: abs(p - target)) for target in targets})
     manifest[key] = []
     for midi in anchors:
         path = sorted(notes[midi], key=lambda p: (len(p), p))[0]
