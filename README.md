@@ -19,10 +19,10 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 For a rhythm exercise, add eighth notes and choose **Display → Below the staff → Rhythm counts**. Count *1 & 2 & 3 & 4 &* while keeping the numbers on the metronome clicks. A label such as *2–3* means to hold the note through both beats.
 
-<table>
-  <tr>
-    <td valign="top"><img src="docs/screenshots/practice-mobile.png" alt="Flute exercise in D major with eighth-note counts below the staff and the current note highlighted" width="312" height="663"></td>
-    <td valign="top"><img src="docs/screenshots/settings-mobile.png" alt="Mobile Settings drawer with seven expandable sections over the paused score" width="312" height="663"></td>
+<table border="0" frame="void" rules="none" style="border: 0">
+  <tr style="border: 0">
+    <td valign="top" style="border: 0"><img src="docs/screenshots/practice-mobile.png" alt="Flute exercise in D major with eighth-note counts below the staff and the current note highlighted" width="312" height="663"></td>
+    <td valign="top" style="border: 0"><img src="docs/screenshots/settings-mobile.png" alt="Mobile Settings drawer with seven expandable sections over the paused score" width="312" height="663"></td>
   </tr>
 </table>
 
