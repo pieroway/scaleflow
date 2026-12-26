@@ -313,11 +313,12 @@
     }
     function held(e) { let last = e; while (last.tieTo) last = get(last.i + 1); return last.b - e.b + last.d * (audioSlur(last) ? 1 : last.tenuto ? .995 : .92); }
     const sampleInstrument = () => ({ euphonium: 'trombone', alto: 'sax', tenor: 'sax', custom: 'flute' }[v('inst')] || v('inst'));
+    const unavailableSamples = new Set();
     async function loadSamples() {
         if (!ctx) return;
+        const key = sampleInstrument();
         try {
             if (!sampleManifest) { const response = await fetch('./samples/manifest.json'); if (!response.ok) throw Error('Sample list unavailable'); sampleManifest = await response.json(); }
-            const key = sampleInstrument();
             if (sampleBank.has(key)) return;
             const entries = await Promise.all(sampleManifest[key].map(async item => {
                 const response = await fetch('./samples/' + item.file);
@@ -325,7 +326,11 @@
                 return { midi: item.midi, buffer: await ctx.decodeAudioData(await response.arrayBuffer()) };
             }));
             sampleBank.set(key, entries);
-        } catch { /* Synthesized audio remains available if sample loading fails. */ }
+            unavailableSamples.delete(key);
+        } catch {
+            unavailableSamples.add(key);
+        }
+        if (sampleInstrument() === key) updateHeading();
     }
     function sampledSound(e, delay, remaining, playback) {
         const entries = sampleBank.get(sampleInstrument());
@@ -991,13 +996,26 @@
         svg.innerHTML = data.s;
     }
     function draw(force = false) { const p = section(), sig = [v('mode'), p, c('largeHighlight') ? active : '', paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), v('scoreLabels'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
+    function instrumentLabel() {
+        const instrument = presets[v('inst')]?.[0];
+        const sample = sampleInstrument();
+        if (v('source') === 'sample' && !unavailableSamples.has(sample)) {
+            return (instrument || presets[sample][0]) + ' (sampled)';
+        }
+        const tone = $('tone').selectedOptions[0].textContent;
+        return instrument ? instrument + ' (synthesized, ' + tone + ')' : tone + ' (synthesized)';
+    }
+    function updateHeading() {
+        const displayMode = page() ? 'Page' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
+        const audioMode = $('audio').selectedOptions[0].textContent;
+        $('heading').textContent = instrumentLabel() + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
+        $('heading').title = $('heading').textContent;
+    }
     function describe() {
         svg.classList.toggle('largeHighlight', c('largeHighlight'));
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
-        const displayMode = page() ? 'Page' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
-        const audioMode = $('audio').selectedOptions[0].textContent;
-        $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
+        updateHeading();
         $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · ');
         $('systems').disabled = !page();
         $('barsper').disabled = horizontal;
@@ -1619,6 +1637,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.92', 'The header shows the instrument and whether the sound is sampled or synthesized. Adjusting your written range keeps the selected instrument.'],
         ['1.1.91', 'In landscape, Settings sits beside Help to the right of the tempo controls.'],
         ['1.1.90', 'In landscape, Help sits directly to the right of the tempo controls.'],
         ['1.1.89', 'What?s New shows only changes since your last visit. Find the full version history in Help.'],
@@ -1787,7 +1806,6 @@
         $('lowerRangeval').textContent = rangeName(lo); $('upperRangeval').textContent = rangeName(hi);
         positionRangeBubble('lowerRange'); positionRangeBubble('upperRange');
         $('range').value = lo + ',' + hi;
-        if (!grandStaff() && v('inst') !== 'piano') $('inst').value = 'custom';
         reset(); save();
     }
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
