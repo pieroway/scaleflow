@@ -461,7 +461,8 @@
         if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', accidentalSize, 'end');
         s += `<ellipse class='${whole ? 'whole' : 'standard'}' cx='${x}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${x} ${y})' fill='${hollow ? 'transparent' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`;
         if (!whole) {
-            s += line(sx, y, sx, tip, 'currentColor', 1.6);
+            const stemLine = line(sx, y, sx, tip, 'currentColor', 1.6);
+            s += hollow ? `<g class='halfStem ${down ? 'down' : 'up'}'>${stemLine}</g>` : stemLine;
             if (!stem && e.d < 1) {
                 const sign = down ? -1 : 1, flags = e.d === .25 ? 2 : 1;
                 for (let f = 0; f < flags; f++) {
