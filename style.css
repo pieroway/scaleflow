@@ -53,7 +53,7 @@
 #pageNav .pageArrow{transform:translateY(-4px)}
 #position{flex:1}
 #paper{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
-@media(max-width:420px){.status{gap:5px;font-size:11px}#pageNav button{width:32px}}
+@media(max-width:420px){.status{gap:5px;font-size:11px}#pageNav button{width:32px}#pageNav .pageArrow{transform:translateY(-2px)}}
 
 #playbackCue{position:absolute;transform:translate(-50%,-50%);border:2.5px solid #d02030;border-radius:50%;background:rgba(208,32,48,.07);box-shadow:0 0 0 2px rgba(255,255,255,.8);pointer-events:none}
 
