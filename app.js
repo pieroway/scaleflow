@@ -19,9 +19,9 @@
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
     const groups = [
-        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Vertical scroll mode</strong> stacks systems continuously; scroll forward or backward through the score. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
-            select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Vertical scroll mode'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
-            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Vertical scroll mode uses the Page mode Measures / system setting and begins smoothly following playback when the current note reaches the third system. If the upcoming note scrolls above view, playback jumps to the first bar of the top visible system without shifting the view. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
+        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Continuous</strong> scrolls through the score at playback pace, starting when the current note reaches the third system. <strong>Vertical Shuffle</strong> waits until the current note reaches the second-to-last visible system, then moves that system smoothly to the top over the duration you choose; it repeats as playback advances. Both use touch or wheel scrolling for manual navigation. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
+            select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>Choose the Vertical Shuffle move duration and preview the scroll without starting playback. Longer durations move more slowly. Preview closes Settings so you can see the score; reopen Settings to adjust the timing.</p>` + grid(slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec'), button('shufflePreview', '▶ Preview shuffle')) + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
+            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Continuous and Vertical Shuffle use the Page mode Measures / system setting. If the upcoming note scrolls above view, playback jumps to the first bar of the top visible system without shifting the view. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
             `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
@@ -171,7 +171,7 @@
     const loopStart = () => loop ? loop.first * M : 0;
     const loopLength = () => (loop.end - loop.first) * M;
     const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000, preview = () => v('audio') === 'preview' ? n('lead') : 0, initial = () => loopStart() - preview();
-    const page = () => v('mode') === 'page', verticalMode = () => v('mode') === 'vertical', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
+    const page = () => v('mode') === 'page', verticalMode = () => ['vertical', 'shuffle'].includes(v('mode')), shuffleMode = () => v('mode') === 'shuffle', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
     function writtenAccidental(d, a, accidentals) { const before = accidentals.has(d) ? accidentals.get(d) : (ghostKeyEnabled() ? 0 : keyAcc(d)); accidentals.set(d, a); return a === before ? '' : sym(a); }
@@ -489,8 +489,8 @@
     const adaptivePage = () => c('zoom') || v('systems') === 'fill';
     // Keep one copy of each generated event. Pages reference the original bars, not SVG snapshots.
     let pageKey = '', pageIndex = 0;
-    const verticalWindowSystems = 16, verticalWindowStep = 8;
-    let verticalStartSystem = 0, verticalRenderedRows = 0, verticalScrollAdjusting = false;
+    const verticalWindowSystems = 24, verticalWindowStep = 8;
+    let verticalStartSystem = 0, verticalRenderedRows = 0, verticalScrollAdjusting = false, verticalShuffleTarget = null, verticalShuffleAnimation = 0, verticalShufflePreviewing = false, verticalShufflePreviewOrigin = null;
     const pages = [];
     function systemsPerPage() {
         if (!adaptivePage()) return n('systems');
@@ -674,6 +674,39 @@
         paper.scrollTop = Math.max(0, value);
         requestAnimationFrame(() => requestAnimationFrame(() => { verticalScrollAdjusting = false; }));
     }
+    function cancelVerticalShuffleAnimation() {
+        if (verticalShuffleAnimation) cancelAnimationFrame(verticalShuffleAnimation);
+        verticalShuffleAnimation = 0;
+        verticalShufflePreviewing = false;
+    }
+    function cancelVerticalShuffleForUser() {
+        verticalShufflePreviewOrigin = null;
+        cancelVerticalShuffleAnimation();
+    }
+    function animateVerticalShuffle(target, preview = false) {
+        cancelVerticalShuffleAnimation();
+        const start = paper.scrollTop;
+        const destination = Math.min(Math.max(0, target), Math.max(0, paper.scrollHeight - paper.clientHeight));
+        if (Math.abs(destination - start) < 1) return;
+        verticalShufflePreviewing = preview;
+        const startedAt = performance.now(), duration = n('shuffleDuration') * 1000;
+        function step(now) {
+            if ((!preview && !running) || (preview && (running || countIn)) || !shuffleMode()) {
+                verticalShuffleAnimation = 0;
+                verticalShufflePreviewing = false;
+                return;
+            }
+            const progress = Math.min(1, (now - startedAt) / duration);
+            const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+            paper.scrollTop = start + (destination - start) * eased;
+            if (progress < 1) verticalShuffleAnimation = requestAnimationFrame(step);
+            else {
+                verticalShuffleAnimation = 0;
+                verticalShufflePreviewing = false;
+            }
+        }
+        verticalShuffleAnimation = requestAnimationFrame(step);
+    }
     function shiftVerticalWindow(delta) {
         const row = verticalRowHeight();
         if (!row) return false;
@@ -731,6 +764,10 @@
     }
     function followVerticalPlayback() {
         if (!verticalMode() || !running) return;
+        if (shuffleMode()) {
+            followVerticalShuffle();
+            return;
+        }
         const row = verticalRowHeight();
         if (!row) return;
         const systemPosition = pos / (M * n('barsper'));
@@ -750,6 +787,30 @@
         const scrollTop = Math.max(0, desiredTop * row);
         if (Math.abs(paper.scrollTop - scrollTop) > 0.5) paper.scrollTop = scrollTop;
     }
+    function scrollVerticalShuffleSystem(system, preview = false) {
+        const row = verticalRowHeight();
+        if (!row) return;
+        const visibleRows = paper.clientHeight / row;
+        const requiredStart = Math.ceil(system - (verticalRenderedRows - visibleRows));
+        const nextStart = Math.max(verticalStartSystem,
+            Math.min(maximumVerticalStart(), Math.floor(paper.scrollTop / row), requiredStart));
+        if (nextStart > verticalStartSystem) shiftVerticalWindow(nextStart - verticalStartSystem);
+        animateVerticalShuffle(system * row, preview);
+    }
+    function followVerticalShuffle() {
+        const row = verticalRowHeight();
+        if (!row) return;
+        const currentSystem = Math.floor(measure() / n('barsper'));
+        const lastVisible = Math.floor((paper.scrollTop + paper.clientHeight - 1) / row);
+        const secondLastVisible = Math.max(0, lastVisible - 1);
+        if (currentSystem < secondLastVisible) {
+            verticalShuffleTarget = null;
+            return;
+        }
+        if (verticalShuffleTarget === currentSystem) return;
+        verticalShuffleTarget = currentSystem;
+        scrollVerticalShuffleSystem(currentSystem);
+    }
     function apply(data) {
         const vertical = verticalMode(), width = paper.clientWidth || 360, height = paper.clientHeight || 300;
         paper.classList.toggle('horizontalScroll', horizontalScrollMode());
@@ -767,7 +828,9 @@
     function describe() {
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
-        $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : verticalMode() ? 'Vertical scroll' : 'Horizontal scroll');
+        const displayMode = page() ? 'Page' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
+        const audioMode = $('audio').selectedOptions[0].textContent;
+        $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
         $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · ');
         $('systems').disabled = !page();
         $('barsper').disabled = horizontal;
@@ -781,12 +844,16 @@
         $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic';
         $('ghostKey').disabled = v('key') === 'C' || v('key') === 'Chromatic';
         $('pianoPedal').disabled = v('inst') !== 'piano' || v('source') !== 'sample';
+        $('shuffleDuration').disabled = !shuffleMode();
+        $('shuffleDurationval').textContent = n('shuffleDuration').toFixed(1) + ' sec';
+        $('shufflePreview').disabled = !shuffleMode() || running || !!countIn;
     }
     function status() { const s = countIn ? 'Count-in ' + countIn.remaining : running ? 'Playing' : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running || countIn ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= loopStart() ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); if (repeatEnabled && !loop) $('position').textContent = 'Tap a bar or drag across bars';
         $('start').disabled = starting || (repeatEnabled && !loop);
         $('repeat').disabled = starting || !!countIn;
         $('saveSection').disabled = starting || !savedSectionsReady || !loop;
         $('pageNav').hidden = !page();
+        $('shufflePreview').disabled = !shuffleMode() || running || !!countIn;
         $('prevPage').disabled = starting || !page() || section() === 0;
         $('nextPage').disabled = starting || (!!loadedSection && page() && !pageSystems(section() + 1).length);
         $('slower').disabled = n('tempo') <= 40; $('faster').disabled = n('tempo') >= 180; }
@@ -979,6 +1046,7 @@
             e.target.matches('input,select,textarea') || !['PageUp', 'PageDown'].includes(e.key)) return;
         if (verticalMode()) {
             e.preventDefault();
+            cancelVerticalShuffleForUser();
             paper.scrollBy({ top: (e.key === 'PageDown' ? 1 : -1) * paper.clientHeight * 0.8, behavior: 'smooth' });
             return;
         }
@@ -987,6 +1055,7 @@
         browsePage(e.key === 'PageUp' ? -1 : 1);
     });
     paper.addEventListener('pointerdown', e => {
+        cancelVerticalShuffleForUser();
         if (!page() || selection || panelOpen || starting || !e.isPrimary || e.button !== 0) return;
         pageSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
         ignoreNoteUntil = 0;
@@ -1014,10 +1083,11 @@
         const nearBottom = localTop + paper.clientHeight / row > verticalRenderedRows - 2;
         if (nearTop && verticalStartSystem > 0) shiftVerticalWindow(-verticalWindowStep);
         else if (nearBottom) shiftVerticalWindow(verticalWindowStep);
-        alignVerticalPlayhead();
+        if (!verticalShufflePreviewing) alignVerticalPlayhead();
     }, { passive: true });
+    paper.addEventListener('wheel', cancelVerticalShuffleForUser, { passive: true });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
-    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; verticalFollowStart = null; verticalFollowTop = 0; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
@@ -1060,6 +1130,11 @@
         raf = requestAnimationFrame(tick);
     }
     $('start').addEventListener('click', async () => {
+        if (verticalShufflePreviewOrigin !== null) {
+            cancelVerticalShuffleAnimation();
+            paper.scrollTop = verticalShufflePreviewOrigin;
+            verticalShufflePreviewOrigin = null;
+        }
         if (running || countIn) { pause(); return; }
         if (starting) return;
         starting = true;
@@ -1235,8 +1310,11 @@
         scrollLoop = null;
         pages.length = pageIndex = 0;
         verticalStartSystem = verticalRenderedRows = 0;
+        cancelVerticalShuffleAnimation();
+        verticalShufflePreviewOrigin = null;
         verticalFollowStart = null;
         verticalFollowTop = 0;
+        verticalShuffleTarget = null;
         paper.scrollTop = 0;
         pageKey = '';
         signature = '';
@@ -1322,7 +1400,8 @@
                     if ([...el.options].some(o => o.value === String(val))) el.value = val;
                 } else el.value = val;
             }
-            $('mode').value = values.mode === 'scroll' ? 'scroll' : values.mode === 'vertical' ? 'vertical' : 'page';
+            $('mode').value = values.mode === 'scroll' ? 'scroll' : values.mode === 'shuffle' ? 'shuffle'
+                : values.mode === 'vertical' ? 'vertical' : 'page';
             $('barsper').value = pageDisplaySettings.barsper;
             $('systems').value = pageDisplaySettings.systems;
             ranges(values.range);
@@ -1348,20 +1427,39 @@
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
     $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
+    $('shuffleDuration').addEventListener('input', () => {
+        $('shuffleDurationval').textContent = n('shuffleDuration').toFixed(1) + ' sec';
+        save();
+    });
+    $('shufflePreview').addEventListener('click', () => {
+        if (running || countIn || !shuffleMode()) return;
+        const row = verticalRowHeight();
+        if (!row) return;
+        const lastVisible = Math.floor((paper.scrollTop + paper.clientHeight - 1) / row);
+        if (verticalShufflePreviewOrigin === null) verticalShufflePreviewOrigin = paper.scrollTop;
+        scrollVerticalShuffleSystem(Math.max(0, lastVisible - 1), true);
+        panel(false, true);
+    });
     $('mode').addEventListener('change', () => {
         $('barsper').value = pageDisplaySettings.barsper;
         $('systems').value = pageDisplaySettings.systems;
+        cancelVerticalShuffleAnimation();
+        verticalShufflePreviewOrigin = null;
         verticalStartSystem = 0;
         verticalFollowStart = null;
         verticalFollowTop = 0;
+        verticalShuffleTarget = null;
         paper.scrollTop = 0;
         seen = -1; signature = ''; describe(); status(); draw(true); save();
     });
     $('barsper').addEventListener('change', () => {
         if (verticalMode()) {
+            cancelVerticalShuffleAnimation();
+            verticalShufflePreviewOrigin = null;
             verticalStartSystem = 0;
             verticalFollowStart = null;
             verticalFollowTop = 0;
+            verticalShuffleTarget = null;
             paper.scrollTop = 0;
         }
     });
