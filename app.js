@@ -21,7 +21,7 @@
     const groups = [
         ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Continuous</strong> scrolls through the score at playback pace, starting when the current note reaches the third system. <strong>Vertical Shuffle</strong> waits until the current note reaches the second-to-last visible system, then moves that system smoothly to the top over the duration you choose; it repeats as playback advances. Both use touch or wheel scrolling for manual navigation. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
             select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>Choose the Vertical Shuffle move duration and preview the scroll without starting playback. Longer durations move more slowly. Preview closes Settings so you can see the score; reopen Settings to adjust the timing.</p>` + grid(slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec'), button('shufflePreview', '▶ Preview shuffle')) + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
-            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Continuous and Vertical Shuffle use the Page mode Measures / system setting. If the upcoming note scrolls above view, playback jumps to the first bar of the top visible system without shifting the view. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
+            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Continuous and Vertical Shuffle use the Page mode Measures / system setting. If the upcoming note scrolls above view or you scroll backward, playback jumps to the first bar of the top visible system without shifting the view. While paused, hover a bar on desktop to highlight it, then double-click to make it current; on mobile, double-tap a bar. You can also select a bar in Repeat mode. Selecting a bar keeps the current scroll position; playback resumes from that bar and then follows the normal scroll behavior. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
             `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
@@ -490,7 +490,7 @@
     // Keep one copy of each generated event. Pages reference the original bars, not SVG snapshots.
     let pageKey = '', pageIndex = 0;
     const verticalWindowSystems = 24, verticalWindowStep = 8;
-    let verticalStartSystem = 0, verticalRenderedRows = 0, verticalScrollAdjusting = false, verticalShuffleTarget = null, verticalShuffleAnimation = 0, verticalShufflePreviewing = false, verticalShufflePreviewOrigin = null;
+    let verticalStartSystem = 0, verticalRenderedRows = 0, verticalScrollAdjusting = false, verticalShuffleTarget = null, verticalShuffleAnimation = 0, verticalShufflePreviewing = false, verticalShufflePreviewOrigin = null, verticalUserScrollUntil = 0, verticalLastScrollTop = 0, verticalSelectedBar = null, verticalResumeBar = null, verticalTouchDown = null, verticalTouchTap = null, suppressVerticalTouchClick = false, verticalTouchClickTimer = 0;
     const pages = [];
     function systemsPerPage() {
         if (!adaptivePage()) return n('systems');
@@ -589,11 +589,12 @@
             + `<circle cx="${dots}" cy="${y - 30}" r="2.2"/><circle cx="${dots}" cy="${y - 18}" r="2.2"/></g>`;
     }
     function repeatMark(bar, x, w, bottomY) {
-        if (!repeatEnabled) return '';
-        const selected = loop && bar.number >= loop.first && bar.number < loop.end;
-        return `<rect data-bar="${bar.number}" class="repeatMark${selected ? ' selected' : ''}" x="${x}" y="${bottomY - 62}" width="${w}" height="88" rx="4"/>`
-            + (bar.number === loop?.first ? repeatSign(x, bottomY, 1) : '')
-            + (bar.number + 1 === loop?.end ? repeatSign(x + w, bottomY, -1) : '');
+        const selected = repeatEnabled && loop && bar.number >= loop.first && bar.number < loop.end;
+        const hovered = !repeatEnabled && !running && verticalSelectedBar === bar.number;
+        const markClass = repeatEnabled ? `repeatMark${selected ? ' selected' : ''}` : `barHit${hovered ? ' selectedBar' : ''}`;
+        return `<rect data-bar="${bar.number}" class="${markClass}" x="${x}" y="${bottomY - 62}" width="${w}" height="88" rx="4"/>`
+            + (repeatEnabled && bar.number === loop?.first ? repeatSign(x, bottomY, 1) : '')
+            + (repeatEnabled && bar.number + 1 === loop?.end ? repeatSign(x + w, bottomY, -1) : '');
     }
     function renderPage(p, overrideSets = null, vertical = false) {
         const sets = overrideSets ?? pageSystems(p), rows = sets.length;
@@ -672,7 +673,24 @@
     function setVerticalScrollTop(value) {
         verticalScrollAdjusting = true;
         paper.scrollTop = Math.max(0, value);
+        verticalLastScrollTop = paper.scrollTop;
         requestAnimationFrame(() => requestAnimationFrame(() => { verticalScrollAdjusting = false; }));
+    }
+    function setVerticalCurrentBar(barNumber) {
+        const note = barAt(barNumber).notes[0];
+        if (!note) return;
+        verticalResumeBar = barNumber;
+        pos = barNumber * M;
+        active = note.i;
+        started = true;
+        nextAudio = active;
+        audioShift = 0;
+        verticalFollowStart = null;
+        verticalFollowTop = 0;
+        verticalShuffleTarget = null;
+        verticalSelectedBar = null;
+        status();
+        draw(true);
     }
     function cancelVerticalShuffleAnimation() {
         if (verticalShuffleAnimation) cancelAnimationFrame(verticalShuffleAnimation);
@@ -728,10 +746,10 @@
         const row = verticalRowHeight();
         verticalFollowTop = row ? paper.scrollTop / row : 0;
     }
-    function seekVerticalToBar(barNumber) {
+    function seekVerticalToBar(barNumber, force = false) {
         if (loadedSection && barNumber >= loadedSection.bars.length) return;
         const note = barAt(barNumber).notes[0];
-        if (!note || measure() === barNumber) return;
+        if (!note || (!force && measure() === barNumber) || (force && Math.abs(pos - barNumber * M) < .001)) return;
         const resume = running;
         if (resume) pause();
         else halt();
@@ -908,6 +926,11 @@
         repeatEnabled = enabled;
         selection = keyboardAnchor = keyboardEnd = null;
         loop = null;
+        if (!enabled) verticalSelectedBar = null;
+        verticalResumeBar = null;
+        verticalTouchDown = verticalTouchTap = null;
+        suppressVerticalTouchClick = false;
+        clearTimeout(verticalTouchClickTimer);
         audioShift = 0;
         repeatButton.setAttribute('aria-pressed', String(enabled));
         repeatButton.textContent = '↻ Repeat';
@@ -957,6 +980,8 @@
     function selectRange(from, to, remember = true) {
         const first = Math.min(from, to), end = Math.max(from, to) + 1;
         loop = { first, end, firstNote: barAt(first).notes[0].i, lastNote: barAt(end - 1).notes.at(-1).i };
+        verticalSelectedBar = verticalMode() ? first : null;
+        verticalResumeBar = verticalSelectedBar;
         if (remember && page()) {
             const previous = repeatForPage();
             if (previous) pageLoops.delete(previous.first);
@@ -984,6 +1009,14 @@
         return nearest || best === 0 ? hit : null;
     }
     svg.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch') {
+            const bar = verticalMode() && !repeatEnabled && !running && !countIn && !starting && !panelOpen
+                ? barUnderPointer(e, false) : null;
+            verticalTouchDown = bar === null ? null : {
+                id: e.pointerId, bar, x: e.clientX, y: e.clientY, time: performance.now()
+            };
+            if (bar === null) verticalTouchTap = null;
+        }
         if (!repeatEnabled || countIn || running || starting || panelOpen || !e.isPrimary || e.button !== 0) return;
         const first = barUnderPointer(e, false);
         if (first === null) return;
@@ -992,8 +1025,44 @@
         selection = { id: e.pointerId, first, last: first };
         showRange(first, first);
     });
+    svg.addEventListener('pointerup', e => {
+        const down = verticalTouchDown;
+        if (e.pointerType !== 'touch' || !down || down.id !== e.pointerId) return;
+        verticalTouchDown = null;
+        const now = performance.now(), dx = e.clientX - down.x, dy = e.clientY - down.y;
+        const bar = verticalMode() && !repeatEnabled && !running && !countIn && !starting && !panelOpen
+            ? barUnderPointer(e, false) : null;
+        if (bar !== down.bar || dx * dx + dy * dy > 625 || now - down.time > 600) {
+            verticalTouchTap = null;
+            return;
+        }
+        const previous = verticalTouchTap;
+        if (previous && previous.bar === bar && now - previous.time <= 450 &&
+            (e.clientX - previous.x) ** 2 + (e.clientY - previous.y) ** 2 <= 900) {
+            verticalTouchTap = null;
+            suppressVerticalTouchClick = true;
+            clearTimeout(verticalTouchClickTimer);
+            verticalTouchClickTimer = setTimeout(() => { suppressVerticalTouchClick = false; }, 500);
+            setVerticalCurrentBar(bar);
+        } else {
+            verticalTouchTap = { bar, x: e.clientX, y: e.clientY, time: now };
+        }
+    });
+    svg.addEventListener('pointercancel', e => {
+        if (verticalTouchDown?.id === e.pointerId) verticalTouchDown = null;
+        verticalTouchTap = null;
+    });
     svg.addEventListener('pointermove', e => {
-        if (selection?.id !== e.pointerId) return;
+        if (selection?.id !== e.pointerId) {
+            if (e.pointerType === 'mouse' && verticalMode() && !repeatEnabled && !running && !countIn && !starting && !panelOpen) {
+                const bar = barUnderPointer(e, false);
+                if (bar !== null && bar !== verticalSelectedBar) {
+                    verticalSelectedBar = bar;
+                    draw(true);
+                }
+            }
+            return;
+        }
         const last = barUnderPointer(e, true);
         if (last === null || selection.last === last) return;
         selection.last = last;
@@ -1004,6 +1073,13 @@
         const { first, last } = selection;
         selection = null;
         selectRange(first, barUnderPointer(e, true) ?? last);
+    });
+    svg.addEventListener('dblclick', e => {
+        if (!verticalMode() || repeatEnabled || running || countIn || starting || panelOpen) return;
+        const bar = barUnderPointer(e, false);
+        if (bar === null) return;
+        e.preventDefault();
+        setVerticalCurrentBar(bar);
     });
     svg.addEventListener('lostpointercapture', e => {
         if (selection?.id !== e.pointerId) return;
@@ -1047,6 +1123,7 @@
         if (verticalMode()) {
             e.preventDefault();
             cancelVerticalShuffleForUser();
+            verticalUserScrollUntil = performance.now() + 500;
             paper.scrollBy({ top: (e.key === 'PageDown' ? 1 : -1) * paper.clientHeight * 0.8, behavior: 'smooth' });
             return;
         }
@@ -1056,17 +1133,20 @@
     });
     paper.addEventListener('pointerdown', e => {
         cancelVerticalShuffleForUser();
+        if (verticalMode()) verticalUserScrollUntil = performance.now() + 1200;
         if (!page() || selection || panelOpen || starting || !e.isPrimary || e.button !== 0) return;
         pageSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
         ignoreNoteUntil = 0;
     });
     paper.addEventListener('pointermove', e => {
+        if (verticalMode() && e.buttons) verticalUserScrollUntil = performance.now() + 500;
         if (pageSwipe?.id !== e.pointerId) return;
         if (Math.abs(e.clientX - pageSwipe.x) > 10 && !paper.hasPointerCapture(e.pointerId)) {
             paper.setPointerCapture(e.pointerId);
         }
     });
     paper.addEventListener('pointerup', e => {
+        if (verticalMode()) verticalUserScrollUntil = performance.now() + 500;
         if (pageSwipe?.id !== e.pointerId) return;
         const dx = e.clientX - pageSwipe.x, dy = e.clientY - pageSwipe.y;
         pageSwipe = null;
@@ -1076,6 +1156,9 @@
     });
     paper.addEventListener('scroll', () => {
         if (!verticalMode() || verticalScrollAdjusting) return;
+        const scrollTop = paper.scrollTop;
+        const scrolledBack = scrollTop < verticalLastScrollTop - 1;
+        verticalLastScrollTop = scrollTop;
         const row = verticalRowHeight();
         if (!row) return;
         const localTop = paper.scrollTop / row - verticalStartSystem;
@@ -1083,11 +1166,20 @@
         const nearBottom = localTop + paper.clientHeight / row > verticalRenderedRows - 2;
         if (nearTop && verticalStartSystem > 0) shiftVerticalWindow(-verticalWindowStep);
         else if (nearBottom) shiftVerticalWindow(verticalWindowStep);
-        if (!verticalShufflePreviewing) alignVerticalPlayhead();
+        if (!verticalShufflePreviewing) {
+            if (scrolledBack && performance.now() < verticalUserScrollUntil && !countIn) {
+                const firstBar = topVisibleVerticalSystem() * n('barsper');
+                verticalSelectedBar = started && !running ? firstBar : null;
+                seekVerticalToBar(firstBar, true);
+            } else alignVerticalPlayhead();
+        }
     }, { passive: true });
-    paper.addEventListener('wheel', cancelVerticalShuffleForUser, { passive: true });
+    paper.addEventListener('wheel', e => {
+        cancelVerticalShuffleForUser();
+        if (verticalMode() && e.deltaY < 0) verticalUserScrollUntil = performance.now() + 300;
+    }, { passive: true });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
-    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
@@ -1133,10 +1225,17 @@
         if (verticalShufflePreviewOrigin !== null) {
             cancelVerticalShuffleAnimation();
             paper.scrollTop = verticalShufflePreviewOrigin;
+            verticalLastScrollTop = paper.scrollTop;
+            verticalUserScrollUntil = 0;
             verticalShufflePreviewOrigin = null;
         }
         if (running || countIn) { pause(); return; }
         if (starting) return;
+        if (verticalMode() && verticalResumeBar !== null) {
+            const selectedBar = verticalResumeBar;
+            setVerticalCurrentBar(selectedBar);
+            verticalResumeBar = null;
+        }
         starting = true;
         status();
         const g = version, ok = await enableAudio();
@@ -1312,6 +1411,8 @@
         verticalStartSystem = verticalRenderedRows = 0;
         cancelVerticalShuffleAnimation();
         verticalShufflePreviewOrigin = null;
+        verticalUserScrollUntil = 0;
+        verticalLastScrollTop = 0;
         verticalFollowStart = null;
         verticalFollowTop = 0;
         verticalShuffleTarget = null;
@@ -1413,7 +1514,7 @@
             console.error('Unable to restore settings', error);
         }
     }
-    $('reset').addEventListener('click', () => { reset(); closeDesktopSettings(); }); $('hear').addEventListener('click', () => hear(loop && (active < 0 || active === loop.lastNote) ? loop.firstNote : Math.max(0, active + 1))); svg.addEventListener('click', e => { if (panelOpen || repeatEnabled || performance.now() < ignoreNoteUntil) return; const el = e.target.closest('[data-note]'); if (el) hear(Number(el.dataset.note)); }); $('tempo').addEventListener('input', () => changeTempo(n('tempo'))); $('slower').addEventListener('click', () => changeTempo(n('tempo') - 5)); $('faster').addEventListener('click', () => changeTempo(n('tempo') + 5)); checks.forEach(el => el.addEventListener('change', rhythms)); $('meter').addEventListener('change', rhythms); $('restChance').addEventListener('change', rhythms); $('quarter').addEventListener('click', () => { checks.forEach(el => el.checked = Number(el.dataset.d) === 1); rhythms(); }); $('all').addEventListener('click', () => { checks.forEach(el => el.checked = !el.disabled); rhythms(); }); $('sync').addEventListener('input', () => sync(n('sync'))); $('earlier').addEventListener('click', () => sync(n('sync') - 5)); $('later').addEventListener('click', () => sync(n('sync') + 5)); $('zero').addEventListener('click', () => sync(0));
+    $('reset').addEventListener('click', () => { reset(); closeDesktopSettings(); }); $('hear').addEventListener('click', () => hear(loop && (active < 0 || active === loop.lastNote) ? loop.firstNote : Math.max(0, active + 1))); svg.addEventListener('click', e => { if (suppressVerticalTouchClick) { suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); return; } if (panelOpen || performance.now() < ignoreNoteUntil || (verticalMode() && e.detail > 1)) return; if (repeatEnabled) return; const el = e.target.closest('[data-note]'); if (el) hear(Number(el.dataset.note)); }); $('tempo').addEventListener('input', () => changeTempo(n('tempo'))); $('slower').addEventListener('click', () => changeTempo(n('tempo') - 5)); $('faster').addEventListener('click', () => changeTempo(n('tempo') + 5)); checks.forEach(el => el.addEventListener('change', rhythms)); $('meter').addEventListener('change', rhythms); $('restChance').addEventListener('change', rhythms); $('quarter').addEventListener('click', () => { checks.forEach(el => el.checked = Number(el.dataset.d) === 1); rhythms(); }); $('all').addEventListener('click', () => { checks.forEach(el => el.checked = !el.disabled); rhythms(); }); $('sync').addEventListener('input', () => sync(n('sync'))); $('earlier').addEventListener('click', () => sync(n('sync') - 5)); $('later').addEventListener('click', () => sync(n('sync') + 5)); $('zero').addEventListener('click', () => sync(0));
     $('inst').addEventListener('change', () => { const p = presets[v('inst')]; if (p) { $('clef').value = p[1]; ranges(p[2], true); $('trans').value = String(p[3]); $('tone').value = v('source') === 'synth' ? 'pure' : p[4]; } else { ranges('', false); } if (v('source') === 'sample') loadSamples(); reset(); save(); }); $('clef').addEventListener('change', () => { $('inst').value = 'custom'; ranges('', false); reset(); save(); });
     function writtenRangeChanged(changed) {
         let lo = Number($('lowerRange').value), hi = Number($('upperRange').value);
@@ -1445,6 +1546,12 @@
         $('systems').value = pageDisplaySettings.systems;
         cancelVerticalShuffleAnimation();
         verticalShufflePreviewOrigin = null;
+        verticalResumeBar = verticalSelectedBar = null;
+        verticalTouchDown = verticalTouchTap = null;
+        suppressVerticalTouchClick = false;
+        clearTimeout(verticalTouchClickTimer);
+        verticalUserScrollUntil = 0;
+        verticalLastScrollTop = 0;
         verticalStartSystem = 0;
         verticalFollowStart = null;
         verticalFollowTop = 0;
@@ -1454,8 +1561,11 @@
     });
     $('barsper').addEventListener('change', () => {
         if (verticalMode()) {
+            verticalResumeBar = verticalSelectedBar = null;
             cancelVerticalShuffleAnimation();
             verticalShufflePreviewOrigin = null;
+            verticalUserScrollUntil = 0;
+            verticalLastScrollTop = 0;
             verticalStartSystem = 0;
             verticalFollowStart = null;
             verticalFollowTop = 0;

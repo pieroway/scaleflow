@@ -43,6 +43,8 @@
 #repeat[aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}
 .selectBars{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .selectBars,.selectBars .note{cursor:crosshair}
+.barHit{fill:transparent;pointer-events:none}
+.barHit.selectedBar{fill:#16837c;fill-opacity:.16;stroke:var(--accent);stroke-width:1.5}
 .repeatMark{fill:transparent;pointer-events:all}
 .repeatMark.selected{fill:#16837c;fill-opacity:.16;stroke:var(--accent);stroke-width:1.5}
 @media(max-width:500px){#offline{font-size:10px;text-align:center}#repeat[aria-pressed=true]+#offline{display:none}}
@@ -57,6 +59,7 @@
 #paper.horizontalScroll{align-items:center}
 #paper{overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 #paper.verticalScroll{overflow-x:hidden;overflow-y:auto;overflow-anchor:none;scrollbar-width:none}
+#paper.verticalScroll svg{touch-action:manipulation}
 #paper.verticalScroll::-webkit-scrollbar{display:none}
 @media(max-width:420px){.status{gap:5px;font-size:11px}#pageNav button{width:32px}}
 
