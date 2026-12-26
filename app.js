@@ -1,6 +1,7 @@
 'use strict';
 (() => {
     const $ = id => document.getElementById(id), app = $('app'), drawer = $('drawer'), paper = $('paper'), stage = $('stage'), svg = $('score');
+    const appVersion = app.dataset.version;
     const v = id => $(id).value, n = id => Number(v(id)), c = id => $(id).checked;
     const letters = 'CDEFGAB', semi = [0, 2, 4, 5, 7, 9, 11], sh = 'FCGDAEB', fl = 'BEADGCF', sigs = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7, Chromatic: 0 };
     const tr = [[28, 35], [28, 42], [35, 42], [42, 49], [28, 49], [26, 40], [30, 40], [30, 44], [26, 44], [28, 45]], br = [[14, 21], [16, 23], [16, 30], [18, 25], [18, 32], [21, 28], [21, 35], [13, 28], [13, 32], [14, 28], [10, 24], [7, 21]];
@@ -1056,6 +1057,19 @@
         refreshSavedSections();
         savedSectionMessage(`Deleted “${entry.name}”.`);
     });
+    function showWhatsNew() {
+        const key = 'scaleflow.whatsNewSeen.v1', dialog = $('whatsNewDialog');
+        let seenVersion = null;
+        try { seenVersion = localStorage.getItem(key); }
+        catch (error) { console.error('Unable to check the last-seen app version', error); }
+        if (seenVersion === appVersion) return;
+        $('whatsNewVersion').textContent = appVersion;
+        dialog.addEventListener('close', () => {
+            try { localStorage.setItem(key, appVersion); }
+            catch (error) { console.error('Unable to save the last-seen app version', error); }
+        }, { once: true });
+        dialog.showModal();
+    }
     function save() { try { const values = {}; for (const el of document.querySelectorAll('input[id],select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value; localStorage.setItem('scaleflow.settings.v1', JSON.stringify({ values, durations: checks.map(el => el.checked), expanded: sectionHeaders.map(el => el.getAttribute('aria-expanded') === 'true') })); } catch { } }
     function restore() { try { const s = JSON.parse(localStorage.getItem('scaleflow.settings.v1') || 'null'); if (!s) return; for (const [id, val] of Object.entries(s.values || {})) { const el = $(id); if (!el || id === 'range') continue; if (el.type === 'checkbox') el.checked = !!val; else if (el.tagName === 'SELECT') { if ([...el.options].some(o => o.value === String(val))) el.value = val; } else el.value = val; } ranges(s.values?.range); if (Array.isArray(s.durations)) checks.forEach((el, i) => el.checked = !!s.durations[i]); if (Array.isArray(s.expanded)) sectionHeaders.forEach((_, i) => setSection(i, s.expanded[i] === true)); else if (Number.isInteger(s.tab) && s.tab >= 0 && s.tab < sectionHeaders.length) setSection(s.tab, true); updateSectionToggle(); } catch { } }
     $('reset').addEventListener('click', () => { reset(); closeDesktopSettings(); }); $('hear').addEventListener('click', () => hear(loop && (active < 0 || active === loop.lastNote) ? loop.firstNote : Math.max(0, active + 1))); svg.addEventListener('click', e => { if (testing || panelOpen || repeatEnabled || performance.now() < ignoreNoteUntil) return; const el = e.target.closest('[data-note]'); if (el) hear(Number(el.dataset.note)); }); $('tempo').addEventListener('input', () => changeTempo(n('tempo'))); $('slower').addEventListener('click', () => changeTempo(n('tempo') - 5)); $('faster').addEventListener('click', () => changeTempo(n('tempo') + 5)); checks.forEach(el => el.addEventListener('change', rhythms)); $('meter').addEventListener('change', rhythms); $('restChance').addEventListener('change', rhythms); $('quarter').addEventListener('click', () => { checks.forEach(el => el.checked = Number(el.dataset.d) === 1); rhythms(); }); $('all').addEventListener('click', () => { checks.forEach(el => el.checked = !el.disabled); rhythms(); }); $('sync').addEventListener('input', () => sync(n('sync'))); $('earlier').addEventListener('click', () => sync(n('sync') - 5)); $('later').addEventListener('click', () => sync(n('sync') + 5)); $('zero').addEventListener('click', () => sync(0));
@@ -1074,5 +1088,5 @@
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
     $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto']) $(id).addEventListener('change', () => { reset(); save(); });
     for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'transition', 'speed', 'mode', 'barsper', 'systems']) $(id).addEventListener('change', () => { cancelTurn(); seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
-    ranges('28,35', true); restore(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
+    ranges('28,35', true); restore(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); orient(); showWhatsNew(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();

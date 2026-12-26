@@ -32,6 +32,12 @@ A new installation starts with the Piano instrument, a C4–C5 written range, C 
 
 ScaleFlow is a browser-based progressive web app with no backend or account requirement. Serve the project over HTTP or HTTPS; do not open `index.html` directly with a `file://` URL, since browsers restrict loading the separate sample files in that mode. Open it once while online and wait for **Offline ready** before disconnecting. The service worker caches the app, font, and instrument recordings. An HTTPS host is needed for installable and offline behavior, and all asset paths are relative.
 
+## App updates
+
+The app checks for service-worker updates whenever it opens. A new worker downloads the versioned app assets, activates immediately, and removes older `scaleflow-*` caches without deleting saved sections or settings. If activation changes the page controller, the page reloads after any open What's New dialog is dismissed. Release notes appear once per app version.
+
+For a release, keep the `data-version` on `#app` in `index.html`, `APP_VERSION` in `sw.js`, and the CSS/JavaScript query versions in `index.html` and `sw.js` in sync. The cache name is derived from `APP_VERSION`. Update the What's New list in `index.html` for the release.
+
 ## Project files and credits
 
 The app is implemented in `index.html`, `app.js`, and `style.css`. `sw.js` manages offline caching, `manifest.webmanifest` defines the installable app, and `samples/manifest.json` maps recorded notes to their source files. `build_samples.py` documents how the sample set is built. A static web server is sufficient to run the project.
