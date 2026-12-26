@@ -611,7 +611,7 @@
     }
     function renderScroll() {
         const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1));
-        const { B, H } = metrics(), h = H + 20, marker = L + 18;
+        const { B, H } = metrics(), h = H + 20, marker = L + (W - L) * .35;
         const m = measure(), bar = barAt(m), local = pos - m * M;
         const ghost = ghostKeyEnabled(), showKey = !ghost || m === 0;
         const w0 = scrollWidth(bar), its = layout(bar, 0, w0);
