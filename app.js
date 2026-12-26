@@ -2,6 +2,7 @@
 (() => {
     const $ = id => document.getElementById(id), app = $('app'), drawer = $('drawer'), paper = $('paper'), stage = $('stage'), svg = $('score');
     const appVersion = app.dataset.version;
+    $('guideVersion').textContent = 'version ' + appVersion;
     if (navigator.standalone) app.classList.add('ios-standalone');
     const v = id => $(id).value, n = id => Number(v(id)), c = id => $(id).checked;
     const letters = 'CDEFGAB', semi = [0, 2, 4, 5, 7, 9, 11], sh = 'FCGDAEB', fl = 'BEADGCF', sigs = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7, Chromatic: 0 };
@@ -86,7 +87,7 @@
     $('sectionToggle').addEventListener('click', () => { const open = !sectionHeaders.every(el => el.getAttribute('aria-expanded') === 'true'); sectionHeaders.forEach((_, i) => setSection(i, open)); if (!open) $('fields').scrollTop = 0; updateSectionToggle(); save(); });
     updateSectionToggle();
     let panelOpen = false, side = false, drag = null;
-    function orient() { const next = matchMedia('(orientation: landscape)').matches; if (drag && (next !== side || !drag.target.offsetWidth)) endDrag(null, true); side = next; app.classList.toggle('side', side); app.style.setProperty('--top', $('practice').offsetTop + 'px'); app.style.setProperty('--drawerMax', Math.max(140, (app.clientHeight - $('practice').offsetTop) * .76) + 'px'); }
+    function orient() { const next = matchMedia('(orientation: landscape)').matches; if (drag && (next !== side || !drag.target.offsetWidth)) endDrag(null, true); side = next; app.classList.toggle('side', side); app.classList.toggle('portrait-mobile', !side && (window.innerWidth <= 767 || app.classList.contains('ios-standalone'))); app.style.setProperty('--top', $('practice').offsetTop + 'px'); app.style.setProperty('--drawerMax', Math.max(140, (app.clientHeight - $('practice').offsetTop) * .76) + 'px'); }
     function panel(open, returnFocus = false) { if (!open) showZoomHint(false); panelOpen = open; app.classList.toggle('open', open); drawer.inert = !open; drawer.setAttribute('aria-hidden', String(!open)); $('edge').inert = open; $('edge').setAttribute('aria-expanded', String(open)); $('settings').setAttribute('aria-expanded', String(open)); $('settings').textContent = open ? '⚙ Close' : '⚙ Settings'; if (!open && returnFocus) ($('settings').offsetWidth ? $('settings') : $('edge')).focus({ preventScroll: true }); }
     function mobileSettings() { return $('edge').offsetWidth > 0; }
     function closeDesktopSettings(returnFocus = false) {

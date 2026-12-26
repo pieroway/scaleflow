@@ -24,6 +24,7 @@
 #guide::backdrop{background:rgba(15,37,43,.52)}
 .guideBar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--border)}
 .guideBar h2{font-size:19px}
+.guideVersion{display:block;margin-top:2px;color:#929b9d;font-size:11px;line-height:1.2}
 .guideBody{padding:18px 20px 24px;overflow-y:auto;overscroll-behavior:contain;line-height:1.5;font-size:15px}
 .guideBody h3{font-size:18px;color:var(--accent);margin:0 0 8px}
 .guideBody h3:not(:first-child){margin-top:22px}
@@ -69,7 +70,15 @@
 @media (orientation:landscape) and (max-height:500px) and (max-width:960px){#help{transform:translateY(8px)}}
 @media (display-mode:standalone){#app::before{content:"";position:absolute;z-index:8;top:0;right:0;left:0;height:env(safe-area-inset-top);background:#edf2f2;pointer-events:none}}
 @media(orientation:portrait){#app.ios-standalone{padding-top:0}#app.ios-standalone header{padding-top:calc(10px + env(safe-area-inset-top) + 24px)}}
-@media(max-width:767px) and (orientation:portrait){header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"mark brand start help" "tempoLabel tempoLabel tempoLabel tempoLabel" "tempoControls tempoControls tempoControls tempoControls" "status status status status";column-gap:8px;row-gap:8px;align-items:center}.brand,.transport{display:contents}.brand>.mark{grid-area:mark}.brand>div{grid-area:brand;flex:initial}#start{grid-area:start}#help{grid-area:help}.tempo label{grid-area:tempoLabel}.tempo>div{grid-area:tempoControls}.status{grid-area:status}}
+#app.portrait-mobile header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"mark brand start help" "tempoLabel tempoLabel tempoLabel tempoLabel" "tempoControls tempoControls tempoControls tempoControls" "status status status status";column-gap:8px;row-gap:8px;align-items:center}
+#app.portrait-mobile .brand,#app.portrait-mobile .transport{display:contents}
+#app.portrait-mobile .brand>.mark{grid-area:mark}
+#app.portrait-mobile .brand>div{grid-area:brand;flex:initial}
+#app.portrait-mobile #start{grid-area:start}
+#app.portrait-mobile #help{grid-area:help}
+#app.portrait-mobile .tempo label{grid-area:tempoLabel}
+#app.portrait-mobile .tempo>div{grid-area:tempoControls}
+#app.portrait-mobile .status{grid-area:status}
 #whatsNewDialog{width:min(520px,94vw);max-width:none;max-height:90vh;max-height:90dvh;padding:0;border:0;border-radius:16px;color:#18333b;background:white;box-shadow:0 12px 48px #10292f40}
 #whatsNewDialog[open]{display:flex;flex-direction:column;overflow:hidden}
 #whatsNewDialog::backdrop{background:rgba(15,37,43,.52)}
