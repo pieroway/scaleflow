@@ -73,6 +73,7 @@
 .orientationContent{display:grid;justify-items:center;gap:14px}
 .orientationContent h2{margin-top:4px}
 .orientationContent p{font-size:15px;line-height:1.5;color:#526b70}
+#exitHorizontal{width:100%;margin-top:4px}
 .orientationPhone{position:relative;width:28px;height:50px;border:3px solid var(--accent);border-radius:6px;animation:rotateDevice 2s ease-in-out infinite}
 .orientationPhone::after{content:'';position:absolute;left:50%;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--accent);transform:translateX(-50%)}
 .orientationPhone span{position:absolute;top:4px;left:50%;width:9px;height:2px;border-radius:2px;background:var(--accent);transform:translateX(-50%)}

@@ -89,6 +89,11 @@
     let panelOpen = false, side = false, drag = null;
     const orientationDialog = $('orientationDialog');
     orientationDialog.addEventListener('cancel', e => e.preventDefault());
+    $('exitHorizontal').addEventListener('click', () => {
+        orientationDialog.close();
+        $('mode').value = 'page';
+        $('mode').dispatchEvent(new Event('change', { bubbles: true }));
+    });
     function orient() {
         const next = matchMedia('(orientation: landscape)').matches;
         if (drag && (next !== side || !drag.target.offsetWidth)) endDrag(null, true);
