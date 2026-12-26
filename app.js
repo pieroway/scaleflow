@@ -103,8 +103,8 @@
         const next = matchMedia('(orientation: landscape)').matches;
         if (drag && (next !== side || !drag.target.offsetWidth)) endDrag(null, true);
         if (next !== side) {
-            if (next) $('start').parentElement.append($('help'));
-            else $('settings').before($('help'));
+            const controls = next ? $('start').parentElement : app.querySelector('.brand');
+            controls.append($('help'), $('settings'));
         }
         side = next;
         app.classList.toggle('side', side);
@@ -114,7 +114,7 @@
         updateOrientationPrompt();
     }
     function panel(open, returnFocus = false) { if (!open) showZoomHint(false); panelOpen = open; app.classList.toggle('open', open); drawer.inert = !open; drawer.setAttribute('aria-hidden', String(!open)); $('edge').inert = open; $('edge').setAttribute('aria-expanded', String(open)); $('settings').setAttribute('aria-expanded', String(open)); $('settings').textContent = open ? '⚙ Close' : '⚙ Settings'; if (!open && returnFocus) ($('settings').offsetWidth ? $('settings') : $('edge')).focus({ preventScroll: true }); if (!open) updateOrientationPrompt(); }
-    function mobileSettings() { return $('edge').offsetWidth > 0; }
+    function mobileSettings() { return grip.offsetWidth > 0; }
     function closeDesktopSettings(returnFocus = false) {
         if (!mobileSettings()) panel(false, returnFocus);
     }
@@ -153,7 +153,7 @@
     grip.addEventListener('pointercancel', e => endDrag(e, true));
     grip.addEventListener('lostpointercapture', e => endDrag(e, true));
     $('edge').addEventListener('click', () => panel(true));
-    $('settings').addEventListener('click', () => { if (!mobileSettings()) panel(!panelOpen); }); $('close').addEventListener('click', () => closeDesktopSettings(true)); $('shade').addEventListener('click', () => closeDesktopSettings()); document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelOpen && !mobileSettings()) { e.preventDefault(); panel(false, true); } });
+    $('settings').addEventListener('click', () => panel(!panelOpen)); $('close').addEventListener('click', () => closeDesktopSettings(true)); $('shade').addEventListener('click', () => closeDesktopSettings()); document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelOpen && !mobileSettings()) { e.preventDefault(); panel(false, true); } });
     const rand = k => Math.floor(Math.random() * k), midi = d => (Math.floor(d / 7) + 1) * 12 + semi[d % 7], sym = a => a === 1 ? '♯' : a === -1 ? '♭' : '♮';
     const grandStaff = () => v('clef') === 'grand';
     const staffGap = () => grandStaff() ? 108 : 0;
@@ -1619,6 +1619,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.91', 'In landscape, Settings sits beside Help to the right of the tempo controls.'],
         ['1.1.90', 'In landscape, Help sits directly to the right of the tempo controls.'],
         ['1.1.89', 'What?s New shows only changes since your last visit. Find the full version history in Help.'],
         ['1.1.88', 'Piano and Piano-like sounds give each pitch a distinct attack under a slur.'],
