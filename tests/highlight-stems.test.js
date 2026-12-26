@@ -12,16 +12,21 @@ const drawBar = vm.runInNewContext(
     app.slice(app.indexOf('const glyph ='), app.indexOf('function metrics()')) + '; drawBar', state);
 
 for (const down of [false, true]) {
-    for (const d of [2, 1, .5, .25]) {
+    for (const [d, tied] of [[2, false], [1, false], [2, true], [1, true], [.5, true], [.5, false], [.25, false]]) {
         const items = [40, 80].map((x, i) => ({
-            x, e: { i, d, local: i * d, p: { d: down ? 36 : 32 }, slurEnd: null }
+            x, e: { i, d, tieTo: tied && !i, tieFrom: tied && !!i, local: i * d, p: { d: down ? 36 : 32 }, slurEnd: null }
         }));
         for (const active of [0, 1]) {
             state.active = active;
             const svg = drawBar(items, 100, 140);
-            const xs = items.map(({ x }, i) => x + (down ? -1 : 1) * (active === i ? 8.54 : 6));
-            const stems = [...svg.matchAll(/M([\d.]+) [\d.]+L[\d.]+ [\d.]+' stroke='currentColor' stroke-width='1.6'/g)];
+            const anchored = tied || d < 1;
+            const xs = items.map(({ x }, i) => x + (down ? -1 : 1) * (active === i && !anchored ? 8.54 : 6));
+            const stems = [...svg.matchAll(/M([\d.]+) [\d.]+L[\d.]+ [\d.]+' stroke='currentColor' stroke-width='(1[.]6|2)'/g)];
             assert.deepEqual(stems.map(m => Number(m[1])), xs);
+            assert.equal(Number(stems[active][2]), anchored ? 2 : 1.6);
+            const heads = [...svg.matchAll(/<ellipse [^>]*cx='([\d.]+)'/g)];
+            assert.ok(Math.abs(Number(heads[active][1]) + (down ? -8.54 : 8.54) - xs[active]) < 1e-6);
+            assert.equal(Number(heads[1 - active][1]), items[1 - active].x);
             if (d < 1) {
                 const beams = [...svg.matchAll(/M([\d.]+) [\d.]+L([\d.]+) [\d.]+' stroke='#20242a'/g)];
                 assert.equal(beams.length, d === .25 ? 2 : 1);
