@@ -38,10 +38,10 @@
             select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0)],
         ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
             select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
-        ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it. <strong>Preview</strong> lets you hear the next pitch early. Choose how far ahead to listen with Preview timing.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
-            select('audio', 'Audio mode', [['along', 'Play along'], ['preview', 'Preview'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + grid(select('lead', 'Preview timing', [[.5, '½ beat ahead'], [1, '1 beat ahead'], [2, '2 beats ahead']], 1), select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure')) + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume give you one measure of count-in clicks at your tempo. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
+        ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
+            select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume give you one measure of count-in clicks at your tempo. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
             grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>Use <strong>Hear next</strong> to check the upcoming pitch without moving forward. Sampled instruments use CC0 recordings from VSCO 2 Community Edition and VCSL. They are available offline after Offline ready appears.</p>`],
-        ['Sync', `<p>In <strong>Play along</strong>, each note should sound as it turns red. In <strong>Preview</strong>, you should hear it ahead of the beat by the amount you chose under Audio.</p>
+        ['Sync', `<p>In <strong>Play along</strong>, each note should sound as it turns red.</p>
             <p>Your device, headphones or earbuds can delay the sound, especially over Bluetooth. If the timing feels off, adjust Sync while the music plays.</p>` + slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + `<p><strong>Sound late?</strong> Move left to play it earlier. <strong>Sound early?</strong> Move right to play it later. Use the buttons for small adjustments. Zero removes the adjustment.</p>`],
     ];
     $('fields').innerHTML = groups.map(([title, html], i) => `<section class='settingSection'><h3><button type='button' class='sectionHeader' id='section${i}' aria-expanded='false' aria-controls='group${i}'><span>${title}</span><span class='chevron' aria-hidden='true'></span></button></h3><div id='group${i}' class='fields' role='region' aria-labelledby='section${i}' hidden>${html}</div></section>`).join('');
@@ -170,7 +170,7 @@
     }
     const loopStart = () => loop ? loop.first * M : 0;
     const loopLength = () => (loop.end - loop.first) * M;
-    const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000, preview = () => v('audio') === 'preview' ? n('lead') : 0, initial = () => loopStart() - preview();
+    const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000;
     const page = () => v('mode') === 'page', verticalMode = () => ['vertical', 'shuffle'].includes(v('mode')), shuffleMode = () => v('mode') === 'shuffle', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
@@ -349,11 +349,11 @@
         }
         if (!running) return;
         const now = clock(), horizon = now + .12;
-        if (['along', 'preview'].includes(v('audio'))) {
+        if (v('audio') === 'along') {
             for (let guard = 0; guard < 128; guard++) {
                 if (loadedSection && !loop && nextAudio >= events.length) break;
                 const e = get(nextAudio);
-                const at = anchor + (e.b + audioShift - preview()) * beat + offset();
+                const at = anchor + (e.b + audioShift) * beat + offset();
                 if (at > horizon) break;
                 if (!e.rest && !e.tieFrom && at >= now - .1) sound(e, false, at - now);
                 advanceAudio();
@@ -367,7 +367,7 @@
         }
     }
     function requeue() {
-        const threshold = pos + preview() - offset() / beat;
+        const threshold = pos - offset() / beat;
         const first = loop ? loop.firstNote : 0;
         nextAudio = Math.max(first, active - 32);
         audioShift = 0;
@@ -380,7 +380,7 @@
             advanceAudio();
         }
         nextBeat = Math.ceil(pos - offset() / beat - .00001);
-        if (['along', 'preview'].includes(v('audio')) && previous) {
+        if (v('audio') === 'along' && previous) {
             while (previous.tieFrom && previous.i > first) previous = get(previous.i - 1);
             const rem = (previous.b + previousShift + held(previous) - threshold) * beat;
             if (!previous.rest && rem > .025) sound(previous, false, 0, false, rem);
@@ -394,10 +394,11 @@
             countIn.start = now - elapsed * beat;
             countIn.next = Math.ceil(elapsed);
             schedule();
-        } else if (running) { const now = clock(); pos = (now - anchor) / beat; updateActive(); stopSounds(); beat = nb; anchor = now - pos * beat; requeue(); } else { beat = nb; if (!started) pos = initial(); } } status(); draw(true); save(); }
+        } else if (running) { const now = clock(); pos = (now - anchor) / beat; updateActive(); stopSounds(); beat = nb; anchor = now - pos * beat; requeue(); } else { beat = nb; if (!started) pos = loopStart(); } } status(); draw(true); save(); }
     const glyph = (x, y, char, size = 48, anchor = 'middle') => `<text x='${x}' y='${y}' font-family='Bravura' font-size='${size}' text-anchor='${anchor}' fill='currentColor'>${char}</text>`;
     const line = (x, y, X, Y, col = '#303030', w = 1) => `<path d='M${x} ${y}L${X} ${Y}' stroke='${col}' stroke-width='${w}' fill='none'/>`, text = (x, y, t, s = 12, col = '#222', a = 'middle') => `<text x='${x}' y='${y}' font-size='${s}' text-anchor='${a}' fill='${col}'>${t}</text>`;
     function staff(x, X, B) { let s = ''; for (let j = 0; j < 5; j++)s += line(x, B - j * 12, X, B - j * 12); return s; }
+    const accidentalSize = 48 * 0.62;
     const prefixWidth = (showKey = true) => 90 + (showKey ? Math.abs(sigs[v('key')]) * 6 : 0);
     function prefix(B, meter = true, showKey = true, ghost = false) {
         let s = `<g transform='translate(0 ${B - 154})'>`;
@@ -405,21 +406,14 @@
         const k = sigs[v('key')], bass = v('clef') === 'bass', ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]);
         if (showKey) {
             s += ghost ? "<g opacity='.28'>" : '<g>';
-            for (let j = 0; j < Math.abs(k); j++) s += `<g transform='translate(${63 + j * 6} ${154 - ps[j] * 6 + 5}) scale(.62 .62)'>${glyph(0, 0, k > 0 ? '\uE262' : '\uE260', 48)}</g>`;
+            for (let j = 0; j < Math.abs(k); j++) s += `${glyph(63 + j * 6, 154 - ps[j] * 6, k > 0 ? '\uE262' : '\uE260', accidentalSize)}`;
             s += '</g>';
         }
         if (meter) { const x = 73 + (showKey ? Math.abs(k) * 6 : 0); s += `<g font-weight='bold'>${text(x, 128, M, 27)}${text(x, 152, 4, 27)}</g>`; }
         return s + '</g>';
     }
     function isRed(e) {
-        if (e.i === active || (manual.get(e.i) || 0) > performance.now()) return true;
-        if (!running || v('audio') !== 'preview') return false;
-        let ahead = pos + preview();
-        if (loop) {
-            if (e.measure < loop.first || e.measure >= loop.end) return false;
-            if (ahead >= loop.end * M) ahead = loopStart() + (ahead - loopStart()) % loopLength();
-        }
-        return ahead >= e.b && ahead < e.b + e.d * .92;
+        return e.i === active || (manual.get(e.i) || 0) > performance.now();
     }
     const pitchY = (e, B) => B - (e.p.d - bottom()) * 6;
     function weights(bar) { return bar.notes.map(e => Math.sqrt(e.d) * 34 + 13 + (e.accidental ? 14 : 0)); }
@@ -434,7 +428,7 @@
         let s = `<g class='note${isRed(e) ? ' red' : ''}' data-note='${e.i}'><title>${name(e.p)}</title><rect x='${x - 12}' y='${y - 20}' width='24' height='40' fill='transparent'/>`;
         for (let j = -2; j >= step; j -= 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
         for (let j = 10; j <= step; j += 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
-        if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', 48, 'end');
+        if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', accidentalSize, 'end');
         s += `<ellipse cx='${x}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${x} ${y})' fill='${hollow ? 'transparent' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`;
         if (!whole) {
             s += line(sx, y, sx, tip, 'currentColor', 1.6);
@@ -854,7 +848,6 @@
         $('barsper').disabled = horizontal;
         $('systems').parentElement.hidden = !page();
         $('barsper').parentElement.hidden = horizontal;
-        $('lead').disabled = v('audio') !== 'preview';
         $('hear').disabled = v('audio') === 'silent';
         $('format').disabled = !c('names');
         $('accent').disabled = !c('metro');
@@ -991,7 +984,7 @@
         keyboardEnd = to;
         audioShift = 0;
         started = false;
-        pos = initial();
+        pos = loopStart();
         active = -1;
         showRange(from, to);
         status();
@@ -1179,7 +1172,7 @@
         if (verticalMode() && e.deltaY < 0) verticalUserScrollUntil = performance.now() + 300;
     }, { passive: true });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
-    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = loopStart(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
@@ -1428,7 +1421,7 @@
         loop = { first: 0, end: entry.bars.length, firstNote: 0, lastNote: events.length - 1 };
         keyboardAnchor = 0;
         keyboardEnd = entry.bars.length - 1;
-        pos = initial();
+        pos = loopStart();
         showRange(0, entry.bars.length - 1);
         describe();
         status();
@@ -1573,6 +1566,6 @@
             paper.scrollTop = 0;
         }
     });
-    for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
+    for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); restore(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();

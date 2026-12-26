@@ -25,7 +25,7 @@ A new installation starts with the Piano instrument, a C4–C5 written range, C 
 - **Practice.** Choose the key, note-generation pattern, and accidental frequency. Select bars with Repeat, then use **Save / Load** below the score to save a named section in this browser or reopen it later as a standalone score. You can also start a new session.
 - **Rhythm and notation.** Choose the meter, note lengths, whole-bar rests, measure spacing, beams, ties, slurs, tenuto marks, note names, and a larger notation view.
 - **Display.** Page mode lets you revisit pages. Scrolling mode moves the score past a play marker. Page transitions and layout can be adjusted.
-- **Audio.** Play along, Preview, On demand, and Silent modes control when reference notes sound. Piano samples are the default; choose synthesized tones or recorded instrument samples. Piano mode models the damper (right/sustain) pedal: samples ring past written note lengths when it is down and fade at the notated end when it is up. The metronome, volume, and timing adjustment have separate controls.
+- **Audio.** Play along, On demand, and Silent modes control when reference notes sound. Piano samples are the default; choose synthesized tones or recorded instrument samples. Piano mode models the damper (right/sustain) pedal: samples ring past written note lengths when it is down and fade at the notated end when it is up. The metronome, volume, and timing adjustment have separate controls.
 - **Passages.** Browse earlier pages, repeat selected measures, or start a fresh session.
 
 ## Offline use
