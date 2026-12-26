@@ -29,7 +29,7 @@
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
             select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0)],
         ['Practice', `<p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
-            select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
+            select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + check('ghostKey', 'Ghost key signature') + `<p>Shows the key pattern faintly at the start; key-related accidentals are written in each measure.</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
             check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') +
             `<p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
         ['Rhythm', `<p>The top number tells you how many beats to count in each measure. In 3/4, count “1, 2, 3” and begin again. Changing rhythm settings starts a fresh exercise.</p>` +
@@ -151,6 +151,9 @@
     const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000, preview = () => v('audio') === 'preview' ? n('lead') : 0, initial = () => loopStart() - preview();
     const page = () => v('mode') === 'page', continuous = () => !page() && v('transition') === 'continuous', size = () => n('barsper') * (page() ? systemsPerPage() : 1), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() && adaptivePage() ? currentPage().index : Math.floor(measure() / size());
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
+    function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
+    function writtenAccidental(d, a, accidentals) { const before = accidentals.has(d) ? accidentals.get(d) : (ghostKeyEnabled() ? 0 : keyAcc(d)); accidentals.set(d, a); return a === before ? '' : sym(a); }
+    function showKeySignature(pageNumber, systemNumber) { return !ghostKeyEnabled() || (pageNumber === 0 && systemNumber === 0); }
     function name(p) { return letters[p.d % 7] + (p.a ? sym(p.a) : '') + (v('format') === 'octave' ? Math.floor(p.d / 7) : ''); }
     function rangeName(d) { return letters[d % 7] + Math.floor(d / 7); }
     const customRange = () => v('clef') === 'bass' ? [7, 42] : [21, 49];
@@ -205,13 +208,11 @@
                 b += d;
                 continue;
             }
-            const before = acc.has(p.d) ? acc.get(p.d) : keyAcc(p.d);
-            const e = { i, p: pitch, d, b: number * M + b, local: b, measure: number, accidental: a === before ? '' : sym(a), tieFrom: tie, tieTo: false, slurEnd: null, legato: false, tenuto: !tie && c('tenuto') && Math.random() < .25 };
+            const e = { i, p: pitch, d, b: number * M + b, local: b, measure: number, accidental: writtenAccidental(p.d, a, acc), tieFrom: tie, tieTo: false, slurEnd: null, legato: false, tenuto: !tie && c('tenuto') && Math.random() < .25 };
             if (tie) {
                 prev.tieTo = true;
                 prev.tenuto = false;
             }
-            acc.set(p.d, a);
             notes.push(e);
             events.push(e);
             b += d;
@@ -375,8 +376,19 @@
     const glyph = (x, y, char, size = 48, anchor = 'middle') => `<text x='${x}' y='${y}' font-family='Bravura' font-size='${size}' text-anchor='${anchor}' fill='currentColor'>${char}</text>`;
     const line = (x, y, X, Y, col = '#303030', w = 1) => `<path d='M${x} ${y}L${X} ${Y}' stroke='${col}' stroke-width='${w}' fill='none'/>`, text = (x, y, t, s = 12, col = '#222', a = 'middle') => `<text x='${x}' y='${y}' font-size='${s}' text-anchor='${a}' fill='${col}'>${t}</text>`;
     function staff(x, X, B) { let s = ''; for (let j = 0; j < 5; j++)s += line(x, B - j * 12, X, B - j * 12); return s; }
-    const prefixWidth = () => 90 + Math.abs(sigs[v('key')]) * 6;
-    function prefix(B, meter = true) { let s = `<g transform='translate(0 ${B - 154})'>`; s += glyph(v('clef') === 'bass' ? 30 : 28, v('clef') === 'bass' ? 118 : 142, v('clef') === 'bass' ? '\uE062' : '\uE050', 72); const k = sigs[v('key')], bass = v('clef') === 'bass', ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]); for (let j = 0; j < Math.abs(k); j++)s += `<g transform='translate(${63 + j * 6} ${154 - ps[j] * 6 + 5}) scale(.62 .62)'>${glyph(0, 0, k > 0 ? '\uE262' : '\uE260', 48)}</g>`; if (meter) { const x = 73 + Math.abs(k) * 6; s += `<g font-weight='bold'>${text(x, 128, M, 27)}${text(x, 152, 4, 27)}</g>`; } return s + '</g>'; }
+    const prefixWidth = (showKey = true) => 90 + (showKey ? Math.abs(sigs[v('key')]) * 6 : 0);
+    function prefix(B, meter = true, showKey = true, ghost = false) {
+        let s = `<g transform='translate(0 ${B - 154})'>`;
+        s += glyph(v('clef') === 'bass' ? 30 : 28, v('clef') === 'bass' ? 118 : 142, v('clef') === 'bass' ? '\uE062' : '\uE050', 72);
+        const k = sigs[v('key')], bass = v('clef') === 'bass', ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]);
+        if (showKey) {
+            s += ghost ? "<g opacity='.28'>" : '<g>';
+            for (let j = 0; j < Math.abs(k); j++) s += `<g transform='translate(${63 + j * 6} ${154 - ps[j] * 6 + 5}) scale(.62 .62)'>${glyph(0, 0, k > 0 ? '\uE262' : '\uE260', 48)}</g>`;
+            s += '</g>';
+        }
+        if (meter) { const x = 73 + (showKey ? Math.abs(k) * 6 : 0); s += `<g font-weight='bold'>${text(x, 128, M, 27)}${text(x, 152, 4, 27)}</g>`; }
+        return s + '</g>';
+    }
     function isRed(e) {
         if (e.i === active || (manual.get(e.i) || 0) > performance.now()) return true;
         if (!running || v('audio') !== 'preview') return false;
@@ -471,19 +483,18 @@
         return v('spacing') === 'traditional' ? widths.reduce((a, b) => a + b, 0)
             : group.length * Math.max(...widths);
     }
-    function pageWidth(sets) {
+    function pageWidth(sets, pageNumber = pageIndex) {
         const base = v('systems') === 'fill' ? sets.slice(0, systemsPerPage()) : sets;
-        return Math.max(targetWidth(), prefixWidth() + 16 + Math.max(...base.map(systemWidth)));
+        return Math.max(targetWidth(), ...base.map((group, system) => prefixWidth(showKeySignature(pageNumber, system)) + 16 + systemWidth(group)));
     }
     function packPage(first, index) {
-        const margin = prefixWidth() + 16;
-        const available = c('zoom') ? targetWidth() - margin : Infinity;
         const initialRows = systemsPerPage();
         const sets = [], limit = n('barsper');
         const barLimit = loadedSection ? loadedSection.bars.length : Infinity;
         let rows = loadedSection ? Math.min(initialRows, Math.max(0, barLimit - first)) : initialRows;
         let next = first;
         for (let r = 0; r < rows && next < barLimit; r++) {
+            const available = c('zoom') ? targetWidth() - (prefixWidth(showKeySignature(index, r)) + 16) : Infinity;
             const group = [barAt(next++)];
             while (group.length < limit && next < barLimit) {
                 const bar = barAt(next);
@@ -494,7 +505,7 @@
             sets.push(group);
             if (v('systems') === 'fill' && sets.length === initialRows) {
                 // Lock the original staff size before using the remaining vertical space.
-                const renderedHeight = metrics().H * (paper.clientWidth || 360) / pageWidth(sets);
+                const renderedHeight = metrics().H * (paper.clientWidth || 360) / pageWidth(sets, index);
                 rows = Math.max(1, Math.floor(paper.clientHeight / renderedHeight));
             }
         }
@@ -552,14 +563,15 @@
     }
     function renderPage(p) {
         const sets = pageSystems(p), rows = sets.length;
-        const L = prefixWidth(), equal = v('spacing') !== 'traditional';
+        const equal = v('spacing') !== 'traditional';
         const width = paper.clientWidth || 360;
-        const W = pageWidth(sets);
+        const W = pageWidth(sets, p);
         const { B, H } = metrics();
         const step = v('systems') === 'fill' ? Math.max(H, paper.clientHeight * W / width / rows) : H;
         let s = '';
         for (let r = 0; r < rows; r++) {
             const group = sets[r], total = systemWidth(group);
+            const showKey = showKeySignature(p, r), L = prefixWidth(showKey);
             // A wide extra line must not reduce the size of the other systems.
             const lineWidth = Math.max(W, L + 16 + total), R = lineWidth - 10;
             const scale = W / lineWidth;
@@ -569,7 +581,7 @@
                 s += `<g transform="translate(0 ${center * (1 - scale)}) scale(${scale})">`;
             }
             let x = L;
-            s += staff(10, R, y) + prefix(y, r === 0 && p === 0);
+            s += staff(10, R, y) + prefix(y, r === 0 && p === 0, showKey, ghostKeyEnabled() && showKey);
             for (const bar of group) {
                 const w = equal ? (R - L) / group.length : (R - L) * needed(bar) / total;
                 s += repeatMark(bar, x, w, y);
@@ -582,14 +594,59 @@
         }
         return { W, H: step * rows, s };
     }
-    function renderScroll(p, test = false) { const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1)), { B, H } = metrics(), h = H + 20, marker = L + 18, chunk = n('barsper'), m = test ? p * chunk : measure(), bar = barAt(m), local = test ? 0 : pos - m * M, w0 = scrollWidth(bar), its = layout(bar, 0, w0); let i = 0; while (i + 1 < its.length && its[i + 1].e.local <= local) i++; const a = its[i], b = its[i + 1], nextX = b ? b.x : layout(barAt(m + 1), w0, scrollWidth(barAt(m + 1)))[0].x, vx = local < 0 ? a.x + local * 55 : reduced() ? a.x : a.x + (nextX - a.x) * Math.max(0, Math.min(1, (local - a.e.local) / a.e.d)); let s = `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>` + staff(10, W, B + 12) + prefix(B + 12) + line(marker, 19, marker, h - 11, '#23786e') + text(marker, 12, 'PLAY', 10, '#23786e') + `<g clip-path='url(#clip)'>`; const first = Math.max(0, m - 1, continuous() ? 0 : p * chunk), end = continuous() ? m + 12 : (p + 1) * chunk; let origin = first < m ? -scrollWidth(barAt(first)) : 0; for (let k = first; k < end; k++) { const br = barAt(k), x = marker + origin - vx, w = scrollWidth(br); if (x > W + 40) break; if (x + w > L - 30) { s += repeatMark(br, x, w, B + 12); if (c('numbers')) s += text(x + 5, B - 60, k + 1, 11, '#69727a', 'start'); s += drawBar(layout(br, x, w), B + 12, h - 10); if (c('bars')) s += line(x + w, B - 36, x + w, B + 12, '#222', 1.6); } origin += w; } return { W, H: h, s: s + '</g>' }; }
+    function renderScroll(p, test = false) {
+        const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1));
+        const { B, H } = metrics(), h = H + 20, marker = L + 18, chunk = n('barsper');
+        const m = test ? p * chunk : measure(), bar = barAt(m), local = test ? 0 : pos - m * M;
+        const ghost = ghostKeyEnabled(), showKey = !ghost || m === 0;
+        const w0 = scrollWidth(bar), its = layout(bar, 0, w0);
+        let i = 0;
+        while (i + 1 < its.length && its[i + 1].e.local <= local) i++;
+        const a = its[i], b = its[i + 1];
+        const nextX = b ? b.x : layout(barAt(m + 1), w0, scrollWidth(barAt(m + 1)))[0].x;
+        const vx = local < 0 ? a.x + local * 55 : reduced() ? a.x : a.x + (nextX - a.x) * Math.max(0, Math.min(1, (local - a.e.local) / a.e.d));
+        let s = `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>`
+            + staff(10, W, B + 12) + prefix(B + 12, true, showKey, ghost && showKey)
+            + line(marker, 19, marker, h - 11, '#23786e') + text(marker, 12, 'PLAY', 10, '#23786e') + `<g clip-path='url(#clip)'>`;
+        const first = Math.max(0, m - 1, continuous() ? 0 : p * chunk), end = continuous() ? m + 12 : (p + 1) * chunk;
+        let origin = first < m ? -scrollWidth(barAt(first)) : 0;
+        for (let k = first; k < end; k++) {
+            const br = barAt(k), x = marker + origin - vx, w = scrollWidth(br);
+            if (x > W + 40) break;
+            if (x + w > L - 30) {
+                s += repeatMark(br, x, w, B + 12);
+                if (c('numbers')) s += text(x + 5, B - 60, k + 1, 11, '#69727a', 'start');
+                s += drawBar(layout(br, x, w), B + 12, h - 10);
+                if (c('bars')) s += line(x + w, B - 36, x + w, B + 12, '#222', 1.6);
+            }
+            origin += w;
+        }
+        return { W, H: h, s: s + '</g>' };
+    }
     function apply(data) { svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`); const width = paper.clientWidth || 360, height = paper.clientHeight || 300; const fit = Math.min(width / data.W, height / data.H); const displayWidth = Math.min(width, data.W * fit); stage.style.width = displayWidth + 'px'; stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px'; svg.innerHTML = data.s; }
     function clearAnimation() { clearTimeout(turnTimer); for (const a of animations) a.cancel(); animations = []; if (old) old.remove(); old = null; }
     function cancelTurn() { clearAnimation(); clearTimeout(testTimer); testing = false; }
     function canAnimate() { return ['flip', 'slide'].includes(v('transition')) && !reduced() && typeof svg.animate === 'function'; }
     function animateTurn(snapshot) { clearAnimation(); if (!canAnimate()) return; old = snapshot; old.removeAttribute('id'); old.classList.add('old'); old.setAttribute('aria-hidden', 'true'); const clip = old.querySelector('clipPath'); if (clip) { clip.id = 'oldclip'; for (const el of old.querySelectorAll('[clip-path]')) el.setAttribute('clip-path', 'url(#oldclip)'); } stage.appendChild(old); const opt = { duration: n('speed'), easing: 'ease-in-out', fill: 'both' }; if (v('transition') === 'slide') { animations.push(old.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], opt), svg.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], opt)); } else { old.style.transformOrigin = 'left center'; old.style.backfaceVisibility = 'hidden'; animations.push(old.animate([{ transform: 'rotateY(0deg)', opacity: 1 }, { transform: 'rotateY(-65deg)', opacity: 1, offset: .65 }, { transform: 'rotateY(-95deg)', opacity: 0 }], opt)); } turnTimer = setTimeout(clearAnimation, n('speed') + 20); }
     function draw(force = false) { if (testing) return; const p = section(), sig = [p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (!page() || force || sig !== signature) { const snap = changed && seen >= 0 && p === seen + 1 && running && !continuous() && canAnimate() ? svg.cloneNode(true) : null; if (changed) cancelTurn(); apply(page() ? renderPage(p) : renderScroll(p)); signature = sig; if (changed) { seen = p; paper.scrollLeft = paper.scrollTop = 0; if (snap) animateTurn(snap); } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
-    function describe() { const k = sigs[v('key')]; $('transition').querySelector('[value=continuous]').disabled = page(); if (page() && v('transition') === 'continuous') $('transition').value = 'flip'; $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : continuous() ? 'Continuous scroll' : 'Scroll'); $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · '); $('speed').disabled = !['flip', 'slide'].includes(v('transition')); $('systems').disabled = !page(); $('barsper').disabled = continuous(); $('lead').disabled = v('audio') !== 'preview'; $('hear').disabled = v('audio') === 'silent'; $('format').disabled = !c('names'); $('accent').disabled = !c('metro'); $('accidentals').disabled = v('key') === 'Chromatic'; $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic'; $('pianoPedal').disabled = v('inst') !== 'piano' || v('source') !== 'sample'; }
+    function describe() {
+        const k = sigs[v('key')];
+        $('transition').querySelector('[value=continuous]').disabled = page();
+        if (page() && v('transition') === 'continuous') $('transition').value = 'flip';
+        $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : continuous() ? 'Continuous scroll' : 'Scroll');
+        $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · ');
+        $('speed').disabled = !['flip', 'slide'].includes(v('transition'));
+        $('systems').disabled = !page();
+        $('barsper').disabled = continuous();
+        $('lead').disabled = v('audio') !== 'preview';
+        $('hear').disabled = v('audio') === 'silent';
+        $('format').disabled = !c('names');
+        $('accent').disabled = !c('metro');
+        $('accidentals').disabled = v('key') === 'Chromatic';
+        $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic';
+        $('ghostKey').disabled = v('key') === 'C' || v('key') === 'Chromatic';
+        $('pianoPedal').disabled = v('inst') !== 'piano' || v('source') !== 'sample';
+    }
     function status() { const s = countIn ? 'Count-in ' + countIn.remaining : running ? 'Playing' : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running || countIn ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= loopStart() ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); if (repeatEnabled && !loop) $('position').textContent = 'Tap a bar or drag across bars';
         $('start').disabled = starting || (repeatEnabled && !loop);
         $('repeat').disabled = starting || !!countIn;
@@ -1004,10 +1061,12 @@
         bars.clear();
         const remap = new Map(), pendingSlurs = [];
         for (const bar of entry.bars) {
+            const measureAccidentals = new Map();
             const notes = bar.notes.map(note => {
                 const event = {
                     ...note, i: events.length, b: bar.number * M + note.local,
-                    measure: bar.number, local: note.local, p: note.p ? { ...note.p } : undefined
+                    measure: bar.number, local: note.local, p: note.p ? { ...note.p } : undefined,
+                    accidental: ghostKeyEnabled() && note.p ? writtenAccidental(note.p.d, note.p.a, measureAccidentals) : note.accidental
                 };
                 remap.set(note.i, event.i);
                 events.push(event);
@@ -1088,7 +1147,7 @@
     }
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
-    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto']) $(id).addEventListener('change', () => { reset(); save(); });
+    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
     for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'transition', 'speed', 'mode', 'barsper', 'systems']) $(id).addEventListener('change', () => { cancelTurn(); seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); restore(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); orient(); showWhatsNew(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();

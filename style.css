@@ -49,7 +49,8 @@
 @media(max-width:360px){#offline{display:none}}
 
 #pageNav{display:flex;gap:4px}
-#pageNav button{color:var(--accent);min-height:32px;width:36px;padding:0;line-height:1;font-size:24px;font-weight:600}
+#pageNav button{display:flex;align-items:center;justify-content:center;color:var(--accent);min-height:32px;width:36px;padding:0;line-height:1;font-size:24px;font-weight:600}
+#pageNav .pageArrow{transform:translateY(-4px)}
 #position{flex:1}
 #paper{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 @media(max-width:420px){.status{gap:5px;font-size:11px}#pageNav button{width:32px}}
