@@ -113,7 +113,7 @@
 
 #countdown:not([hidden]){
     position:absolute;top:8px;right:8px;pointer-events:none;
-    display:grid;place-items:center;width:1.45em;height:1.45em;
+    display:grid;place-items:center;width:1.45em;height:1.45em;padding-bottom:.14em;
     border-radius:50%;background:#126c67;color:white;
     font-size:clamp(28px,7vmin,56px);font-weight:700;line-height:1;
     font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px white
