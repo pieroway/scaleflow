@@ -56,7 +56,7 @@
 #position{flex:1}
 #paper.horizontalScroll{align-items:center}
 #paper{overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
-#paper.verticalScroll{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+#paper.verticalScroll{overflow-x:hidden;overflow-y:auto;overflow-anchor:none;scrollbar-width:none}
 #paper.verticalScroll::-webkit-scrollbar{display:none}
 @media(max-width:420px){.status{gap:5px;font-size:11px}#pageNav button{width:32px}}
 

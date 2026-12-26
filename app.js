@@ -21,7 +21,7 @@
     const groups = [
         ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Vertical scroll mode</strong> stacks systems continuously; scroll forward or backward through the score. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
             select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Vertical scroll mode'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
-            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Vertical scroll mode uses the Page mode Measures / system setting and scrolls through an infinite score. If the upcoming note scrolls above view, playback jumps to the first bar of the top visible system. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
+            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Vertical scroll mode uses the Page mode Measures / system setting and begins smoothly following playback when the current note reaches the third system. If the upcoming note scrolls above view, playback jumps to the first bar of the top visible system without shifting the view. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
             `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
@@ -668,6 +668,7 @@
     function maximumVerticalStart() {
         return loadedSection ? Math.max(0, Math.ceil(loadedSection.bars.length / n('barsper')) - verticalWindowSystems) : Infinity;
     }
+    let verticalFollowStart = null, verticalFollowTop = 0;
     function setVerticalScrollTop(value) {
         verticalScrollAdjusting = true;
         paper.scrollTop = Math.max(0, value);
@@ -676,18 +677,23 @@
     function shiftVerticalWindow(delta) {
         const row = verticalRowHeight();
         if (!row) return false;
-        const next = Math.max(0, Math.min(maximumVerticalStart(), verticalStartSystem + delta));
-        const moved = next - verticalStartSystem;
-        if (!moved) return false;
-        const relativeTop = paper.scrollTop / row - moved;
+        const globalTop = paper.scrollTop / row;
+        const next = Math.max(0, Math.min(maximumVerticalStart(), Math.floor(globalTop),
+            verticalStartSystem + delta));
+        if (next === verticalStartSystem) return false;
         verticalStartSystem = next;
         draw(true);
-        setVerticalScrollTop(relativeTop * (verticalRowHeight() || row));
+        setVerticalScrollTop(globalTop * (verticalRowHeight() || row));
         return true;
     }
     function topVisibleVerticalSystem() {
         const row = verticalRowHeight();
-        return verticalStartSystem + (row ? Math.floor((paper.scrollTop + row - 1) / row) : 0);
+        return row ? Math.floor((paper.scrollTop + row - 1) / row) : 0;
+    }
+    function beginVerticalFollow() {
+        verticalFollowStart = pos / (M * n('barsper'));
+        const row = verticalRowHeight();
+        verticalFollowTop = row ? paper.scrollTop / row : 0;
     }
     function seekVerticalToBar(barNumber) {
         if (loadedSection && barNumber >= loadedSection.bars.length) return;
@@ -703,6 +709,7 @@
         nextAudio = active;
         audioShift = 0;
         if (resume) {
+            beginVerticalFollow();
             running = true;
             anchor = clock() - pos * beat;
             lastFrame = 0;
@@ -720,24 +727,42 @@
         const noteAboveView = note && note.getBoundingClientRect().bottom < paper.getBoundingClientRect().top;
         const playheadAboveSystem = active >= 0 ? events[active]?.measure < topSystem : measure() < firstBar;
         if ((!noteAboveView && !playheadAboveSystem) || (loadedSection && firstBar >= loadedSection.bars.length)) return;
-        const row = verticalRowHeight();
-        setVerticalScrollTop((topSystem - verticalStartSystem) * row);
         seekVerticalToBar(firstBar);
     }
     function followVerticalPlayback() {
         if (!verticalMode() || !running) return;
         const row = verticalRowHeight();
         if (!row) return;
-        const currentSystem = Math.floor(measure() / n('barsper'));
-        const lastVisible = verticalStartSystem + Math.floor((paper.scrollTop + paper.clientHeight - 1) / row);
-        if (currentSystem <= lastVisible) return;
-        while (currentSystem >= verticalStartSystem + verticalRenderedRows - 2 &&
-            verticalStartSystem < maximumVerticalStart()) {
-            if (!shiftVerticalWindow(verticalWindowStep)) break;
+        const systemPosition = pos / (M * n('barsper'));
+        if (verticalFollowStart === null) beginVerticalFollow();
+        if (systemPosition < verticalFollowStart) {
+            beginVerticalFollow();
+            return;
         }
-        setVerticalScrollTop((currentSystem - verticalStartSystem) * (verticalRowHeight() || row));
+        const movement = systemPosition - verticalFollowStart - 2;
+        if (movement <= 0) return;
+        const desiredTop = verticalFollowTop + movement;
+        const visibleRows = paper.clientHeight / row;
+        const windowBuffer = Math.max(0, (verticalRenderedRows - visibleRows) / 2);
+        const nextStart = Math.max(0, Math.min(maximumVerticalStart(),
+            Math.floor(desiredTop - windowBuffer)));
+        if (nextStart !== verticalStartSystem) shiftVerticalWindow(nextStart - verticalStartSystem);
+        const scrollTop = Math.max(0, desiredTop * row);
+        if (Math.abs(paper.scrollTop - scrollTop) > 0.5) paper.scrollTop = scrollTop;
     }
-    function apply(data) { paper.classList.toggle('horizontalScroll', horizontalScrollMode()); paper.classList.toggle('verticalScroll', verticalMode()); svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`); const width = paper.clientWidth || 360, height = paper.clientHeight || 300; const fit = verticalMode() ? width / data.W : Math.min(width / data.W, height / data.H); const displayWidth = verticalMode() ? width : Math.min(width, data.W * fit); stage.style.width = displayWidth + 'px'; stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px'; svg.innerHTML = data.s; }
+    function apply(data) {
+        const vertical = verticalMode(), width = paper.clientWidth || 360, height = paper.clientHeight || 300;
+        paper.classList.toggle('horizontalScroll', horizontalScrollMode());
+        paper.classList.toggle('verticalScroll', vertical);
+        svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`);
+        const fit = vertical ? width / data.W : Math.min(width / data.W, height / data.H);
+        const displayWidth = vertical ? width : Math.min(width, data.W * fit);
+        stage.style.width = displayWidth + 'px';
+        stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px';
+        stage.style.marginTop = vertical && verticalRenderedRows
+            ? verticalStartSystem * data.H / verticalRenderedRows * fit + 'px' : '0px';
+        svg.innerHTML = data.s;
+    }
     function draw(force = false) { const p = section(), sig = [v('mode'), p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
     function describe() {
         const k = sigs[v('key')];
@@ -984,14 +1009,15 @@
         if (!verticalMode() || verticalScrollAdjusting) return;
         const row = verticalRowHeight();
         if (!row) return;
-        const nearTop = paper.scrollTop < row * 2;
-        const nearBottom = paper.scrollTop + paper.clientHeight > paper.scrollHeight - row * 2;
+        const localTop = paper.scrollTop / row - verticalStartSystem;
+        const nearTop = localTop < 2;
+        const nearBottom = localTop + paper.clientHeight / row > verticalRenderedRows - 2;
         if (nearTop && verticalStartSystem > 0) shiftVerticalWindow(-verticalWindowStep);
         else if (nearBottom) shiftVerticalWindow(verticalWindowStep);
         alignVerticalPlayhead();
     }, { passive: true });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
-    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; verticalFollowStart = null; verticalFollowTop = 0; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
@@ -1014,6 +1040,7 @@
             clearCountIn();
             running = started = true;
             requeue();
+            if (verticalMode()) beginVerticalFollow();
         }
         pos = (now - anchor) / beat;
         if (loadedSection && !loop && pos >= loadedSection.bars.length * M) {
@@ -1208,6 +1235,8 @@
         scrollLoop = null;
         pages.length = pageIndex = 0;
         verticalStartSystem = verticalRenderedRows = 0;
+        verticalFollowStart = null;
+        verticalFollowTop = 0;
         paper.scrollTop = 0;
         pageKey = '';
         signature = '';
@@ -1323,11 +1352,18 @@
         $('barsper').value = pageDisplaySettings.barsper;
         $('systems').value = pageDisplaySettings.systems;
         verticalStartSystem = 0;
+        verticalFollowStart = null;
+        verticalFollowTop = 0;
         paper.scrollTop = 0;
         seen = -1; signature = ''; describe(); status(); draw(true); save();
     });
     $('barsper').addEventListener('change', () => {
-        if (verticalMode()) { verticalStartSystem = 0; paper.scrollTop = 0; }
+        if (verticalMode()) {
+            verticalStartSystem = 0;
+            verticalFollowStart = null;
+            verticalFollowTop = 0;
+            paper.scrollTop = 0;
+        }
     });
     for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); restore(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
