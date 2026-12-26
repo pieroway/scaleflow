@@ -3,6 +3,8 @@
 
 #edge,#grip{display:none}
 @media (max-width:767px), (hover:none) and (pointer:coarse), (orientation:landscape) and (max-height:500px) and (max-width:960px){
+  footer{padding-bottom:5px}
+  .side footer{padding-bottom:2px}
   #guide .mobileTip{display:revert}
   #guide .desktopTip{display:none}
   #settings,#close{display:none}
