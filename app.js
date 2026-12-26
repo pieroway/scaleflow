@@ -1637,6 +1637,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.96', 'On mobile, countdown numbers sit slightly lower in the green circle.'],
         ['1.1.95', 'On mobile, highlighted noteheads grow away from the stem so stems and beams stay in place.'],
         ['1.1.94', 'The extra space below the footer buttons now applies only on desktop. Mobile keeps its compact layout.'],
         ['1.1.93', 'More space below the footer buttons makes them easier to reach near the bottom of the screen.'],

@@ -3,6 +3,7 @@
 
 #edge,#grip{display:none}
 @media (max-width:767px), (hover:none) and (pointer:coarse), (orientation:landscape) and (max-height:500px) and (max-width:960px){
+  #countdown{--countdown-padding:.06em}
   footer{padding-bottom:5px}
   .side footer{padding-bottom:2px}
   #guide .mobileTip{display:revert}
@@ -126,7 +127,7 @@
 
 #countdown:not([hidden]){
     position:absolute;top:8px;right:8px;pointer-events:none;
-    display:grid;place-items:center;width:1.45em;height:1.45em;padding-bottom:.14em;
+    display:grid;place-items:center;width:1.45em;height:1.45em;padding-bottom:var(--countdown-padding,.14em);
     border-radius:50%;background:#126c67;color:white;
     font-size:clamp(28px,7vmin,56px);font-weight:700;line-height:1;
     font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px white
