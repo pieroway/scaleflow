@@ -1,45 +1,96 @@
 # ScaleFlow
 
-ScaleFlow is a music sight-reading practice app for wind players. It generates a continuous score within a chosen written range and plays reference notes while you follow along. You can practice at your own tempo, repeat a passage, and adjust the notation and sound to suit your instrument. ScaleFlow does not listen to or grade your playing.
+ScaleFlow is a browser-based sight-reading practice app for piano and wind instruments. Choose a written range, a key and a rhythm, then follow the score at your own tempo. You can hear reference notes, loop a tricky passage or save it for your next practice session. ScaleFlow doesn’t use a microphone or grade your playing.
 
-## Take a look
+## How I built ScaleFlow with Codex
 
-<img src="docs/screenshots/practice-mobile.png" alt="ScaleFlow practice score on a phone" width="273">
+I used OpenAI Codex to program and test ScaleFlow. I described how I wanted the music to look and sound, tried each change in the browser and used what I saw and heard to guide the next revision. Codex wrote code, ran automated tests and checked the app in Chrome at desktop and phone sizes.
 
-### Settings by category
+For example, enlarging the highlighted note made it easier to follow, but the stems no longer met the noteheads correctly. I worked with Codex to adjust how the noteheads grow and add tests that check the alignment of stems and beams.
 
-![Seven settings categories in a three-column masonry layout](docs/screenshots/settings-masonry.png)
+![ScaleFlow playing a piano exercise in G major across two staves, with middle C highlighted in red](docs/screenshots/grand-staff.png)
 
-## Start practicing
+## Play your first exercise
 
-1. Under Instrument, choose an instrument and comfortable written range. Under Practice, choose a key.
-2. Under Rhythm, choose note lengths; under Practice, choose a pattern.
-3. Set a tempo and press **Start**. One measure of count-in clicks plays before the exercise begins.
-4. Follow the highlighted notes. Use **Pause** and **Resume** to keep your place, or **Repeat** to work on a passage.
+1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range using **Lower note** and **Upper note**.
+2. Under **Practice**, choose **C major** and **Continuous up and down**.
+3. Under **Rhythm**, choose **4/4** and **Quarter only**. Turn off **Ties** under **Engraving** for a new note on every beat. Under **Audio**, select **Play along** and turn on the metronome.
+4. Close Settings, set the tempo to **60 BPM** and press **Start**. Count four beats, then come in on the next click. Each quarter note lasts one second at this tempo.
 
-A new installation starts with the Piano instrument, a C4–C5 written range, C major, 4/4, whole, half, and quarter notes, proportional measure spacing, ties, Play along audio, sampled sound, and 75% volume. Switch to Synthesized for simple tones. Your settings are saved in the browser. **Start New Session** generates a new exercise while keeping those settings.
+For a rhythm exercise, add eighth notes and choose **Display → Below the staff → Rhythm counts**. Count *1 & 2 & 3 & 4 &* while keeping the numbers on the metronome clicks. A label such as *2–3* means to hold the note through both beats.
 
-## Practice controls
+<p>
+  <img src="docs/screenshots/practice-mobile.png" alt="Flute exercise in D major with eighth-note counts below the staff and the current note highlighted" width="310">
+  <img src="docs/screenshots/settings-mobile.png" alt="Mobile Settings drawer with seven expandable sections over the paused score" width="310">
+</p>
 
-- **Instrument.** Presets set the clef, written range, reference pitch, and sound for piano, flute, piccolo, brass, and reed instruments. Custom settings let you choose these yourself.
-- **Practice.** Choose the key, note-generation pattern, and accidental frequency. Select bars with Repeat, then use **Save / Load** below the score to save a named section in this browser or reopen it later as a standalone score. You can also start a new session.
-- **Rhythm and notation.** Choose the meter, note lengths, whole-bar rests, measure spacing, beams, ties, slurs, tenuto marks, note names, and a larger notation view.
-- **Display.** Page mode lets you revisit pages. Scrolling mode moves the score past a play marker. Page transitions and layout can be adjusted.
-- **Audio.** Play along, On demand, and Silent modes control when reference notes sound. Piano samples are the default; choose synthesized tones or recorded instrument samples. Piano mode models the damper (right/sustain) pedal: samples ring past written note lengths when it is down and fade at the notated end when it is up. The metronome, volume, and timing adjustment have separate controls.
-- **Passages.** Browse earlier pages, repeat selected measures, or start a fresh session.
+## Read the score
 
-## Offline use
+Choose **Settings → Display → Display mode** to control how the music moves. A *system* is one line of music, including both staves when you use the grand staff.
 
-ScaleFlow is a browser-based progressive web app with no backend or account requirement. Serve the project over HTTP or HTTPS; do not open `index.html` directly with a `file://` URL, since browsers restrict loading the separate sample files in that mode. Open it once while online and wait for **Offline ready** before disconnecting. The service worker caches the app, font, and instrument recordings. An HTTPS host is needed for installable and offline behavior, and all asset paths are relative.
+| Display mode | How it works |
+| --- | --- |
+| Page mode | Turn pages and revisit earlier measures. Set measures per system and systems per page, or let ScaleFlow fit as many systems as space allows. |
+| Continuous | The score scrolls vertically at playback speed once you reach the third system. |
+| Vertical Shuffle | When you reach the second-to-last visible system, it moves to the top. Adjust the duration and preview the movement in Settings. |
+| Horizontal scroll | One continuous system moves past a fixed PLAY marker across the full width of the screen. Rotate your phone to landscape to use it. |
 
-## App updates
+With **Vertical Shuffle**, enable **Intelligent scroll** to move up one system during a whole note or whole-bar rest when the following music can stay in view. The move follows the tempo. In either vertical mode, pause and double-click or double-tap a measure to resume from it.
 
-The app checks for service-worker updates whenever it opens. A new worker downloads the versioned app assets, activates immediately, and removes older `scaleflow-*` caches without deleting saved sections or settings. If activation changes the page controller, the page reloads after any open What's New dialog is dismissed. Release notes appear once per app version.
+- **Instrument → Clef** offers treble, bass and grand staff. Grand staff shows one melody. Notes below middle C appear on the bass staff, and middle C and higher notes appear on the treble staff.
+- **Display → Below the staff** offers note names, rhythm counts or no labels. **Enlarge highlighted notes** makes the active notehead 25% larger.
+- **Practice → Ghost key signature** fades the key signature and adds reminder accidentals beside the notes.
+- **Rhythm** controls the meter, note lengths and chance of a whole-bar rest. **Engraving** controls spacing, beams, ties, slurs and tenuto marks.
 
-For a release, keep the `data-version` on `#app` in `index.html`, `APP_VERSION` in `sw.js`, and the CSS/JavaScript query versions in `index.html` and `sw.js` in sync. The cache name is derived from `APP_VERSION`. Prepend a `[version, ...changes]` entry to `releaseNotes` in `app.js` for each user-facing release. Help shows the full history. What's New shows only releases newer than the last version dismissed in this browser, newest first. First-time visitors see a welcome message.
+## Listen and adjust
+
+The header shows the instrument and sound source. Adjusting your range keeps the selected instrument.
+
+- **Play along** sounds each note as it turns red. **On demand** lets you tap a note or choose **Hear next**. **Silent** turns off reference notes.
+- **Count-in** gives one measure before Start and Resume. Choose clicks, a visible countdown or both. The metronome has its own switch and keeps time through rests.
+- **Sound source** offers sampled instruments or synthesized tones. Slurred pitches connect smoothly, while Piano and Piano-like sounds keep a distinct attack for each pitch. For sampled piano, the **Damper pedal** controls how long notes ring.
+- **Sync** adjusts the timing of the reference sound against the highlight. Check it again when switching speakers or headphones.
+
+## Repeat and save a passage
+
+Choose **Repeat** below the score. Tap one measure or drag across several, then press **Start**. The passage loops after one count-in. Turn Repeat off to continue through the score.
+
+To keep the passage, choose **Save / Load**, enter a name and select **Save selected bars**. Later, choose the passage under **Saved sections** and press **Load selected**. Settings and named passages stay in the current browser. Clearing site data removes them.
+
+**Practice → Start New Session** generates fresh music and clears page history and repeat selections. Your settings and named passages remain available.
+
+## Run locally
+
+ScaleFlow uses static files. From the repository root, start a local server with Python 3.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [ScaleFlow on localhost](http://127.0.0.1:8000/). Opening `index.html` directly can prevent the browser from loading instrument samples.
+
+To run the regression tests with Node.js, use the following command from the repository root.
+
+```sh
+node --test
+```
+
+The tests cover notation, highlighting, rhythm counts, scrolling, slur playback and release notes. For visual changes, also check the running app in portrait and landscape. For audio changes, try both sampled and synthesized sounds.
+
+## Offline use and updates
+
+Open the app over HTTPS or on localhost while online. Wait for **Offline ready** before disconnecting. The service worker caches the app, notation font and recordings. On iPhone, use Safari’s **Share → Add to Home Screen**, then launch the installed app once while online.
+
+ScaleFlow checks for updates at launch. New users see a welcome message. Returning users see **What’s New** entries since the last version they dismissed in that browser, newest first. **Help → Full version history** lists all documented releases.
+
+### Preparing a release
+
+1. Update the app’s `data-version` and the CSS and JavaScript query versions in [index.html](index.html). Set the same `APP_VERSION` in [sw.js](sw.js) to refresh the offline cache.
+2. Prepend a `[version, ...changes]` entry to `releaseNotes` in [app.js](app.js). Write each change for someone using the app. Help and What’s New share this list.
+3. Run the tests and check the updated app in a browser.
 
 ## Project files and credits
 
-The app is implemented in `index.html`, `app.js`, and `style.css`. `sw.js` manages offline caching, `manifest.webmanifest` defines the installable app, and `samples/manifest.json` maps recorded notes to their source files. `build_samples.py` documents how the sample set is built. A static web server is sufficient to run the project.
+[HTML](index.html), [JavaScript](app.js) and [CSS](style.css) implement the app. The [web app manifest](manifest.webmanifest) defines installation settings, and the [service worker](sw.js) handles offline caching.
 
-The bundled Bravura notation font by Steinberg Media Technologies GmbH is licensed under the SIL Open Font License 1.1. Its license is in `fonts/LICENSE-Bravura.txt`. The instrument recordings come from Versilian Studios' VSCO 2 Community Edition and Versilian Community Sample Library under CC0 1.0. Source paths and instrument substitutions are documented in `samples/README.md`.
+The Bravura notation font by Steinberg Media Technologies GmbH is distributed under the [SIL Open Font License 1.1](fonts/LICENSE-Bravura.txt). Instrument recordings come from Versilian Studios’ VSCO 2 Community Edition and Versilian Community Sample Library under CC0 1.0. See the [sample credits and instrument substitutions](samples/README.md), [recording manifest](samples/manifest.json) and [sample preparation script](build_samples.py).
