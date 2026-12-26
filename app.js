@@ -19,9 +19,9 @@
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
     const groups = [
-        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Continuous</strong> scrolls through the score at playback pace, starting when the current note reaches the third system. <strong>Vertical Shuffle</strong> waits until the current note reaches the second-to-last visible system, then moves that system smoothly to the top over the duration you choose; it repeats as playback advances. Both use touch or wheel scrolling for manual navigation. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
-            select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>Choose the Vertical Shuffle move duration and preview the scroll without starting playback. Longer durations move more slowly. Preview closes Settings so you can see the score; reopen Settings to adjust the timing.</p>` + grid(slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec'), button('shufflePreview', '▶ Preview shuffle')) + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
-            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Continuous and Vertical Shuffle use the Page mode Measures / system setting. If the upcoming note scrolls above view or you scroll backward, playback jumps to the first bar of the top visible system without shifting the view. While paused, hover a bar on desktop to highlight it, then double-click to make it current; on mobile, double-tap a bar. You can also select a bar in Repeat mode. Selecting a bar keeps the current scroll position; playback resumes from that bar and then follows the normal scroll behavior. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
+        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Continuous</strong> scrolls through the score at playback pace, starting when the current note reaches the third system. <strong>Vertical Shuffle</strong> waits until the current note reaches the second-to-last visible system, then moves that system smoothly to the top over the duration you choose; it repeats as playback advances. <strong>Intelligent vertical scroll</strong> moves up one system during a whole note or whole-bar rest at the end of a system. Otherwise, it waits until a system break and moves only if the next system would be out of view. All vertical modes use touch or wheel scrolling for manual navigation. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
+            select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['smart', 'Intelligent vertical scroll'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>Choose the Vertical Shuffle move duration and preview the scroll without starting playback. Longer durations move more slowly. Preview closes Settings so you can see the score; reopen Settings to adjust the timing.</p>` + grid(slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec'), button('shufflePreview', '▶ Preview shuffle')) + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
+            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>All vertical modes use the Page mode Measures / system setting. If the upcoming note scrolls above view or you scroll backward, playback jumps to the first bar of the top visible system without shifting the view. While paused, hover a bar on desktop to highlight it, then double-click to make it current; on mobile, double-tap a bar. You can also select a bar in Repeat mode. Selecting a bar keeps the current scroll position; playback resumes from that bar and then follows the normal scroll behavior. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
             `<p>Choose <strong>Note names</strong> for pitches or <strong>Rhythm counts</strong> for beats. Count eighths as 1 &amp; 2 &amp; and sixteenths as 1 e &amp; a. A dash joins beats held on one note. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true)) + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
@@ -175,7 +175,7 @@
     const loopStart = () => loop ? loop.first * M : 0;
     const loopLength = () => (loop.end - loop.first) * M;
     const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000;
-    const page = () => v('mode') === 'page', verticalMode = () => ['vertical', 'shuffle'].includes(v('mode')), shuffleMode = () => v('mode') === 'shuffle', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
+    const page = () => v('mode') === 'page', verticalMode = () => ['vertical', 'smart', 'shuffle'].includes(v('mode')), smartMode = () => v('mode') === 'smart', shuffleMode = () => v('mode') === 'shuffle', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
     function writtenAccidental(d, a, accidentals) { const before = accidentals.has(d) ? accidentals.get(d) : (ghostKeyEnabled() ? 0 : keyAcc(d)); accidentals.set(d, a); return a === before ? '' : sym(a); }
@@ -691,6 +691,7 @@
     function maximumVerticalStart() {
         return loadedSection ? Math.max(0, Math.ceil(loadedSection.bars.length / n('barsper')) - verticalWindowSystems) : Infinity;
     }
+    let smartFollow = null;
     let verticalFollowStart = null, verticalFollowTop = 0;
     function setVerticalScrollTop(value) {
         verticalScrollAdjusting = true;
@@ -707,7 +708,7 @@
         started = true;
         nextAudio = active;
         audioShift = 0;
-        verticalFollowStart = null;
+        smartFollow = null; verticalFollowStart = null;
         verticalFollowTop = 0;
         verticalShuffleTarget = null;
         verticalSelectedBar = null;
@@ -802,8 +803,42 @@
         if ((!noteAboveView && !playheadAboveSystem) || (loadedSection && firstBar >= loadedSection.bars.length)) return;
         seekVerticalToBar(firstBar);
     }
+    function smartScrollProgress(note, barsPerSystem, meter, position) {
+        if (!note || (note.measure + 1) % barsPerSystem !== 0 ||
+            note.local + note.d !== meter || (!note.rest && note.d !== 4)) return 0;
+        // Finish before the next attack. Musical time keeps the motion in sync with tempo changes.
+        const t = Math.max(0, Math.min(1, (position - note.b) / (note.d * 0.9)));
+        return t * t * (3 - 2 * t);
+    }
+    function followSmartScroll() {
+        const row = verticalRowHeight(), note = events[active];
+        if (!row || !note) return;
+        const barsPerSystem = n('barsper'), system = Math.floor(note.measure / barsPerSystem);
+        if (!smartFollow || smartFollow.system !== system) {
+            const visible = Math.max(1, Math.floor((paper.clientHeight + 1) / row));
+            const top = Math.round(paper.scrollTop / row);
+            const target = Math.min(system, Math.max(top, system + 1 - visible));
+            smartFollow = { system, target, lastTop: paper.scrollTop };
+        }
+        const end = loop?.end ?? loadedSection?.bars.length ?? Infinity;
+        const progress = note.measure + 1 < end ? smartScrollProgress(note, barsPerSystem, M, pos) : 0;
+        const top = smartFollow.target + progress;
+        // Keep the rendered window around the playhead, including after a repeat wraps.
+        if (top < verticalStartSystem || top + paper.clientHeight / row >= verticalStartSystem + verticalRenderedRows - 1) {
+            const next = Math.min(maximumVerticalStart(), Math.max(0, Math.floor(top) - verticalWindowStep));
+            if (next !== verticalStartSystem) {
+                verticalStartSystem = next;
+                draw(true);
+            }
+        }
+        const destination = top * verticalRowHeight();
+        if (Math.abs(paper.scrollTop - destination) > 0.5) paper.scrollTop = destination;
+        smartFollow.lastTop = paper.scrollTop;
+        verticalLastScrollTop = paper.scrollTop;
+    }
     function followVerticalPlayback() {
         if (!verticalMode() || !running) return;
+        if (smartMode()) return followSmartScroll();
         if (shuffleMode()) {
             followVerticalShuffle();
             return;
@@ -868,7 +903,7 @@
     function describe() {
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
-        const displayMode = page() ? 'Page' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
+        const displayMode = page() ? 'Page' : smartMode() ? 'Intelligent vertical scroll' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
         const audioMode = $('audio').selectedOptions[0].textContent;
         $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
         $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · ');
@@ -1178,6 +1213,11 @@
     paper.addEventListener('scroll', () => {
         if (!verticalMode() || verticalScrollAdjusting) return;
         const scrollTop = paper.scrollTop;
+        // An automatic move can carry the sounding note above the viewport. Never seek on that scroll.
+        if (smartMode() && smartFollow) {
+            if (scrollTop === smartFollow.lastTop) return;
+            smartFollow = null;
+        }
         const scrolledBack = scrollTop < verticalLastScrollTop - 1;
         verticalLastScrollTop = scrollTop;
         const row = verticalRowHeight();
@@ -1200,7 +1240,7 @@
         if (verticalMode() && e.deltaY < 0) verticalUserScrollUntil = performance.now() + 300;
     }, { passive: true });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
-    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = loopStart(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = loopStart(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; smartFollow = null; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
@@ -1434,7 +1474,7 @@
         verticalShufflePreviewOrigin = null;
         verticalUserScrollUntil = 0;
         verticalLastScrollTop = 0;
-        verticalFollowStart = null;
+        smartFollow = null; verticalFollowStart = null;
         verticalFollowTop = 0;
         verticalShuffleTarget = null;
         paper.scrollTop = 0;
@@ -1524,7 +1564,7 @@
                 } else el.value = val;
             }
             $('mode').value = values.mode === 'scroll' ? 'scroll' : values.mode === 'shuffle' ? 'shuffle'
-                : values.mode === 'vertical' ? 'vertical' : 'page';
+                : values.mode === 'smart' ? 'smart' : values.mode === 'vertical' ? 'vertical' : 'page';
             $('barsper').value = pageDisplaySettings.barsper;
             $('systems').value = pageDisplaySettings.systems;
             ranges(values.range);
@@ -1580,7 +1620,7 @@
         verticalUserScrollUntil = 0;
         verticalLastScrollTop = 0;
         verticalStartSystem = 0;
-        verticalFollowStart = null;
+        smartFollow = null; verticalFollowStart = null;
         verticalFollowTop = 0;
         verticalShuffleTarget = null;
         paper.scrollTop = 0;
@@ -1594,7 +1634,7 @@
             verticalUserScrollUntil = 0;
             verticalLastScrollTop = 0;
             verticalStartSystem = 0;
-            verticalFollowStart = null;
+            smartFollow = null; verticalFollowStart = null;
             verticalFollowTop = 0;
             verticalShuffleTarget = null;
             paper.scrollTop = 0;
