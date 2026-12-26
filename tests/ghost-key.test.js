@@ -21,8 +21,8 @@ const { ghostKeyEnabled, writtenAccidental, showKeySignature } = vm.runInNewCont
 
 assert.equal(ghostKeyEnabled(), true);
 assert.equal(showKeySignature(0, 0), true);
-assert.equal(showKeySignature(0, 1), false);
-assert.equal(showKeySignature(1, 0), false);
+assert.equal(showKeySignature(0, 1), true);
+assert.equal(showKeySignature(1, 0), true);
 
 const firstMeasure = new Map();
 assert.equal(writtenAccidental(3, 1, firstMeasure), '♯');

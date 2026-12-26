@@ -29,7 +29,7 @@
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
             select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0)],
         ['Practice', `<p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
-            select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + check('ghostKey', 'Ghost key signature') + `<p>Shows the key pattern faintly at the start; key-related accidentals are written in each measure.</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
+            select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + check('ghostKey', 'Ghost key signature') + `<p>Shows the key pattern faintly; key-related accidentals are written in each measure.</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
             check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') +
             `<p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
         ['Rhythm', `<p>The top number tells you how many beats to count in each measure. In 3/4, count “1, 2, 3” and begin again. Changing rhythm settings starts a fresh exercise.</p>` +
@@ -173,7 +173,7 @@
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
     function writtenAccidental(d, a, accidentals) { const before = accidentals.has(d) ? accidentals.get(d) : (ghostKeyEnabled() ? 0 : keyAcc(d)); accidentals.set(d, a); return a === before ? '' : sym(a); }
-    function showKeySignature(pageNumber, systemNumber) { return !ghostKeyEnabled() || (pageNumber === 0 && systemNumber === 0); }
+    function showKeySignature() { return true; }
     function name(p) { return letters[p.d % 7] + (p.a ? sym(p.a) : '') + (v('format') === 'octave' ? Math.floor(p.d / 7) : ''); }
     function rangeName(d) { return letters[d % 7] + Math.floor(d / 7); }
     const customRange = () => v('clef') === 'bass' ? [7, 42] : [21, 49];
@@ -503,9 +503,9 @@
         return v('spacing') === 'traditional' ? widths.reduce((a, b) => a + b, 0)
             : group.length * Math.max(...widths);
     }
-    function pageWidth(sets, pageNumber = pageIndex) {
+    function pageWidth(sets) {
         const base = v('systems') === 'fill' ? sets.slice(0, systemsPerPage()) : sets;
-        return Math.max(targetWidth(), ...base.map((group, system) => prefixWidth(showKeySignature(pageNumber, system)) + 16 + systemWidth(group)));
+        return Math.max(targetWidth(), ...base.map(group => prefixWidth(showKeySignature()) + 16 + systemWidth(group)));
     }
     function packPage(first, index) {
         const initialRows = systemsPerPage();
@@ -514,7 +514,7 @@
         let rows = loadedSection ? Math.min(initialRows, Math.max(0, barLimit - first)) : initialRows;
         let next = first;
         for (let r = 0; r < rows && next < barLimit; r++) {
-            const available = c('zoom') ? targetWidth() - (prefixWidth(showKeySignature(index, r)) + 16) : Infinity;
+            const available = c('zoom') ? targetWidth() - (prefixWidth(showKeySignature()) + 16) : Infinity;
             const group = [barAt(next++)];
             while (group.length < limit && next < barLimit) {
                 const bar = barAt(next);
@@ -525,7 +525,7 @@
             sets.push(group);
             if (v('systems') === 'fill' && sets.length === initialRows) {
                 // Lock the original staff size before using the remaining vertical space.
-                const renderedHeight = metrics().H * (paper.clientWidth || 360) / pageWidth(sets, index);
+                const renderedHeight = metrics().H * (paper.clientWidth || 360) / pageWidth(sets);
                 rows = Math.max(1, Math.floor(paper.clientHeight / renderedHeight));
             }
         }
@@ -585,13 +585,13 @@
         const sets = pageSystems(p), rows = sets.length;
         const equal = v('spacing') !== 'traditional';
         const width = paper.clientWidth || 360;
-        const W = pageWidth(sets, p);
+        const W = pageWidth(sets);
         const { B, H } = metrics();
         const step = v('systems') === 'fill' ? Math.max(H, paper.clientHeight * W / width / rows) : H;
         let s = '';
         for (let r = 0; r < rows; r++) {
             const group = sets[r], total = systemWidth(group);
-            const showKey = showKeySignature(p, r), L = prefixWidth(showKey);
+            const showKey = showKeySignature(), L = prefixWidth(showKey);
             // A wide extra line must not reduce the size of the other systems.
             const lineWidth = Math.max(W, L + 16 + total), R = lineWidth - 10;
             const scale = W / lineWidth;
@@ -618,7 +618,7 @@
         const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1));
         const { B, H } = metrics(), h = H + 20, marker = L + (W - L) * .35;
         const m = measure(), bar = barAt(m), local = pos - m * M;
-        const ghost = ghostKeyEnabled(), showKey = !ghost || m === 0;
+        const ghost = ghostKeyEnabled(), showKey = showKeySignature();
         const w0 = scrollWidth(bar), its = layout(bar, 0, w0);
         let i = 0;
         while (i + 1 < its.length && its[i + 1].e.local <= local) i++;
