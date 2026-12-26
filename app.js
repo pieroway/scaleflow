@@ -19,10 +19,10 @@
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
     const groups = [
-        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Horizontal scroll mode</strong> moves one system from right to left past the PLAY marker. It uses four measures per system and is available only in landscape orientation.</p>` +
-            select('mode', 'Display mode', [['page', 'Page mode'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>A <strong>system</strong> is one line of music. Choose how many measures (bars) go on each line. In Page mode, <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
-            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Pages and systems change instantly. Horizontal scroll mode has independent settings for system-by-system or <strong>Continuous scroll</strong>.</p>` +
-            select('transition', 'Horizontal scroll behavior', [['instant', 'System by system'], ['continuous', 'Continuous scroll']], 'instant') + `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
+        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Horizontal scroll mode</strong> follows one infinite system continuously past the PLAY marker. It is available only in landscape orientation.</p>` +
+            select('mode', 'Display mode', [['page', 'Page mode'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
+            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Page layout settings apply only to Page mode and are remembered separately. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
+            `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
             select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass']], 'treble') + `<p>Set a <strong>written range</strong> you can play comfortably.</p>` +
@@ -147,7 +147,7 @@
     let ctx = null, ac = false, running = false, starting = false, started = false, anchor = 0, pos = -1, beat = 1, raf = 0, timer = 0, voices = new Set(), version = 0, lastFrame = 0, sampleManifest = null, sampleBank = new Map();
     let pool = [], idx = 0, dir = 1, steps = 0, limit = 4, durs = [4, 1, .5, .25], M = 4, events = [], bars = new Map(), generated = 0, active = -1, nextAudio = 0, nextBeat = 0, manual = new Map(), seen = -1, signature = '';
     let loop = null, scrollLoop = null, audioShift = 0, loadedSection = null;
-    let pageDisplaySettings = { barsper: '2', systems: '3' }, horizontalDisplaySettings = { transition: 'instant' };
+    let pageDisplaySettings = { barsper: '2', systems: '3' };
     // Anchor saved passages to the music, since resizing can change page numbers.
     const pageLoops = new Map();
     function repeatForPage() {
@@ -164,7 +164,7 @@
     const loopStart = () => loop ? loop.first * M : 0;
     const loopLength = () => (loop.end - loop.first) * M;
     const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000, preview = () => v('audio') === 'preview' ? n('lead') : 0, initial = () => loopStart() - preview();
-    const page = () => v('mode') === 'page', continuous = () => !page() && v('transition') === 'continuous', size = () => n('barsper') * (page() ? systemsPerPage() : 1), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() && adaptivePage() ? currentPage().index : Math.floor(measure() / size());
+    const page = () => v('mode') === 'page', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
     function writtenAccidental(d, a, accidentals) { const before = accidentals.has(d) ? accidentals.get(d) : (ghostKeyEnabled() ? 0 : keyAcc(d)); accidentals.set(d, a); return a === before ? '' : sym(a); }
@@ -609,9 +609,9 @@
         }
         return { W, H: step * rows, s };
     }
-    function renderScroll(p) {
+    function renderScroll() {
         const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1));
-        const { B, H } = metrics(), h = H + 20, marker = L + 18, chunk = n('barsper');
+        const { B, H } = metrics(), h = H + 20, marker = L + 18;
         const m = measure(), bar = barAt(m), local = pos - m * M;
         const ghost = ghostKeyEnabled(), showKey = !ghost || m === 0;
         const w0 = scrollWidth(bar), its = layout(bar, 0, w0);
@@ -623,7 +623,7 @@
         let s = `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>`
             + staff(10, W, B + 12) + prefix(B + 12, true, showKey, ghost && showKey)
             + line(marker, 19, marker, h - 11, '#23786e') + text(marker, 12, 'PLAY', 10, '#23786e') + `<g clip-path='url(#clip)'>`;
-        const first = Math.max(0, m - 1, continuous() ? 0 : p * chunk), end = continuous() ? m + 12 : (p + 1) * chunk;
+        const first = Math.max(0, m - 1), end = m + 12;
         let origin = first < m ? -scrollWidth(barAt(first)) : 0;
         for (let k = first; k < end; k++) {
             const br = barAt(k), x = marker + origin - vx, w = scrollWidth(br);
@@ -639,18 +639,16 @@
         return { W, H: h, s: s + '</g>' };
     }
     function apply(data) { paper.classList.toggle('horizontalScroll', !page()); svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`); const width = paper.clientWidth || 360, height = paper.clientHeight || 300; const fit = Math.min(width / data.W, height / data.H); const displayWidth = Math.min(width, data.W * fit); stage.style.width = displayWidth + 'px'; stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px'; svg.innerHTML = data.s; }
-    function draw(force = false) { const p = section(), sig = [p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (!page() || force || sig !== signature) { apply(page() ? renderPage(p) : renderScroll(p)); signature = sig; if (changed) { seen = p; paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
+    function draw(force = false) { const p = section(), sig = [p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (!page() || force || sig !== signature) { apply(page() ? renderPage(p) : renderScroll()); signature = sig; if (changed) { seen = p; paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
     function describe() {
         const k = sigs[v('key')];
         const horizontal = !page();
-        if (horizontal) $('barsper').value = '4';
-        $('transition').disabled = page();
-        $('transition').querySelector('[value=continuous]').disabled = page();
-        if (page() && v('transition') === 'continuous') $('transition').value = 'instant';
-        $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : continuous() ? 'Continuous horizontal scroll' : 'Horizontal scroll');
+        $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : 'Horizontal scroll');
         $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · ');
         $('systems').disabled = !page();
         $('barsper').disabled = horizontal;
+        $('systems').parentElement.hidden = horizontal;
+        $('barsper').parentElement.hidden = horizontal;
         $('lead').disabled = v('audio') !== 'preview';
         $('hear').disabled = v('audio') === 'silent';
         $('format').disabled = !c('names');
@@ -1146,14 +1144,13 @@
     function save() {
         try {
             if (page()) pageDisplaySettings = { barsper: v('barsper'), systems: v('systems') };
-            else horizontalDisplaySettings = { transition: v('transition') };
             const values = {};
             for (const el of document.querySelectorAll('input[id],select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
             localStorage.setItem('scaleflow.settings.v1', JSON.stringify({
                 values,
                 durations: checks.map(el => el.checked),
                 expanded: sectionHeaders.map(el => el.getAttribute('aria-expanded') === 'true'),
-                displayModes: { page: pageDisplaySettings, horizontal: horizontalDisplaySettings }
+                displayModes: { page: pageDisplaySettings }
             }));
         } catch (error) {
             console.error('Unable to save settings', error);
@@ -1164,28 +1161,23 @@
             const s = JSON.parse(localStorage.getItem('scaleflow.settings.v1') || 'null');
             if (!s) return;
             const values = s.values || {}, displayModes = s.displayModes || {};
-            const savedPage = displayModes.page || {}, savedHorizontal = displayModes.horizontal || {};
+            const savedPage = displayModes.page || {};
             const pageBars = hasOption('barsper', savedPage.barsper) ? String(savedPage.barsper)
                 : values.mode !== 'scroll' && hasOption('barsper', values.barsper) ? String(values.barsper) : '2';
             const pageSystems = hasOption('systems', savedPage.systems) ? String(savedPage.systems)
                 : hasOption('systems', values.systems) ? String(values.systems) : '3';
-            const horizontalTransition = ['instant', 'continuous'].includes(String(savedHorizontal.transition))
-                ? String(savedHorizontal.transition)
-                : values.mode === 'scroll' && values.transition === 'continuous' ? 'continuous' : 'instant';
             pageDisplaySettings = { barsper: pageBars, systems: pageSystems };
-            horizontalDisplaySettings = { transition: horizontalTransition };
             for (const [id, val] of Object.entries(values)) {
                 const el = $(id);
-                if (!el || ['range', 'mode', 'barsper', 'systems', 'transition'].includes(id)) continue;
+                if (!el || ['range', 'mode', 'barsper', 'systems'].includes(id)) continue;
                 if (el.type === 'checkbox') el.checked = !!val;
                 else if (el.tagName === 'SELECT') {
                     if ([...el.options].some(o => o.value === String(val))) el.value = val;
                 } else el.value = val;
             }
             $('mode').value = values.mode === 'scroll' ? 'scroll' : 'page';
-            $('barsper').value = page() ? pageDisplaySettings.barsper : '4';
+            $('barsper').value = pageDisplaySettings.barsper;
             $('systems').value = pageDisplaySettings.systems;
-            $('transition').value = page() ? 'instant' : horizontalDisplaySettings.transition;
             ranges(values.range);
             if (Array.isArray(s.durations)) checks.forEach((el, i) => el.checked = !!s.durations[i]);
             if (Array.isArray(s.expanded)) sectionHeaders.forEach((_, i) => setSection(i, s.expanded[i] === true));
@@ -1210,17 +1202,10 @@
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
     $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
     $('mode').addEventListener('change', () => {
-        if (page()) {
-            $('barsper').value = pageDisplaySettings.barsper;
-            $('systems').value = pageDisplaySettings.systems;
-            $('transition').value = 'instant';
-        } else {
-            $('barsper').value = '4';
-            $('systems').value = pageDisplaySettings.systems;
-            $('transition').value = horizontalDisplaySettings.transition;
-        }
+        $('barsper').value = pageDisplaySettings.barsper;
+        $('systems').value = pageDisplaySettings.systems;
         seen = -1; signature = ''; describe(); status(); draw(true); save();
     });
-    for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'transition', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
+    for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); restore(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();
