@@ -20,7 +20,7 @@
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
     const groups = [
         ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Continuous</strong> scrolls through the score at playback pace, starting when the current note reaches the third system. <strong>Vertical Shuffle</strong> waits until the current note reaches the second-to-last visible system, then moves that system smoothly to the top over the duration you choose; it repeats as playback advances. All vertical modes use touch or wheel scrolling for manual navigation. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
-            select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>Choose the Vertical Shuffle move duration and preview the scroll without starting playback. Longer durations move more slowly. Preview closes Settings so you can see the score; reopen Settings to adjust the timing.</p>` + grid(slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec'), button('shufflePreview', '▶ Preview shuffle')) + check('smartScroll', 'Intelligent scroll') + `<p>With <strong>Intelligent scroll</strong> enabled, Vertical Shuffle can also move up one system early during a final whole note or whole-bar rest. This move follows the tempo. A shuffle already in progress finishes normally.</p><p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
+            select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>Choose the Vertical Shuffle move duration and preview the scroll without starting playback. Longer durations move more slowly. Preview closes Settings so you can see the score; reopen Settings to adjust the timing.</p>` + grid(slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec'), button('shufflePreview', '▶ Preview shuffle')) + check('smartScroll', 'Intelligent scroll') + `<p>With <strong>Intelligent scroll</strong> enabled, Vertical Shuffle can also move up one system early during any whole note or whole-bar rest, provided the next note stays in view. This move follows the tempo. A shuffle already in progress finishes normally.</p><p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
             grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>All vertical modes use the Page mode Measures / system setting. If the upcoming note scrolls above view or you scroll backward, playback jumps to the first bar of the top visible system without shifting the view. While paused, hover a bar on desktop to highlight it, then double-click to make it current; on mobile, double-tap a bar. You can also select a bar in Repeat mode. Selecting a bar keeps the current scroll position; playback resumes from that bar and then follows the normal scroll behavior. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
             `<p>Choose <strong>Note names</strong> for pitches or <strong>Rhythm counts</strong> for beats. Count eighths as 1 &amp; 2 &amp; and sixteenths as 1 e &amp; a. A dash joins beats held on one note. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true)) + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
@@ -814,9 +814,8 @@
         if ((!noteAboveView && !playheadAboveSystem) || (loadedSection && firstBar >= loadedSection.bars.length)) return;
         seekVerticalToBar(firstBar);
     }
-    function smartScrollProgress(note, barsPerSystem, meter, position) {
-        if (!note || (note.measure + 1) % barsPerSystem !== 0 ||
-            note.local + note.d !== meter || (!note.rest && note.d !== 4)) return null;
+    function smartScrollProgress(note, position) {
+        if (!note.rest && note.d !== 4) return null;
         // Finish before the next attack. Musical time keeps the motion in sync with tempo changes.
         const t = Math.max(0, Math.min(1, (position - note.b) / (note.d * 0.9)));
         return t * t * (3 - 2 * t);
@@ -825,17 +824,22 @@
         const note = events[active];
         const end = loop?.end ?? loadedSection?.bars.length ?? Infinity;
         const progress = note && note.measure + 1 < end
-            ? smartScrollProgress(note, n('barsper'), M, pos) : null;
+            ? smartScrollProgress(note, pos) : null;
         if (progress === null) {
             smartFollow = null;
             return false;
         }
         if (smartFollow?.note !== note) {
             // Decide once at the onset so a long shuffle cannot trigger a second move mid-hold.
-            smartFollow = { note, skip: !!verticalShuffleAnimation, start: paper.scrollTop / row, lastTop: paper.scrollTop };
+            const start = paper.scrollTop / row;
+            // A mid-system hold must leave the rest of that system visible.
+            const nextSystem = Math.floor((note.measure + 1) / n('barsper'));
+            const target = Math.min(start + 1, nextSystem);
+            const skip = !!verticalShuffleAnimation || (target - start) * row < 1;
+            smartFollow = { note, skip, start, target, lastTop: paper.scrollTop };
         }
         if (smartFollow.skip) return false;
-        const top = smartFollow.start + progress;
+        const top = smartFollow.start + (smartFollow.target - smartFollow.start) * progress;
         // Keep the rendered window around the playhead, including after a repeat wraps.
         if (top < verticalStartSystem || top + paper.clientHeight / row >= verticalStartSystem + verticalRenderedRows - 1) {
             const next = Math.min(maximumVerticalStart(), Math.max(0, Math.floor(top) - verticalWindowStep));

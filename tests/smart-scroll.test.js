@@ -32,7 +32,7 @@ assert.equal(scroll(1, 3.8), 100);
 assert.equal(scroll(1, 3.9), 100);
 assert.equal(scroll(2, 0), 100);
 assert.equal(scroll(3, 0.9, false, 1, 3), 100);
-assert.equal(scroll(4, 0), 100);
+assert.equal(scroll(4, 0, false, 1), 100);
 assert.equal(scroll(7, 1.9, false, 2, 2), 100);
 assert.deepEqual(shuffles, [2, 3]); // Ordinary shuffle still runs on the second-last visible row.
 state.enabled = false;
@@ -56,3 +56,14 @@ state.loop = null;
 state.paper.scrollTop = 2100;
 assert.equal(scroll(45, 3.9), 2200);
 assert.ok(state.verticalStartSystem > 0);
+
+state.n = () => 4;
+for (const rest of [false, true]) {
+    state.paper.scrollTop = 0;
+    state.verticalStartSystem = 0;
+    state.smartFollow = null;
+    assert.equal(Math.round(scroll(5, 1.8, rest)), 50);
+    assert.equal(scroll(5, 3.9, rest), 100);
+    assert.equal(scroll(6, 3.9, rest), 100); // Keep the last measure visible.
+    assert.equal(scroll(7, 3.9, rest), 200);
+}
