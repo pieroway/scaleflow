@@ -22,8 +22,8 @@
         ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Continuous</strong> scrolls through the score at playback pace, starting when the current note reaches the third system. <strong>Vertical Shuffle</strong> waits until the current note reaches the second-to-last visible system, then moves that system smoothly to the top over the duration you choose; it repeats as playback advances. Both use touch or wheel scrolling for manual navigation. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
             select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>Choose the Vertical Shuffle move duration and preview the scroll without starting playback. Longer durations move more slowly. Preview closes Settings so you can see the score; reopen Settings to adjust the timing.</p>` + grid(slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec'), button('shufflePreview', '▶ Preview shuffle')) + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
             grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Continuous and Vertical Shuffle use the Page mode Measures / system setting. If the upcoming note scrolls above view or you scroll backward, playback jumps to the first bar of the top visible system without shifting the view. While paused, hover a bar on desktop to highlight it, then double-click to make it current; on mobile, double-tap a bar. You can also select a bar in Repeat mode. Selecting a bar keeps the current scroll position; playback resumes from that bar and then follows the normal scroll behavior. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
-            `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
-            grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
+            `<p>Choose <strong>Note names</strong> for pitches or <strong>Rhythm counts</strong> for beats. Count eighths as 1 &amp; 2 &amp; and sixteenths as 1 e &amp; a. A dash joins beats held on one note. Barlines and measure numbers help you find your place.</p>` +
+            grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true)) + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
             select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass']], 'treble') + `<p>Set a <strong>written range</strong> you can play comfortably.</p>` +
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
@@ -420,7 +420,14 @@
     function naturalWidth(bar) { return 28 + weights(bar).reduce((a, b) => a + b, 0); }
     function propWidth(bar) { let scale = 40; for (let j = 0; j < bar.notes.length; j++)scale = Math.max(scale, (bar.notes[j + 1]?.accidental ? 44 : 27) / bar.notes[j].d); return 48 + M * scale; }
     function needed(bar) { return v('spacing') === 'proportional' ? propWidth(bar) : naturalWidth(bar); }
-    function head(item, B, nameY, stem) {
+    function rhythmCount(e) {
+        const beat = Math.floor(e.local) + 1;
+        const subdivision = Math.round((e.local % 1) * 4);
+        if (subdivision) return ['', 'e', '&amp;', 'a'][subdivision];
+        if (e.rest) return Array.from({ length: e.d }, (_, i) => i + 1).join(' ');
+        return Array.from({ length: Math.max(1, e.d) }, (_, i) => beat + i).join('\u2013');
+    }
+    function head(item, B, labelY, stem) {
         const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom();
         const whole = e.d === 4, hollow = e.d >= 2;
         const down = stem ? stem.down : step >= 4;
@@ -441,7 +448,8 @@
             }
         }
         if (e.tenuto) s += line(x - 5, y + (down ? -14 : 14), x + 5, y + (down ? -14 : 14), 'currentColor', 2);
-        if (c('names')) s += text(x, nameY, name(e.p), 13, 'currentColor');
+        const labels = v('scoreLabels');
+        if (labels !== 'none') s += text(x, labelY, labels === 'counts' ? rhythmCount(e) : name(e.p), 13, 'currentColor');
         return s + '</g>';
     }
     function layout(bar, x, w) {
@@ -471,14 +479,15 @@
         }
         return `<path d='M${x0} ${y0} C${x0 + span / 3} ${control} ${x1 - span / 3} ${control} ${x1} ${y1}' fill='none' stroke='#222' stroke-width='1.6'/>`;
     }
-    function drawBar(items, B, nameY) {
+    function drawBar(items, B, labelY) {
         const { e: first, x: center } = items[0];
         if (first.rest) {
             // A whole-bar rest hangs from the fourth staff line in every meter.
-            return `<g class='rest${isRed(first) ? ' red' : ''}' data-note='${first.i}'><title>Whole-bar rest (${M} beats)</title><rect x='${center - 8}' y='${B - 36}' width='16' height='6' fill='currentColor'/></g>`;
+            const counts = v('scoreLabels') === 'counts' ? text(center, labelY, rhythmCount(first), 13, 'currentColor') : '';
+            return `<g class='rest${isRed(first) ? ' red' : ''}' data-note='${first.i}'><title>Whole-bar rest (${M} beats)</title><rect x='${center - 8}' y='${B - 36}' width='16' height='6' fill='currentColor'/>${counts}</g>`;
         }
-        let s = '', beams = '', stems = new Map(); if (c('beams')) { for (let j = 0; j < items.length;) { if (items[j].e.d >= 1) { j++; continue; } const start = j, b = Math.floor(items[j].e.local); while (j < items.length && items[j].e.d < 1 && Math.floor(items[j].e.local) === b) j++; const g = items.slice(start, j); if (g.length < 2) continue; const down = g.reduce((a, it) => a + it.e.p.d - bottom(), 0) / g.length >= 4, sign = down ? 1 : -1, ys = g.map(it => pitchY(it.e, B)), x0 = g[0].x + (down ? -6 : 6), x1 = g.at(-1).x + (down ? -6 : 6), slope = Math.max(-.22, Math.min(.22, (ys.at(-1) - ys[0]) / (x1 - x0))), raw = ys.map((y, k) => y - slope * (g[k].x - g[0].x)), y0 = (down ? Math.max(...raw) : Math.min(...raw)) + sign * 34, by = x => y0 + slope * (x - x0); g.forEach(it => stems.set(it.e.i, { down, y: by(it.x + (down ? -6 : 6)) })); beams += line(x0, by(x0), x1, by(x1), '#20242a', 4.2); for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = g[k].x + (down ? -6 : 6); if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = g[k + 1].x + (down ? -6 : 6); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, nameY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom() >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
-    function metrics() { const [lo, hi] = v('range').split(',').map(Number), B = Math.max(100, 60 + (hi - bottom()) * 6), H = B + Math.max(52, (bottom() - lo) * 6 + 36) + (c('names') ? 18 : 0); return { B, H }; }
+        let s = '', beams = '', stems = new Map(); if (c('beams')) { for (let j = 0; j < items.length;) { if (items[j].e.d >= 1) { j++; continue; } const start = j, b = Math.floor(items[j].e.local); while (j < items.length && items[j].e.d < 1 && Math.floor(items[j].e.local) === b) j++; const g = items.slice(start, j); if (g.length < 2) continue; const down = g.reduce((a, it) => a + it.e.p.d - bottom(), 0) / g.length >= 4, sign = down ? 1 : -1, ys = g.map(it => pitchY(it.e, B)), x0 = g[0].x + (down ? -6 : 6), x1 = g.at(-1).x + (down ? -6 : 6), slope = Math.max(-.22, Math.min(.22, (ys.at(-1) - ys[0]) / (x1 - x0))), raw = ys.map((y, k) => y - slope * (g[k].x - g[0].x)), y0 = (down ? Math.max(...raw) : Math.min(...raw)) + sign * 34, by = x => y0 + slope * (x - x0); g.forEach(it => stems.set(it.e.i, { down, y: by(it.x + (down ? -6 : 6)) })); beams += line(x0, by(x0), x1, by(x1), '#20242a', 4.2); for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = g[k].x + (down ? -6 : 6); if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = g[k + 1].x + (down ? -6 : 6); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, labelY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom() >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
+    function metrics() { const [lo, hi] = v('range').split(',').map(Number), B = Math.max(100, 60 + (hi - bottom()) * 6), H = B + Math.max(52, (bottom() - lo) * 6 + 36) + (v('scoreLabels') !== 'none' ? 18 : 0); return { B, H }; }
     const enlargement = 1.2;
     const adaptivePage = () => c('zoom') || v('systems') === 'fill';
     // Keep one copy of each generated event. Pages reference the original bars, not SVG snapshots.
@@ -537,7 +546,7 @@
     }
     function currentPage() {
         const key = [paper.clientWidth, paper.clientHeight, v('systems'), v('barsper'),
-            v('spacing'), c('names'), c('zoom')].join('|');
+            v('spacing'), v('scoreLabels'), c('zoom')].join('|');
         if (key !== pageKey) {
             pageKey = key;
             pages.length = pageIndex = 0;
@@ -836,7 +845,7 @@
             ? verticalStartSystem * data.H / verticalRenderedRows * fit + 'px' : '0px';
         svg.innerHTML = data.s;
     }
-    function draw(force = false) { const p = section(), sig = [v('mode'), p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
+    function draw(force = false) { const p = section(), sig = [v('mode'), p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), v('scoreLabels'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
     function describe() {
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
@@ -849,7 +858,7 @@
         $('systems').parentElement.hidden = !page();
         $('barsper').parentElement.hidden = horizontal;
         $('hear').disabled = v('audio') === 'silent';
-        $('format').disabled = !c('names');
+        $('format').disabled = v('scoreLabels') !== 'names';
         $('accent').disabled = !c('metro');
         $('accidentals').disabled = v('key') === 'Chromatic';
         $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic';
@@ -1480,6 +1489,7 @@
             const s = JSON.parse(localStorage.getItem('scaleflow.settings.v1') || 'null');
             if (!s) return;
             const values = s.values || {}, displayModes = s.displayModes || {};
+            if (!values.scoreLabels && values.names === true) values.scoreLabels = 'names';
             const savedPage = displayModes.page || {};
             const pageBars = hasOption('barsper', savedPage.barsper) ? String(savedPage.barsper)
                 : values.mode !== 'scroll' && hasOption('barsper', values.barsper) ? String(values.barsper) : '2';
@@ -1566,6 +1576,6 @@
             paper.scrollTop = 0;
         }
     });
-    for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
+    for (const id of ['spacing', 'beams', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); restore(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();
