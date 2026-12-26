@@ -123,9 +123,6 @@
 #whatsNewDialog .guideBody ul{padding-left:22px;margin:0 0 9px}
 #whatsNewDialog .guideBody li+li{margin-top:9px}
 
-/* Keep the notehead centered on its pitch. */
-.largeHighlight .note.red ellipse{rx:8.75px;ry:5.875px}
-.largeHighlight .note.red ellipse.whole{rx:10.625px}
 
 #countdown:not([hidden]){
     position:absolute;top:8px;right:8px;pointer-events:none;

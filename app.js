@@ -523,7 +523,8 @@
         const whole = e.d === 4, hollow = e.d >= 2;
         const down = stem ? stem.down : step >= 4;
         // Keep the beam and tie geometry stable by growing the head away from its stem.
-        const large = enlarged(e), anchored = large && !whole && (stem || e.tieFrom || e.tieTo);
+        const large = enlarged(e), scale = large ? 1.25 : 1;
+        const anchored = large && !whole && (stem || e.tieFrom || e.tieTo || mobileSettings());
         const offset = large ? (down ? -8.54 : 8.54) : stemOffset(down);
         const sx = x + (anchored ? stemOffset(down) : offset);
         const headX = anchored ? sx - offset : x;
@@ -532,7 +533,7 @@
         for (let j = -2; j >= step; j -= 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
         for (let j = 10; j <= step; j += 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
         if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', accidentalSize, 'end');
-        s += `<ellipse class='${whole ? 'whole' : 'standard'}' cx='${headX}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${headX} ${y})' fill='${hollow ? 'transparent' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`;
+        s += `<ellipse class='${whole ? 'whole' : 'standard'}' cx='${headX}' cy='${y}' rx='${(whole ? 8.5 : 7) * scale}' ry='${4.7 * scale}' transform='rotate(${whole ? 0 : -17} ${headX} ${y})' fill='${hollow ? 'transparent' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`;
         if (!whole) {
             const startY = large ? y + (down ? 1.38 : -1.38) : y;
             s += line(sx, startY, sx, tip, 'currentColor', anchored ? 2 : 1.6);
@@ -1012,7 +1013,6 @@
         $('heading').title = $('heading').textContent;
     }
     function describe() {
-        svg.classList.toggle('largeHighlight', c('largeHighlight'));
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
         updateHeading();
@@ -1637,6 +1637,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.95', 'On mobile, highlighted noteheads grow away from the stem so stems and beams stay in place.'],
         ['1.1.94', 'The extra space below the footer buttons now applies only on desktop. Mobile keeps its compact layout.'],
         ['1.1.93', 'More space below the footer buttons makes them easier to reach near the bottom of the screen.'],
         ['1.1.92', 'The header shows the instrument and whether the sound is sampled or synthesized. Adjusting your written range keeps the selected instrument.'],

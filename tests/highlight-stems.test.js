@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const app = fs.readFileSync('app.js', 'utf8');
 const state = {
     active: 0, manual: new Map(), performance, bottom: () => 30, lowerStaff: () => false,
-    name: () => '', v: () => 'none', c: id => id === 'beams' || id === 'largeHighlight'
+    mobileSettings: () => false, name: () => '', v: () => 'none', c: id => id === 'beams' || id === 'largeHighlight'
 };
 const drawBar = vm.runInNewContext(
     app.slice(app.indexOf('const glyph ='), app.indexOf('function metrics()')) + '; drawBar', state);
@@ -33,5 +33,23 @@ for (const down of [false, true]) {
                 for (const beam of beams) assert.deepEqual(beam.slice(1).map(Number), xs);
             }
         }
+    }
+}
+
+state.mobileSettings = () => true;
+for (const down of [false, true]) {
+    for (const d of [4, 2, 1, .5, .25]) {
+        const item = { x: 40, e: { i: 0, d, local: 0, p: { d: down ? 36 : 32 }, slurEnd: null } };
+        state.active = -1;
+        const normal = drawBar([item], 100, 140);
+        state.active = 0;
+        const large = drawBar([item], 100, 140);
+        assert.ok(large.includes(d === 4 ? "rx='10.625'" : "rx='8.75'"));
+        assert.ok(large.includes("ry='5.875'"));
+        if (d === 4) continue;
+        const stem = svg => Number(svg.match(/<path d='M([\d.]+)/)[1]);
+        assert.equal(stem(large), stem(normal));
+        const center = Number(large.match(/cx='([\d.]+)'/)[1]);
+        assert.ok(Math.abs(Math.abs(center - stem(large)) - 8.54) < 1e-6);
     }
 }
