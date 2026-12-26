@@ -88,7 +88,11 @@
 .rangeBubble{position:relative;padding-top:22px}
 .rangeBubble output{position:absolute;z-index:2;top:-2px;transform:translateX(-50%);min-width:34px;padding:2px 5px;border-radius:6px;background:var(--accent);color:white;font-size:12px;font-weight:700;text-align:center;pointer-events:none}
 
-@media (orientation:landscape) and (max-height:500px) and (max-width:960px){#help{transform:translateY(8px)}}
+.side .transport{grid-template-columns:auto minmax(0,1fr) auto}
+.side #help{grid-column:3;grid-row:2}
+@media (orientation:landscape) and (max-height:500px){
+    .side header{grid-template-columns:minmax(0,1fr) minmax(310px,1.8fr)}
+}
 @media (display-mode:standalone){#app::before{content:"";position:absolute;z-index:8;top:0;right:0;left:0;height:env(safe-area-inset-top);background:#edf2f2;pointer-events:none}}
 @media(orientation:portrait){#app.ios-standalone{padding-top:0}#app.ios-standalone header{padding-top:calc(10px + env(safe-area-inset-top) + 24px)}}
 #app.portrait-mobile header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"mark brand start start" "tempoLabel tempoLabel tempoLabel tempoLabel" "tempoControls tempoControls tempoControls help" "status status status status";column-gap:8px;row-gap:8px;align-items:center}

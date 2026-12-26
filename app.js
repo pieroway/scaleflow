@@ -102,6 +102,10 @@
     function orient() {
         const next = matchMedia('(orientation: landscape)').matches;
         if (drag && (next !== side || !drag.target.offsetWidth)) endDrag(null, true);
+        if (next !== side) {
+            if (next) $('start').parentElement.append($('help'));
+            else $('settings').before($('help'));
+        }
         side = next;
         app.classList.toggle('side', side);
         app.classList.toggle('portrait-mobile', !side && (window.innerWidth <= 767 || app.classList.contains('ios-standalone')));
@@ -1615,6 +1619,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.90', 'In landscape, Help sits directly to the right of the tempo controls.'],
         ['1.1.89', 'What?s New shows only changes since your last visit. Find the full version history in Help.'],
         ['1.1.88', 'Piano and Piano-like sounds give each pitch a distinct attack under a slur.'],
         ['1.1.87', 'Play along connects slurred pitches with a continuous synthesized tone or a crossfade between samples.'],
