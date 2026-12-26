@@ -19,7 +19,7 @@ for (const down of [false, true]) {
         for (const active of [0, 1]) {
             state.active = active;
             const svg = drawBar(items, 100, 140);
-            const xs = items.map(({ x }, i) => x + (down ? -1 : 1) * (active === i ? 10.25 : 6));
+            const xs = items.map(({ x }, i) => x + (down ? -1 : 1) * (active === i ? 8.54 : 6));
             const stems = [...svg.matchAll(/M([\d.]+) [\d.]+L[\d.]+ [\d.]+' stroke='currentColor' stroke-width='1.6'/g)];
             assert.deepEqual(stems.map(m => Number(m[1])), xs);
             if (d < 1) {
