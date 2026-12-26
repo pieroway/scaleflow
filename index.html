@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#153d49"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ScaleFlow"><title>ScaleFlow · Music practice</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=1.1.88"></head><body>
-<main id="app" data-version="1.1.88"><header><div class="brand"><span class="mark">♫</span><div><h1>ScaleFlow</h1><div id="heading">Flute · C major · 4/4 · Page · Play along</div></div><button id="help" aria-haspopup="dialog" aria-controls="guide">Help</button><button id="settings" aria-controls="drawer" aria-expanded="false">⚙ Settings</button></div><div class="transport"><button id="start" class="primary">▶ Start</button><div class="tempo"><label for="tempo">Tempo <strong id="bpm">100 BPM</strong></label><div><button id="slower" aria-label="Decrease tempo">−5</button><input id="tempo" type="range" min="40" max="180" step="5" value="100"><button id="faster" aria-label="Increase tempo">+5</button></div></div></div><div class="status"><div id="pageNav" role="group" aria-label="Browse pages"><button id="prevPage" aria-label="Previous page" title="Previous page" disabled><span class="pageArrow" aria-hidden="true"></span></button><button id="nextPage" aria-label="Next page" title="Next page"><span class="pageArrow" aria-hidden="true"></span></button></div><span id="position">Page 1 · Measure 1</span><span id="status" aria-live="polite">Ready</span></div></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#153d49"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ScaleFlow"><title>ScaleFlow · Music practice</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=1.1.89"></head><body>
+<main id="app" data-version="1.1.89"><header><div class="brand"><span class="mark">♫</span><div><h1>ScaleFlow</h1><div id="heading">Flute · C major · 4/4 · Page · Play along</div></div><button id="help" aria-haspopup="dialog" aria-controls="guide">Help</button><button id="settings" aria-controls="drawer" aria-expanded="false">⚙ Settings</button></div><div class="transport"><button id="start" class="primary">▶ Start</button><div class="tempo"><label for="tempo">Tempo <strong id="bpm">100 BPM</strong></label><div><button id="slower" aria-label="Decrease tempo">−5</button><input id="tempo" type="range" min="40" max="180" step="5" value="100"><button id="faster" aria-label="Increase tempo">+5</button></div></div></div><div class="status"><div id="pageNav" role="group" aria-label="Browse pages"><button id="prevPage" aria-label="Previous page" title="Previous page" disabled><span class="pageArrow" aria-hidden="true"></span></button><button id="nextPage" aria-label="Next page" title="Next page"><span class="pageArrow" aria-hidden="true"></span></button></div><span id="position">Page 1 · Measure 1</span><span id="status" aria-live="polite">Ready</span></div></header>
 <section class="practice" id="practice"><div id="paper" class="paper"><div id="stage"><svg id="score" role="img" aria-label="Generated sheet music" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"></svg><span id="playbackCue" aria-hidden="true" hidden></span></div></div><span id="countdown" aria-hidden="true" hidden></span></section>
 <footer><button id="repeat" type="button" aria-pressed="false" aria-controls="score">↻ Repeat</button><button id="sectionsOpen" type="button" aria-haspopup="dialog" aria-controls="sectionsDialog" aria-label="Save or load music sections">Save / Load</button><span id="offline">ScaleFlow · Practice anywhere</span><button id="edge" aria-controls="drawer" aria-expanded="false">SETTINGS</button></footer>
 <div id="shade" aria-hidden="true"></div><aside id="drawer" inert aria-hidden="true" aria-label="Practice settings"><div id="grip" class="grip"><i></i></div><div class="drawerTitle"><h2>Practice settings</h2><button id="sectionToggle" type="button" aria-label="Expand all sections" title="Expand all sections" aria-controls="fields"><span class="doubleChevron" aria-hidden="true"></span></button><button id="close" aria-label="Close settings">✕ Close</button></div><div id="fields"></div></aside>
@@ -99,6 +99,9 @@
       <p>ScaleFlow saves your preferences, expanded Settings sections and named music sections in this browser when local storage is available. Reloading creates a new exercise; choose <strong>Save / Load</strong> below the score to reopen a saved section. No account or microphone is required.</p>
       <p>Open ScaleFlow online and wait for <strong>Offline ready</strong> before disconnecting. On iPhone, use Safari’s Share menu to add ScaleFlow to your Home Screen. Launch it from the new icon once while online to prepare it for offline use.</p>
     </details>
+    <details><summary>Full version history</summary>
+      <div id="versionHistory"></div>
+    </details>
   </div>
 </dialog>
 <dialog id="whatsNewDialog" aria-labelledby="whatsNewTitle">
@@ -107,32 +110,17 @@
     <form method="dialog"><button autofocus>Continue</button></form>
   </div>
   <div class="guideBody">
-    <p>Version <strong id="whatsNewVersion"></strong></p>
-    <ul>
-      <li>Saved-section playback keeps the score indicator moving through repeats.</li>
-      <li>In portrait, Help now sits to the right of the tempo controls.</li>
-      <li>New installs now start at 100 BPM.</li>
-      <li>Practice can show a faded key signature and spell key notes with measure accidentals.</li>
-      <li>Pagination arrows use font-independent chevrons for consistent alignment.</li>
-      <li>Removed the Page flip and Slide left transition options.</li>
-      <li>Horizontal scroll mode is landscape-only and centers the staff vertically.</li>
-      <li>Page layout counts remain Page-only. A rotate-device prompt appears if you switch to portrait while using Horizontal scroll mode.</li>
-      <li>The portrait rotate-device prompt now uses a white full-screen backdrop to keep the controls out of view.</li>
-      <li>Horizontal scroll now moves continuously through one infinite system; Page layout counts are hidden in that mode.</li>
-      <li>The PLAY marker is farther right so recently played notes remain visible for context.</li>
-      <li>The portrait rotate prompt offers a direct way to return to Page mode.</li>
-      <li>The music panel no longer shows horizontal or vertical scrollbars.</li>
-      <li>Ghost key signatures now follow the regular key-signature visibility on every system.</li>
-      <li>The What’s New dialog has more space after the version and update list.</li>
-      <li>You can select Horizontal scroll mode in portrait; the rotate prompt appears after you close Settings.</li>
-      <li>The Settings expand/collapse control now applies to any expanded section.</li>
-      <li>Vertical scroll mode adds an infinite, manually navigable stack of systems.</li>
-      <li>Vertical playback starts smoothly at the third system without snapping the score view upward.</li>
-      <li>Vertical Shuffle moves the current system to the top when playback reaches the second-to-last visible system, with adjustable timing and a preview.</li>
-      <li>Scrolling backward in a vertical mode moves playback to the first bar of the top visible system.</li>
-      <li>While paused in a vertical mode, double-click (desktop) or double-tap (mobile) a bar to make it current. Playback resumes from there and follows the normal vertical scrolling behavior without jumping to the top on selection.</li>
-      <li>Version checks run on launch, and the one-time notice confirms each new release without clearing saved sections or settings.</li>
-    </ul>
+    <p id="updateIntro"></p>
+    <div id="updateNotes"></div>
+    <div id="welcomeHighlights" hidden>
+      <p>Practice sight-reading at your own pace. Choose an instrument and range in Settings, then press Start.</p>
+      <ul>
+        <li>Choose a single clef or play across both staves with Grand staff.</li>
+        <li>Show note names or rhythm counts below the staff.</li>
+        <li>Use clicks, a visible countdown or both to count you in.</li>
+      </ul>
+      <p>Open Help for a first exercise and the full version history.</p>
+    </div>
   </div>
 </dialog>
 <dialog id="sectionsDialog" aria-labelledby="sectionsTitle">
@@ -154,7 +142,7 @@
     <p id="savedSectionStatus" role="status">Select bars with Repeat, then save them here.</p>
   </div>
 </dialog>
-<script src="app.js?v=1.1.88"></script><script>
+<script src="app.js?v=1.1.89"></script><script>
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const whatsNew=document.getElementById('whatsNewDialog');
   let refreshing=false,reloadPending=false;

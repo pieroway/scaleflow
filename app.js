@@ -1613,16 +1613,105 @@
         refreshSavedSections();
         savedSectionMessage(`Deleted “${entry.name}”.`);
     });
+    // One entry per release, shared by Help and the update dialog.
+    const releaseNotes = [
+        ['1.1.89', 'What?s New shows only changes since your last visit. Find the full version history in Help.'],
+        ['1.1.88', 'Piano and Piano-like sounds give each pitch a distinct attack under a slur.'],
+        ['1.1.87', 'Play along connects slurred pitches with a continuous synthesized tone or a crossfade between samples.'],
+        ['1.1.86', 'Highlighted notes grow away from the stem so beams and tie curves stay in place.'],
+        ['1.1.85', 'Enlarged noteheads are now 25% larger than normal.'],
+        ['1.1.84', 'Countdown numbers sit closer to the center of the green circle.'],
+        ['1.1.83', 'Choose clicks, a visible countdown or both for Start and Resume under Audio.'],
+        ['1.1.82', 'Stems, flags and beams stay connected to enlarged notes.'],
+        ['1.1.81', 'Half-note stems meet the edge of the enlarged notehead.'],
+        ['1.1.80', 'Turn on Enlarge highlighted notes in Display to follow playback more easily.'],
+        ['1.1.79', 'Intelligent scroll can advance during a whole note or whole-bar rest anywhere in a system.'],
+        ['1.1.78', 'Intelligent scroll is now an option within Vertical Shuffle.'],
+        ['1.1.77', 'Intelligent scrolling uses long notes and rests at the end of a system to move the score.'],
+        ['1.1.76', 'Horizontal scroll fills the available width on single and grand staves.'],
+        ['1.1.75', 'Choose Grand staff under Instrument to practice one melody across bass and treble clefs.'],
+        ['1.1.74', 'Display note names or rhythm counts below the staff, or leave the space blank.'],
+        ['1.1.73', 'Accidentals beside notes match the size of the key signature.'],
+        ['1.1.72', 'Key signatures align with their staff positions, and accidentals beside notes are smaller.',
+            'Preview audio mode was removed. Play along still highlights the current note.'],
+        ['1.1.71', 'While paused in a vertical mode, double-click or double-tap a measure to resume from there.'],
+        ['1.1.68', 'Vertical Shuffle moves the second-to-last visible system to the top. Adjust the duration and preview the move in Display.'],
+        ['1.1.67', 'Continuous scrolling starts smoothly when you reach the third system.'],
+        ['1.1.66', 'Scroll through a continuous stack of systems. Scroll back to move playback to the top visible system.'],
+        ['1.1.65', 'Choose Horizontal scroll in portrait and rotate after closing Settings.',
+            'The Settings collapse control works with any expanded section.'],
+        ['1.1.64', 'The update dialog has more space around the release notes.'],
+        ['1.1.63', 'Ghost key signatures appear on every system.'],
+        ['1.1.62', 'Scrollbars no longer cover the music.'],
+        ['1.1.61', 'Return to Page mode directly from the rotate-device prompt.'],
+        ['1.1.60', 'The PLAY marker leaves more room to see recently played notes.'],
+        ['1.1.59', 'Horizontal scroll follows a single continuous system and hides page layout controls.'],
+        ['1.1.58', 'The rotate-device prompt has a solid backdrop.'],
+        ['1.1.57', 'Horizontal scroll centers the staff in landscape and keeps page settings separate.',
+            'Page flip and Slide left transitions were removed.'],
+        ['1.1.54', 'Page navigation arrows have consistent shapes across devices.'],
+        ['1.1.52', 'Page arrows align more closely on mobile.'],
+        ['1.1.51', 'Ghost key practice fades the key signature and shows reminders beside notes.'],
+        ['1.1.46', 'New installations start at 100 BPM.'],
+        ['1.1.44', 'Help shows the installed version. In portrait, Help sits beside the tempo controls.'],
+        ['1.1.43', 'Help and Start align more closely in portrait on phones.'],
+        ['1.1.42', 'The iPhone header clears the status area.'],
+        ['1.1.41', 'ScaleFlow checks for updates at launch and remembers dismissed notices.'],
+        ['1.1.40', 'What?s New introduces release notes. The playback indicator keeps moving through saved repeats.'],
+        ['1.1.20', 'Playback and mobile layout fixes.'],
+        ['1.1.16', 'Improved piano playback and passage practice.'],
+        ['1.1.13', 'Added sampled instruments and refined notation playback.'],
+        ['1.1.5', 'Revisit pages, repeat passages by page, practice whole-bar rests and open Help within ScaleFlow.'],
+        ['1.1.4', 'Page layout fits more systems using the rendered staff height.'],
+        ['1.1.3', 'Notation adapts to available space, with simpler settings on mobile.'],
+        ['1.1.2', 'Desktop Settings opens by button, and playback follows the selected tempo more closely.'],
+        ['1.1.1', 'Each layout shows one Settings button and returns focus to it when you close Settings.'],
+        ['1.1.0', 'Settings remembers which sections you expanded.']
+    ];
+    const validVersion = value => typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value);
+    function compareVersions(a, b) {
+        const left = a.split('.').map(Number), right = b.split('.').map(Number);
+        return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+    }
+    function releasesBetween(previous, current) {
+        return releaseNotes.filter(([version]) => compareVersions(version, current) <= 0 &&
+            (!previous || compareVersions(version, previous) > 0));
+    }
+    function renderReleases(container, releases) {
+        for (const [version, ...changes] of releases) {
+            const heading = document.createElement('h3');
+            heading.textContent = 'Version ' + version;
+            const list = document.createElement('ul');
+            for (const change of changes) {
+                const item = document.createElement('li');
+                item.textContent = change;
+                list.append(item);
+            }
+            container.append(heading, list);
+        }
+    }
     function showWhatsNew() {
+        renderReleases($('versionHistory'), releasesBetween(null, appVersion));
         const key = 'scaleflow.whatsNewSeen.v1', dialog = $('whatsNewDialog');
-        let seenVersion = null;
+        let seenVersion;
         try { seenVersion = localStorage.getItem(key); }
-        catch (error) { console.error('Unable to check the last-seen app version', error); }
-        if (seenVersion === appVersion) return;
-        $('whatsNewVersion').textContent = appVersion;
+        catch (error) { console.error('Unable to check the last-seen app version', error); return; }
+        if (validVersion(seenVersion)) {
+            const updates = releasesBetween(seenVersion, appVersion);
+            if (!updates.length) return;
+            $('updateIntro').textContent = 'Changes since version ' + seenVersion;
+            renderReleases($('updateNotes'), updates);
+        } else {
+            $('whatsNewTitle').textContent = 'Welcome to ScaleFlow';
+            $('updateIntro').textContent = 'Version ' + appVersion;
+            $('welcomeHighlights').hidden = false;
+        }
         dialog.addEventListener('close', () => {
-            try { localStorage.setItem(key, appVersion); }
-            catch (error) { console.error('Unable to save the last-seen app version', error); }
+            try {
+                // An older tab must not undo a newer acknowledgement.
+                const latest = localStorage.getItem(key);
+                if (!validVersion(latest) || compareVersions(latest, appVersion) < 0) localStorage.setItem(key, appVersion);
+            } catch (error) { console.error('Unable to save the last-seen app version', error); }
         }, { once: true });
         dialog.showModal();
     }

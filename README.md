@@ -36,7 +36,7 @@ ScaleFlow is a browser-based progressive web app with no backend or account requ
 
 The app checks for service-worker updates whenever it opens. A new worker downloads the versioned app assets, activates immediately, and removes older `scaleflow-*` caches without deleting saved sections or settings. If activation changes the page controller, the page reloads after any open What's New dialog is dismissed. Release notes appear once per app version.
 
-For a release, keep the `data-version` on `#app` in `index.html`, `APP_VERSION` in `sw.js`, and the CSS/JavaScript query versions in `index.html` and `sw.js` in sync. The cache name is derived from `APP_VERSION`. Update the What's New list in `index.html` for the release.
+For a release, keep the `data-version` on `#app` in `index.html`, `APP_VERSION` in `sw.js`, and the CSS/JavaScript query versions in `index.html` and `sw.js` in sync. The cache name is derived from `APP_VERSION`. Prepend a `[version, ...changes]` entry to `releaseNotes` in `app.js` for each user-facing release. Help shows the full history. What's New shows only releases newer than the last version dismissed in this browser, newest first. First-time visitors see a welcome message.
 
 ## Project files and credits
 
