@@ -25,7 +25,7 @@
             `<p>Choose <strong>Note names</strong> for pitches or <strong>Rhythm counts</strong> for beats. Count eighths as 1 &amp; 2 &amp; and sixteenths as 1 e &amp; a. A dash joins beats held on one note. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true)) + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
-            select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass']], 'treble') + `<p>Set a <strong>written range</strong> you can play comfortably.</p>` +
+            select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
             select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0)],
         ['Practice', `<p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
@@ -150,7 +150,11 @@
     grip.addEventListener('lostpointercapture', e => endDrag(e, true));
     $('edge').addEventListener('click', () => panel(true));
     $('settings').addEventListener('click', () => { if (!mobileSettings()) panel(!panelOpen); }); $('close').addEventListener('click', () => closeDesktopSettings(true)); $('shade').addEventListener('click', () => closeDesktopSettings()); document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelOpen && !mobileSettings()) { e.preventDefault(); panel(false, true); } });
-    const rand = k => Math.floor(Math.random() * k), midi = d => (Math.floor(d / 7) + 1) * 12 + semi[d % 7], sym = a => a === 1 ? '♯' : a === -1 ? '♭' : '♮', bottom = () => v('clef') === 'bass' ? 18 : 30;
+    const rand = k => Math.floor(Math.random() * k), midi = d => (Math.floor(d / 7) + 1) * 12 + semi[d % 7], sym = a => a === 1 ? '♯' : a === -1 ? '♭' : '♮';
+    const grandStaff = () => v('clef') === 'grand';
+    const staffGap = () => grandStaff() ? 108 : 0;
+    const lowerStaff = e => grandStaff() && e.p.d < 28;
+    const bottom = e => v('clef') === 'bass' || (e && lowerStaff(e)) ? 18 : 30;
     let ctx = null, ac = false, running = false, starting = false, started = false, anchor = 0, pos = -1, beat = 1, raf = 0, timer = 0, voices = new Set(), version = 0, lastFrame = 0, sampleManifest = null, sampleBank = new Map();
     let pool = [], idx = 0, dir = 1, steps = 0, limit = 4, durs = [4, 1, .5, .25], M = 4, events = [], bars = new Map(), generated = 0, active = -1, nextAudio = 0, nextBeat = 0, manual = new Map(), seen = -1, signature = '';
     let loop = null, scrollLoop = null, audioShift = 0, loadedSection = null;
@@ -192,7 +196,7 @@
         const min = Math.min(...available.map(p => p[0])), max = Math.max(...available.map(p => p[1]));
         let lo = wanted ? Number(wanted.split(',')[0]) : Number($('range').value.split(',')[0]);
         let hi = wanted ? Number(wanted.split(',')[1]) : Number($('range').value.split(',')[1]);
-        let [limitMin, limitMax] = v('inst') === 'piano' ? [5, 56] : preset ? [min, max] : customRange();
+        let [limitMin, limitMax] = v('inst') === 'piano' || grandStaff() ? [5, 56] : preset ? [min, max] : customRange();
         lo = Math.max(limitMin, Math.min(limitMax, Number.isFinite(lo) ? lo : limitMin));
         hi = Math.max(lo, Math.min(limitMax, Number.isFinite(hi) ? hi : lo));
         $('lowerRange').min = String(limitMin); $('lowerRange').max = String(limitMax); $('lowerRange').value = String(lo);
@@ -243,7 +247,7 @@
             for (let j = 0; j < notes.length - 1; j++) {
                 if (Math.random() > .32) continue;
                 let k = j + 1;
-                while (k < Math.min(notes.length, j + 3) && !notes[k].tieFrom && !notes[k].tieTo && !notes[k - 1].tieFrom && !notes[k - 1].tieTo && notes[k].p.m !== notes[k - 1].p.m) k++;
+                while (k < Math.min(notes.length, j + 3) && bottom(notes[k]) === bottom(notes[j]) && !notes[k].tieFrom && !notes[k].tieTo && !notes[k - 1].tieFrom && !notes[k - 1].tieTo && notes[k].p.m !== notes[k - 1].p.m) k++;
                 if (k - j >= 2) {
                     notes[j].slurEnd = notes[k - 1].i;
                     for (let q = j; q < k - 1; q++) notes[q].legato = true;
@@ -400,10 +404,10 @@
     function staff(x, X, B) { let s = ''; for (let j = 0; j < 5; j++)s += line(x, B - j * 12, X, B - j * 12); return s; }
     const accidentalSize = 48 * 0.62;
     const prefixWidth = (showKey = true) => 90 + (showKey ? Math.abs(sigs[v('key')]) * 6 : 0);
-    function prefix(B, meter = true, showKey = true, ghost = false) {
+    function prefix(B, meter, showKey, ghost, bass) {
         let s = `<g transform='translate(0 ${B - 154})'>`;
-        s += glyph(v('clef') === 'bass' ? 30 : 28, v('clef') === 'bass' ? 118 : 142, v('clef') === 'bass' ? '\uE062' : '\uE050', 72);
-        const k = sigs[v('key')], bass = v('clef') === 'bass', ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]);
+        s += glyph(bass ? 30 : 28, bass ? 118 : 142, bass ? '\uE062' : '\uE050', 72);
+        const k = sigs[v('key')], ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]);
         if (showKey) {
             s += ghost ? "<g opacity='.28'>" : '<g>';
             for (let j = 0; j < Math.abs(k); j++) s += `${glyph(63 + j * 6, 154 - ps[j] * 6, k > 0 ? '\uE262' : '\uE260', accidentalSize)}`;
@@ -412,10 +416,17 @@
         if (meter) { const x = 73 + (showKey ? Math.abs(k) * 6 : 0); s += `<g font-weight='bold'>${text(x, 128, M, 27)}${text(x, 152, 4, 27)}</g>`; }
         return s + '</g>';
     }
+    function drawStaves(right, B, meter, showKey, ghost) {
+        const row = (y, bass) => staff(10, right, y) + prefix(y, meter, showKey, ghost, bass);
+        if (!grandStaff()) return row(B, v('clef') === 'bass');
+        const brace = `<path transform='translate(0 ${B - 48})' fill='currentColor'
+            d='M9 0 C-5 18 15 66 1 78 C15 90 -5 138 9 156 C-2 135 19 93 4 78 C19 63 -2 21 9 0Z'/>`;
+        return brace + line(10, B - 48, 10, B + staffGap()) + row(B, false) + row(B + staffGap(), true);
+    }
     function isRed(e) {
         return e.i === active || (manual.get(e.i) || 0) > performance.now();
     }
-    const pitchY = (e, B) => B - (e.p.d - bottom()) * 6;
+    const pitchY = (e, B) => B + (lowerStaff(e) ? staffGap() : 0) - (e.p.d - bottom(e)) * 6;
     function weights(bar) { return bar.notes.map(e => Math.sqrt(e.d) * 34 + 13 + (e.accidental ? 14 : 0)); }
     function naturalWidth(bar) { return 28 + weights(bar).reduce((a, b) => a + b, 0); }
     function propWidth(bar) { let scale = 40; for (let j = 0; j < bar.notes.length; j++)scale = Math.max(scale, (bar.notes[j + 1]?.accidental ? 44 : 27) / bar.notes[j].d); return 48 + M * scale; }
@@ -428,7 +439,8 @@
         return Array.from({ length: Math.max(1, e.d) }, (_, i) => beat + i).join('\u2013');
     }
     function head(item, B, labelY, stem) {
-        const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom();
+        const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom(e);
+        if (lowerStaff(e)) B += staffGap();
         const whole = e.d === 4, hollow = e.d >= 2;
         const down = stem ? stem.down : step >= 4;
         const sx = x + (down ? -6 : 6), tip = stem ? stem.y : y + (down ? 33 : -33);
@@ -463,7 +475,7 @@
     function scrollWidth(bar) { return v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
     function slurPath(group, B, stems) {
         const first = group[0], last = group.at(-1);
-        const down = group.filter(it => stems.get(it.e.i)?.down ?? (it.e.p.d - bottom() >= 4)).length >= group.length / 2;
+        const down = group.filter(it => stems.get(it.e.i)?.down ?? (it.e.p.d - bottom(it.e) >= 4)).length >= group.length / 2;
         const side = down ? -1 : 1;
         const x0 = first.x + 5, x1 = last.x - 5, span = x1 - x0;
         if (span <= 0) return '';
@@ -484,10 +496,10 @@
         if (first.rest) {
             // A whole-bar rest hangs from the fourth staff line in every meter.
             const counts = v('scoreLabels') === 'counts' ? text(center, labelY, rhythmCount(first), 13, 'currentColor') : '';
-            return `<g class='rest${isRed(first) ? ' red' : ''}' data-note='${first.i}'><title>Whole-bar rest (${M} beats)</title><rect x='${center - 8}' y='${B - 36}' width='16' height='6' fill='currentColor'/>${counts}</g>`;
+            return `<g class='rest${isRed(first) ? ' red' : ''}' data-note='${first.i}'><title>Whole-bar rest (${M} beats)</title><rect x='${center - 8}' y='${B - 36}' width='16' height='6' fill='currentColor'/>${grandStaff() ? `<rect x='${center - 8}' y='${B + staffGap() - 36}' width='16' height='6' fill='currentColor'/>` : ''}${counts}</g>`;
         }
-        let s = '', beams = '', stems = new Map(); if (c('beams')) { for (let j = 0; j < items.length;) { if (items[j].e.d >= 1) { j++; continue; } const start = j, b = Math.floor(items[j].e.local); while (j < items.length && items[j].e.d < 1 && Math.floor(items[j].e.local) === b) j++; const g = items.slice(start, j); if (g.length < 2) continue; const down = g.reduce((a, it) => a + it.e.p.d - bottom(), 0) / g.length >= 4, sign = down ? 1 : -1, ys = g.map(it => pitchY(it.e, B)), x0 = g[0].x + (down ? -6 : 6), x1 = g.at(-1).x + (down ? -6 : 6), slope = Math.max(-.22, Math.min(.22, (ys.at(-1) - ys[0]) / (x1 - x0))), raw = ys.map((y, k) => y - slope * (g[k].x - g[0].x)), y0 = (down ? Math.max(...raw) : Math.min(...raw)) + sign * 34, by = x => y0 + slope * (x - x0); g.forEach(it => stems.set(it.e.i, { down, y: by(it.x + (down ? -6 : 6)) })); beams += line(x0, by(x0), x1, by(x1), '#20242a', 4.2); for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = g[k].x + (down ? -6 : 6); if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = g[k + 1].x + (down ? -6 : 6); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, labelY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom() >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
-    function metrics() { const [lo, hi] = v('range').split(',').map(Number), B = Math.max(100, 60 + (hi - bottom()) * 6), H = B + Math.max(52, (bottom() - lo) * 6 + 36) + (v('scoreLabels') !== 'none' ? 18 : 0); return { B, H }; }
+        let s = '', beams = '', stems = new Map(); if (c('beams')) { for (let j = 0; j < items.length;) { if (items[j].e.d >= 1) { j++; continue; } const start = j, b = Math.floor(items[j].e.local); while (j < items.length && items[j].e.d < 1 && Math.floor(items[j].e.local) === b && bottom(items[j].e) === bottom(items[start].e)) j++; const g = items.slice(start, j); if (g.length < 2) continue; const down = g.reduce((a, it) => a + it.e.p.d - bottom(it.e), 0) / g.length >= 4, sign = down ? 1 : -1, ys = g.map(it => pitchY(it.e, B)), x0 = g[0].x + (down ? -6 : 6), x1 = g.at(-1).x + (down ? -6 : 6), slope = Math.max(-.22, Math.min(.22, (ys.at(-1) - ys[0]) / (x1 - x0))), raw = ys.map((y, k) => y - slope * (g[k].x - g[0].x)), y0 = (down ? Math.max(...raw) : Math.min(...raw)) + sign * 34, by = x => y0 + slope * (x - x0); g.forEach(it => stems.set(it.e.i, { down, y: by(it.x + (down ? -6 : 6)) })); beams += line(x0, by(x0), x1, by(x1), '#20242a', 4.2); for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = g[k].x + (down ? -6 : 6); if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = g[k + 1].x + (down ? -6 : 6); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, labelY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom(e) >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
+    function metrics() { const [lo, hi] = v('range').split(',').map(Number), B = Math.max(100, 60 + (hi - bottom()) * 6), H = B + staffGap() + Math.max(52, ((grandStaff() ? 18 : bottom()) - lo) * 6 + 36) + (v('scoreLabels') !== 'none' ? 18 : 0); return { B, H }; }
     const enlargement = 1.2;
     const adaptivePage = () => c('zoom') || v('systems') === 'fill';
     // Keep one copy of each generated event. Pages reference the original bars, not SVG snapshots.
@@ -594,10 +606,12 @@
     function repeatMark(bar, x, w, bottomY) {
         const selected = repeatEnabled && loop && bar.number >= loop.first && bar.number < loop.end;
         const hovered = !repeatEnabled && !running && verticalSelectedBar === bar.number;
+        const signs = (at, direction) => repeatSign(at, bottomY, direction)
+            + (grandStaff() ? repeatSign(at, bottomY + staffGap(), direction) : '');
         const markClass = repeatEnabled ? `repeatMark${selected ? ' selected' : ''}` : `barHit${hovered ? ' selectedBar' : ''}`;
-        return `<rect data-bar="${bar.number}" class="${markClass}" x="${x}" y="${bottomY - 62}" width="${w}" height="88" rx="4"/>`
-            + (repeatEnabled && bar.number === loop?.first ? repeatSign(x, bottomY, 1) : '')
-            + (repeatEnabled && bar.number + 1 === loop?.end ? repeatSign(x + w, bottomY, -1) : '');
+        return `<rect data-bar="${bar.number}" class="${markClass}" x="${x}" y="${bottomY - 62}" width="${w}" height="${88 + staffGap()}" rx="4"/>`
+            + (repeatEnabled && bar.number === loop?.first ? signs(x, 1) : '')
+            + (repeatEnabled && bar.number + 1 === loop?.end ? signs(x + w, -1) : '');
     }
     function renderPage(p, overrideSets = null, vertical = false) {
         const sets = overrideSets ?? pageSystems(p), rows = sets.length;
@@ -619,14 +633,14 @@
                 s += `<g transform="translate(0 ${center * (1 - scale)}) scale(${scale})">`;
             }
             let x = L;
-            s += staff(10, R, y) + prefix(y, r === 0 && (vertical || p === 0), showKey, ghostKeyEnabled() && showKey);
+            s += drawStaves(R, y, r === 0 && (vertical || p === 0), showKey, ghostKeyEnabled() && showKey);
             for (const bar of group) {
                 const w = equal ? (R - L) / group.length : (R - L) * needed(bar) / total;
                 s += repeatMark(bar, x, w, y);
                 if (c('numbers')) s += text(x + 3, y - 72, bar.number + 1, 11, '#69727a', 'start');
                 s += drawBar(layout(bar, x, w), y, y - B + H - 12);
                 x += w;
-                if (c('bars')) s += line(x, y - 48, x, y, '#222', 1.6);
+                if (c('bars')) s += line(x, y - 48, x, y + staffGap(), '#222', 1.6);
             }
             if (scale < 1) s += '</g>';
         }
@@ -649,7 +663,7 @@
         const nextX = b ? b.x : layout(barAt(m + 1), w0, scrollWidth(barAt(m + 1)))[0].x;
         const vx = local < 0 ? a.x + local * 55 : reduced() ? a.x : a.x + (nextX - a.x) * Math.max(0, Math.min(1, (local - a.e.local) / a.e.d));
         let s = `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>`
-            + staff(10, W, B + 12) + prefix(B + 12, true, showKey, ghost && showKey)
+            + drawStaves(W, B + 12, true, showKey, ghost && showKey)
             + line(marker, 19, marker, h - 11, '#23786e') + text(marker, 12, 'PLAY', 10, '#23786e') + `<g clip-path='url(#clip)'>`;
         const first = Math.max(0, m - 1), end = m + 12;
         let origin = first < m ? -scrollWidth(barAt(first)) : 0;
@@ -660,7 +674,7 @@
                 s += repeatMark(br, x, w, B + 12);
                 if (c('numbers')) s += text(x + 5, B - 60, k + 1, 11, '#69727a', 'start');
                 s += drawBar(layout(br, x, w), B + 12, h - 10);
-                if (c('bars')) s += line(x + w, B - 36, x + w, B + 12, '#222', 1.6);
+                if (c('bars')) s += line(x + w, B - 36, x + w, B + 12 + staffGap(), '#222', 1.6);
             }
             origin += w;
         }
@@ -1265,7 +1279,7 @@
         const s = item && item.settings;
         if (!item || typeof item.id !== 'string' || typeof item.name !== 'string' || !Array.isArray(item.bars) || !item.bars.length ||
             !s || ![2, 3, 4].includes(s.meter) || !Object.prototype.hasOwnProperty.call(sigs, s.key) ||
-            !['treble', 'bass'].includes(s.clef) || !(s.instrument === 'custom' || presets[s.instrument]) ||
+            !['treble', 'bass', 'grand'].includes(s.clef) || !(s.instrument === 'custom' || presets[s.instrument]) ||
             !Number.isFinite(s.trans) || !Number.isFinite(s.tempo) || s.tempo < 40 || s.tempo > 180 || !/^\d+,\d+$/.test(s.range) ||
             !Array.isArray(s.durations) || !s.durations.some(d => [4, 2, 1, .5, .25].includes(d) && d <= s.meter)) return false;
         return item.bars.every((bar, index) => bar && bar.number === index && Array.isArray(bar.notes) && bar.notes.length > 0 &&
@@ -1518,14 +1532,19 @@
         }
     }
     $('reset').addEventListener('click', () => { reset(); closeDesktopSettings(); }); $('hear').addEventListener('click', () => hear(loop && (active < 0 || active === loop.lastNote) ? loop.firstNote : Math.max(0, active + 1))); svg.addEventListener('click', e => { if (suppressVerticalTouchClick) { suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); return; } if (panelOpen || performance.now() < ignoreNoteUntil || (verticalMode() && e.detail > 1)) return; if (repeatEnabled) return; const el = e.target.closest('[data-note]'); if (el) hear(Number(el.dataset.note)); }); $('tempo').addEventListener('input', () => changeTempo(n('tempo'))); $('slower').addEventListener('click', () => changeTempo(n('tempo') - 5)); $('faster').addEventListener('click', () => changeTempo(n('tempo') + 5)); checks.forEach(el => el.addEventListener('change', rhythms)); $('meter').addEventListener('change', rhythms); $('restChance').addEventListener('change', rhythms); $('quarter').addEventListener('click', () => { checks.forEach(el => el.checked = Number(el.dataset.d) === 1); rhythms(); }); $('all').addEventListener('click', () => { checks.forEach(el => el.checked = !el.disabled); rhythms(); }); $('sync').addEventListener('input', () => sync(n('sync'))); $('earlier').addEventListener('click', () => sync(n('sync') - 5)); $('later').addEventListener('click', () => sync(n('sync') + 5)); $('zero').addEventListener('click', () => sync(0));
-    $('inst').addEventListener('change', () => { const p = presets[v('inst')]; if (p) { $('clef').value = p[1]; ranges(p[2], true); $('trans').value = String(p[3]); $('tone').value = v('source') === 'synth' ? 'pure' : p[4]; } else { ranges('', false); } if (v('source') === 'sample') loadSamples(); reset(); save(); }); $('clef').addEventListener('change', () => { $('inst').value = 'custom'; ranges('', false); reset(); save(); });
+    $('inst').addEventListener('change', () => { const p = presets[v('inst')]; if (p) { $('clef').value = p[1]; ranges(p[2], true); $('trans').value = String(p[3]); $('tone').value = v('source') === 'synth' ? 'pure' : p[4]; } else { ranges('', false); } if (v('source') === 'sample') loadSamples(); reset(); save(); }); $('clef').addEventListener('change', () => {
+        const expandPiano = grandStaff() && v('inst') === 'piano' && v('range') === '28,35';
+        ranges(expandPiano ? '21,35' : v('range'));
+        reset(); save();
+    });
     function writtenRangeChanged(changed) {
         let lo = Number($('lowerRange').value), hi = Number($('upperRange').value);
         if (lo > hi) { if (changed === 'lower') hi = lo; else lo = hi; }
         $('lowerRange').value = String(lo); $('upperRange').value = String(hi);
         $('lowerRangeval').textContent = rangeName(lo); $('upperRangeval').textContent = rangeName(hi);
         positionRangeBubble('lowerRange'); positionRangeBubble('upperRange');
-        $('range').value = lo + ',' + hi; $('inst').value = 'custom';
+        $('range').value = lo + ',' + hi;
+        if (!grandStaff() && v('inst') !== 'piano') $('inst').value = 'custom';
         reset(); save();
     }
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
