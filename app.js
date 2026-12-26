@@ -252,7 +252,13 @@
             if (pos < loopStart()) return;
             active = loop.firstNote - 1;
         }
-        let guard = 0; while (get(active + 1).b <= pos + .000001 && guard++ < 5000) active++; }
+        let guard = 0;
+        while (guard++ < 5000) {
+            const next = get(active + 1);
+            if (!next || next.b > pos + .000001) break;
+            active++;
+        }
+    }
     async function enableAudio() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw Error(); if (!ctx || ctx.state === 'closed') ctx = new AC(); if (ctx.state !== 'running') await ctx.resume(); if (v('source') === 'sample') await loadSamples(); return ctx.state === 'running'; } catch { return false; } }
     function stopSounds() { for (const o of voices) { try { o.stop(); } catch { } } voices.clear(); manual.clear(); }
     function held(e) { let last = e; while (last.tieTo) last = get(last.i + 1); return last.b - e.b + last.d * (last.legato || last.tenuto ? .995 : .92); }
@@ -340,8 +346,10 @@
         nextAudio = Math.max(first, active - 32);
         audioShift = 0;
         let previous = null, previousShift = 0;
-        while (get(nextAudio).b + audioShift < threshold - .00001) {
-            previous = get(nextAudio);
+        while (true) {
+            const next = get(nextAudio);
+            if (!next || next.b + audioShift >= threshold - .00001) break;
+            previous = next;
             previousShift = audioShift;
             advanceAudio();
         }
