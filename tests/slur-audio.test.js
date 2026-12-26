@@ -28,7 +28,7 @@ const state = {
     sampleBank: new Map([['flute', [{ midi: 60, buffer: { duration: 4 } }]]])
 };
 const { playAlong, sound } = vm.runInNewContext(
-    app.slice(app.indexOf('function held('), app.indexOf('function schedule()')) +
+    app.slice(app.indexOf('function audioSlur('), app.indexOf('function schedule()')) +
     '; ({playAlong, sound})', state);
 
 playAlong(events[0], .1);
@@ -54,3 +54,22 @@ assert.equal(nodes[3].offset, 0);
 assert.ok(nodes[4].offset > 0);
 assert.ok(nodes[3].stopAt > nodes[4].startAt + .04);
 assert.equal(state.nextAudio, 0);
+
+// Piano articulates each pitch even when the score has a phrase mark.
+settings.inst = 'piano';
+settings.pianoPedal = 'cutoff';
+state.sampleBank.set('piano', state.sampleBank.get('flute'));
+playAlong(events[0], .1);
+playAlong(events[1], .6);
+assert.equal(nodes[6].offset, 0);
+assert.ok(nodes[5].stopAt < nodes[6].startAt);
+settings.pianoPedal = 'sustain';
+playAlong(events[0], .1);
+assert.ok(nodes[7].stopAt > 3);
+settings.source = 'synth';
+for (const [inst, tone] of [['flute', 'piano'], ['piano', 'pure']]) {
+    Object.assign(settings, { inst, tone });
+    playAlong(events[0], .1);
+    assert.equal(nodes.at(-1).changes.length, 0);
+    assert.equal(state.nextAudio, 0);
+}

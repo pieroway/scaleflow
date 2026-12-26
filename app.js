@@ -302,7 +302,12 @@
     }
     async function enableAudio() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw Error(); if (!ctx || ctx.state === 'closed') ctx = new AC(); if (ctx.state !== 'running') await ctx.resume(); if (v('source') === 'sample') await loadSamples(); return ctx.state === 'running'; } catch { return false; } }
     function stopSounds() { for (const o of voices) { try { o.stop(); } catch { } } voices.clear(); manual.clear(); }
-    function held(e) { let last = e; while (last.tieTo) last = get(last.i + 1); return last.b - e.b + last.d * (last.legato ? 1 : last.tenuto ? .995 : .92); }
+    function audioSlur(note) {
+        if (!note?.legato || v('inst') === 'piano') return false;
+        const sampled = v('source') === 'sample' && sampleBank.has(sampleInstrument());
+        return sampled || v('tone') !== 'piano';
+    }
+    function held(e) { let last = e; while (last.tieTo) last = get(last.i + 1); return last.b - e.b + last.d * (audioSlur(last) ? 1 : last.tenuto ? .995 : .92); }
     const sampleInstrument = () => ({ euphonium: 'trombone', alto: 'sax', tenor: 'sax', custom: 'flute' }[v('inst')] || v('inst'));
     async function loadSamples() {
         if (!ctx) return;
@@ -324,8 +329,8 @@
         const midi = e.p.m + n('trans'), item = entries.reduce((a, b) => Math.abs(b.midi - midi) < Math.abs(a.midi - midi) ? b : a);
         const t = ctx.currentTime + Math.max(.004, delay), dur = Math.max(.025, remaining === null ? held(e) * beat : remaining);
         // Only Play along connects notes. A tap always starts a fresh attack.
-        const incoming = playback && remaining === null && events[e.i - 1]?.legato;
-        const outgoing = playback && e.legato && events[e.i + 1];
+        const incoming = playback && remaining === null && audioSlur(events[e.i - 1]);
+        const outgoing = playback && audioSlur(e) && events[e.i + 1];
         const fade = Math.min(.055, e.d * beat * .35);
         const overlap = outgoing ? Math.min(.055, events[e.i + 1].d * beat * .35) : 0;
         const source = ctx.createBufferSource(), gain = ctx.createGain();
@@ -334,7 +339,7 @@
         source.connect(gain); gain.connect(ctx.destination);
         const level = Math.max(.0002, n('vol') / 100 * .75);
         // Enter the sustained part of the sample rather than repeating the tongued attack.
-        const skip = incoming ? Math.min(v('inst') === 'piano' ? .025 : .12, item.buffer.duration * .2) : 0;
+        const skip = incoming ? Math.min(.12, item.buffer.duration * .2) : 0;
         const naturalEnd = t + (item.buffer.duration - skip) / source.playbackRate.value - .02;
         const sustainPedal = v('inst') === 'piano' && v('pianoPedal') === 'sustain';
         const boundary = t + (outgoing && remaining === null ? e.d * beat : dur);
@@ -365,7 +370,7 @@
         // One oscillator per harmonic for the entire slur, including a restart mid-phrase.
         const changes = [];
         let last = e, elapsed = 0;
-        while (playback && last.legato && events[last.i + 1]) {
+        while (playback && audioSlur(last) && events[last.i + 1]) {
             elapsed += last === e && remaining !== null ? remaining : last.d * beat;
             // Consume each extra pitch once, including when resuming within a slur.
             advanceAudio();
