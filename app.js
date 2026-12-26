@@ -19,9 +19,9 @@
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
     const groups = [
-        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Horizontal scroll mode</strong> follows one infinite system continuously past the PLAY marker. You can select it in portrait; close Settings and rotate to landscape when prompted.</p>` +
-            select('mode', 'Display mode', [['page', 'Page mode'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
-            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Page layout settings apply only to Page mode and are remembered separately. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
+        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Vertical scroll mode</strong> stacks systems continuously; scroll forward or backward through the score. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
+            select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Vertical scroll mode'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
+            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Vertical scroll mode uses the Page mode Measures / system setting and scrolls through an infinite score. If the upcoming note scrolls above view, playback jumps to the first bar of the top visible system. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
             `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('names', 'Note names')) + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
@@ -171,7 +171,7 @@
     const loopStart = () => loop ? loop.first * M : 0;
     const loopLength = () => (loop.end - loop.first) * M;
     const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000, preview = () => v('audio') === 'preview' ? n('lead') : 0, initial = () => loopStart() - preview();
-    const page = () => v('mode') === 'page', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
+    const page = () => v('mode') === 'page', verticalMode = () => v('mode') === 'vertical', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
     function writtenAccidental(d, a, accidentals) { const before = accidentals.has(d) ? accidentals.get(d) : (ghostKeyEnabled() ? 0 : keyAcc(d)); accidentals.set(d, a); return a === before ? '' : sym(a); }
@@ -489,6 +489,8 @@
     const adaptivePage = () => c('zoom') || v('systems') === 'fill';
     // Keep one copy of each generated event. Pages reference the original bars, not SVG snapshots.
     let pageKey = '', pageIndex = 0;
+    const verticalWindowSystems = 16, verticalWindowStep = 8;
+    let verticalStartSystem = 0, verticalRenderedRows = 0, verticalScrollAdjusting = false;
     const pages = [];
     function systemsPerPage() {
         if (!adaptivePage()) return n('systems');
@@ -568,6 +570,16 @@
         return Array.from({ length: rows }, (_, r) =>
             Array.from({ length: bpr }, (_, j) => barAt(first + r * bpr + j)));
     }
+    function verticalSystems() {
+        const bpr = n('barsper'), first = verticalStartSystem * bpr;
+        const end = loadedSection ? loadedSection.bars.length : Infinity, sets = [];
+        for (let r = 0; r < verticalWindowSystems && first + r * bpr < end; r++) {
+            const group = [];
+            for (let j = 0; j < bpr && first + r * bpr + j < end; j++) group.push(barAt(first + r * bpr + j));
+            if (group.length) sets.push(group);
+        }
+        return sets;
+    }
     function repeatSign(x, y, direction) {
         const label = direction === 1 ? 'Start repeat' : 'End repeat';
         const heavy = x + direction * 2, thin = x + direction * 7, dots = x + direction * 13;
@@ -583,13 +595,13 @@
             + (bar.number === loop?.first ? repeatSign(x, bottomY, 1) : '')
             + (bar.number + 1 === loop?.end ? repeatSign(x + w, bottomY, -1) : '');
     }
-    function renderPage(p) {
-        const sets = pageSystems(p), rows = sets.length;
+    function renderPage(p, overrideSets = null, vertical = false) {
+        const sets = overrideSets ?? pageSystems(p), rows = sets.length;
         const equal = v('spacing') !== 'traditional';
         const width = paper.clientWidth || 360;
         const W = pageWidth(sets);
         const { B, H } = metrics();
-        const step = v('systems') === 'fill' ? Math.max(H, paper.clientHeight * W / width / rows) : H;
+        const step = !vertical && v('systems') === 'fill' ? Math.max(H, paper.clientHeight * W / width / rows) : H;
         let s = '';
         for (let r = 0; r < rows; r++) {
             const group = sets[r], total = systemWidth(group);
@@ -603,7 +615,7 @@
                 s += `<g transform="translate(0 ${center * (1 - scale)}) scale(${scale})">`;
             }
             let x = L;
-            s += staff(10, R, y) + prefix(y, r === 0 && p === 0, showKey, ghostKeyEnabled() && showKey);
+            s += staff(10, R, y) + prefix(y, r === 0 && (vertical || p === 0), showKey, ghostKeyEnabled() && showKey);
             for (const bar of group) {
                 const w = equal ? (R - L) / group.length : (R - L) * needed(bar) / total;
                 s += repeatMark(bar, x, w, y);
@@ -615,6 +627,11 @@
             if (scale < 1) s += '</g>';
         }
         return { W, H: step * rows, s };
+    }
+    function renderVertical() {
+        const sets = verticalSystems();
+        verticalRenderedRows = sets.length;
+        return renderPage(0, sets, true);
     }
     function renderScroll() {
         const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1));
@@ -645,16 +662,91 @@
         }
         return { W, H: h, s: s + '</g>' };
     }
-    function apply(data) { paper.classList.toggle('horizontalScroll', !page()); svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`); const width = paper.clientWidth || 360, height = paper.clientHeight || 300; const fit = Math.min(width / data.W, height / data.H); const displayWidth = Math.min(width, data.W * fit); stage.style.width = displayWidth + 'px'; stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px'; svg.innerHTML = data.s; }
-    function draw(force = false) { const p = section(), sig = [p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (!page() || force || sig !== signature) { apply(page() ? renderPage(p) : renderScroll()); signature = sig; if (changed) { seen = p; paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
+    function verticalRowHeight() {
+        return verticalRenderedRows ? svg.getBoundingClientRect().height / verticalRenderedRows : 0;
+    }
+    function maximumVerticalStart() {
+        return loadedSection ? Math.max(0, Math.ceil(loadedSection.bars.length / n('barsper')) - verticalWindowSystems) : Infinity;
+    }
+    function setVerticalScrollTop(value) {
+        verticalScrollAdjusting = true;
+        paper.scrollTop = Math.max(0, value);
+        requestAnimationFrame(() => requestAnimationFrame(() => { verticalScrollAdjusting = false; }));
+    }
+    function shiftVerticalWindow(delta) {
+        const row = verticalRowHeight();
+        if (!row) return false;
+        const next = Math.max(0, Math.min(maximumVerticalStart(), verticalStartSystem + delta));
+        const moved = next - verticalStartSystem;
+        if (!moved) return false;
+        const relativeTop = paper.scrollTop / row - moved;
+        verticalStartSystem = next;
+        draw(true);
+        setVerticalScrollTop(relativeTop * (verticalRowHeight() || row));
+        return true;
+    }
+    function topVisibleVerticalSystem() {
+        const row = verticalRowHeight();
+        return verticalStartSystem + (row ? Math.floor((paper.scrollTop + row - 1) / row) : 0);
+    }
+    function seekVerticalToBar(barNumber) {
+        if (loadedSection && barNumber >= loadedSection.bars.length) return;
+        const note = barAt(barNumber).notes[0];
+        if (!note || measure() === barNumber) return;
+        const resume = running;
+        if (resume) pause();
+        else halt();
+        if (repeatEnabled && !loadedSection) setRepeatMode(false);
+        pos = barNumber * M;
+        active = note.i;
+        started = true;
+        nextAudio = active;
+        audioShift = 0;
+        if (resume) {
+            running = true;
+            anchor = clock() - pos * beat;
+            lastFrame = 0;
+            requeue();
+            timer = setInterval(schedule, 25);
+            raf = requestAnimationFrame(tick);
+        }
+        status();
+        draw(true);
+    }
+    function alignVerticalPlayhead() {
+        if (!verticalMode() || countIn) return;
+        const topSystem = topVisibleVerticalSystem(), firstBar = topSystem * n('barsper');
+        const note = active >= 0 ? svg.querySelector(`[data-note="${active}"]`) : null;
+        const noteAboveView = note && note.getBoundingClientRect().bottom < paper.getBoundingClientRect().top;
+        const playheadAboveSystem = active >= 0 ? events[active]?.measure < topSystem : measure() < firstBar;
+        if ((!noteAboveView && !playheadAboveSystem) || (loadedSection && firstBar >= loadedSection.bars.length)) return;
+        const row = verticalRowHeight();
+        setVerticalScrollTop((topSystem - verticalStartSystem) * row);
+        seekVerticalToBar(firstBar);
+    }
+    function followVerticalPlayback() {
+        if (!verticalMode() || !running) return;
+        const row = verticalRowHeight();
+        if (!row) return;
+        const currentSystem = Math.floor(measure() / n('barsper'));
+        const lastVisible = verticalStartSystem + Math.floor((paper.scrollTop + paper.clientHeight - 1) / row);
+        if (currentSystem <= lastVisible) return;
+        while (currentSystem >= verticalStartSystem + verticalRenderedRows - 2 &&
+            verticalStartSystem < maximumVerticalStart()) {
+            if (!shiftVerticalWindow(verticalWindowStep)) break;
+        }
+        setVerticalScrollTop((currentSystem - verticalStartSystem) * (verticalRowHeight() || row));
+    }
+    function apply(data) { paper.classList.toggle('horizontalScroll', horizontalScrollMode()); paper.classList.toggle('verticalScroll', verticalMode()); svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`); const width = paper.clientWidth || 360, height = paper.clientHeight || 300; const fit = verticalMode() ? width / data.W : Math.min(width / data.W, height / data.H); const displayWidth = verticalMode() ? width : Math.min(width, data.W * fit); stage.style.width = displayWidth + 'px'; stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px'; svg.innerHTML = data.s; }
+    function draw(force = false) { const p = section(), sig = [v('mode'), p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), c('names'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
     function describe() {
         const k = sigs[v('key')];
-        const horizontal = !page();
-        $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : 'Horizontal scroll');
+        const horizontal = horizontalScrollMode();
+        $('heading').textContent = $('inst').selectedOptions[0].textContent + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + (page() ? 'Page' : verticalMode() ? 'Vertical scroll' : 'Horizontal scroll');
         $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · ');
         $('systems').disabled = !page();
         $('barsper').disabled = horizontal;
-        $('systems').parentElement.hidden = horizontal;
+        $('systems').parentElement.hidden = !page();
         $('barsper').parentElement.hidden = horizontal;
         $('lead').disabled = v('audio') !== 'preview';
         $('hear').disabled = v('audio') === 'silent';
@@ -858,8 +950,14 @@
     $('prevPage').addEventListener('click', () => browsePage(-1));
     $('nextPage').addEventListener('click', () => browsePage(1));
     document.addEventListener('keydown', e => {
-        if (!page() || panelOpen || guide.open || e.altKey || e.ctrlKey || e.metaKey ||
+        if (panelOpen || guide.open || e.altKey || e.ctrlKey || e.metaKey ||
             e.target.matches('input,select,textarea') || !['PageUp', 'PageDown'].includes(e.key)) return;
+        if (verticalMode()) {
+            e.preventDefault();
+            paper.scrollBy({ top: (e.key === 'PageDown' ? 1 : -1) * paper.clientHeight * 0.8, behavior: 'smooth' });
+            return;
+        }
+        if (!page()) return;
         e.preventDefault();
         browsePage(e.key === 'PageUp' ? -1 : 1);
     });
@@ -882,8 +980,18 @@
         ignoreNoteUntil = performance.now() + 400;
         browsePage(dx > 0 ? -1 : 1);
     });
+    paper.addEventListener('scroll', () => {
+        if (!verticalMode() || verticalScrollAdjusting) return;
+        const row = verticalRowHeight();
+        if (!row) return;
+        const nearTop = paper.scrollTop < row * 2;
+        const nearBottom = paper.scrollTop + paper.clientHeight > paper.scrollHeight - row * 2;
+        if (nearTop && verticalStartSystem > 0) shiftVerticalWindow(-verticalWindowStep);
+        else if (nearBottom) shiftVerticalWindow(verticalWindowStep);
+        alignVerticalPlayhead();
+    }, { passive: true });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
-    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); $('start').disabled = false; beat = 60 / n('tempo'); pos = initial(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
@@ -919,6 +1027,7 @@
             return;
         }
         updateActive();
+        followVerticalPlayback();
         status();
         draw();
         raf = requestAnimationFrame(tick);
@@ -1098,6 +1207,8 @@
         pageLoops.clear();
         scrollLoop = null;
         pages.length = pageIndex = 0;
+        verticalStartSystem = verticalRenderedRows = 0;
+        paper.scrollTop = 0;
         pageKey = '';
         signature = '';
         seen = -1;
@@ -1150,7 +1261,7 @@
     const hasOption = (id, value) => [...$(id).options].some(option => option.value === String(value));
     function save() {
         try {
-            if (page()) pageDisplaySettings = { barsper: v('barsper'), systems: v('systems') };
+            if (page() || verticalMode()) pageDisplaySettings = { barsper: v('barsper'), systems: v('systems') };
             const values = {};
             for (const el of document.querySelectorAll('input[id],select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
             localStorage.setItem('scaleflow.settings.v1', JSON.stringify({
@@ -1182,7 +1293,7 @@
                     if ([...el.options].some(o => o.value === String(val))) el.value = val;
                 } else el.value = val;
             }
-            $('mode').value = values.mode === 'scroll' ? 'scroll' : 'page';
+            $('mode').value = values.mode === 'scroll' ? 'scroll' : values.mode === 'vertical' ? 'vertical' : 'page';
             $('barsper').value = pageDisplaySettings.barsper;
             $('systems').value = pageDisplaySettings.systems;
             ranges(values.range);
@@ -1211,7 +1322,12 @@
     $('mode').addEventListener('change', () => {
         $('barsper').value = pageDisplaySettings.barsper;
         $('systems').value = pageDisplaySettings.systems;
+        verticalStartSystem = 0;
+        paper.scrollTop = 0;
         seen = -1; signature = ''; describe(); status(); draw(true); save();
+    });
+    $('barsper').addEventListener('change', () => {
+        if (verticalMode()) { verticalStartSystem = 0; paper.scrollTop = 0; }
     });
     for (const id of ['spacing', 'beams', 'names', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'lead', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = initial(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); restore(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
