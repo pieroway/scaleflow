@@ -39,8 +39,8 @@
         ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
             select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
         ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
-            select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume give you one measure of count-in clicks at your tempo. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
-            grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>Use <strong>Hear next</strong> to check the upcoming pitch without moving forward. Sampled instruments use CC0 recordings from VSCO 2 Community Edition and VCSL. They are available offline after Offline ready appears.</p>`],
+            select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume count you in for one measure at your tempo. Choose clicks, a visible countdown or both. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
+            select('countInMode', 'Count-in', [['sound', 'Sound only'], ['visual', 'Visible countdown only'], ['both', 'Sound and visible countdown']], 'both') + grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>Use <strong>Hear next</strong> to check the upcoming pitch without moving forward. Sampled instruments use CC0 recordings from VSCO 2 Community Edition and VCSL. They are available offline after Offline ready appears.</p>`],
         ['Sync', `<p>In <strong>Play along</strong>, each note should sound as it turns red.</p>
             <p>Your device, headphones or earbuds can delay the sound, especially over Bluetooth. If the timing feels off, adjust Sync while the music plays.</p>` + slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + `<p><strong>Sound late?</strong> Move left to play it earlier. <strong>Sound early?</strong> Move right to play it later. Use the buttons for small adjustments. Zero removes the adjustment.</p>`],
     ];
@@ -357,7 +357,7 @@
             while (countIn.next < M) {
                 const delay = countIn.start + countIn.next * beat - now;
                 if (delay > .12) break;
-                if (delay >= -.1) sound(null, true, delay, countIn.next === 0);
+                if (countIn.sound && delay >= -.1) sound(null, true, delay, countIn.next === 0);
                 countIn.next++;
             }
             return;
@@ -950,7 +950,12 @@
         $('shuffleDurationval').textContent = n('shuffleDuration').toFixed(1) + ' sec';
         $('shufflePreview').disabled = !shuffleMode() || running || !!countIn;
     }
-    function status() { const s = countIn ? 'Count-in ' + countIn.remaining : running ? 'Playing' : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running || countIn ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= loopStart() ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); if (repeatEnabled && !loop) $('position').textContent = 'Tap a bar or drag across bars';
+    function status() {
+        const s = countIn ? (countIn.visual ? 'Count-in ' + countIn.remaining : 'Count-in') : running ? 'Playing' : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running || countIn ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= loopStart() ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); if (repeatEnabled && !loop) $('position').textContent = 'Tap a bar or drag across bars';
+        if (countIn?.visual) {
+            $('countdown').textContent = countIn.remaining;
+            $('countdown').hidden = false;
+        }
         $('start').disabled = starting || (repeatEnabled && !loop);
         $('repeat').disabled = starting || !!countIn;
         $('saveSection').disabled = starting || !savedSectionsReady || !loop;
@@ -964,6 +969,7 @@
     let countIn = null;
     function clearCountIn() {
         countIn = null;
+        $('countdown').hidden = true;
         playbackCue.hidden = true;
     }
     function updatePlaybackCue(progress) {
@@ -1333,7 +1339,11 @@
         if (guide.open || document.hidden) { status(); return; }
         ac = ok;
         stopSounds();
-        countIn = { start: clock() + .04, next: 0, remaining: M, resume: started };
+        const mode = v('countInMode');
+        countIn = {
+            start: clock() + .04, next: 0, remaining: M, resume: started,
+            sound: mode !== 'visual', visual: mode !== 'sound'
+        };
         lastFrame = 0;
         status();
         draw(true);
@@ -1627,6 +1637,7 @@
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
     $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
+    $('countInMode').addEventListener('change', save);
     $('smartScroll').addEventListener('change', () => {
         smartFollow = null;
         save();
