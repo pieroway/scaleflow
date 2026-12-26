@@ -449,20 +449,23 @@
         if (e.rest) return Array.from({ length: e.d }, (_, i) => i + 1).join(' ');
         return Array.from({ length: Math.max(1, e.d) }, (_, i) => beat + i).join('\u2013');
     }
+    // The enlarged, tilted notehead meets its stem at this horizontal offset.
+    const enlarged = e => c('largeHighlight') && isRed(e);
+    const stemX = (item, down) => item.x + (down ? -1 : 1) * (enlarged(item.e) ? 10.25 : 6);
     function head(item, B, labelY, stem) {
         const { e, x } = item, y = pitchY(e, B), step = e.p.d - bottom(e);
         if (lowerStaff(e)) B += staffGap();
         const whole = e.d === 4, hollow = e.d >= 2;
         const down = stem ? stem.down : step >= 4;
-        const sx = x + (down ? -6 : 6), tip = stem ? stem.y : y + (down ? 33 : -33);
+        const sx = stemX(item, down), tip = stem ? stem.y : y + (down ? 33 : -33);
         let s = `<g class='note${isRed(e) ? ' red' : ''}' data-note='${e.i}'><title>${name(e.p)}</title><rect x='${x - 12}' y='${y - 20}' width='24' height='40' fill='transparent'/>`;
         for (let j = -2; j >= step; j -= 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
         for (let j = 10; j <= step; j += 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
         if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', accidentalSize, 'end');
         s += `<ellipse class='${whole ? 'whole' : 'standard'}' cx='${x}' cy='${y}' rx='${whole ? 8.5 : 7}' ry='4.7' transform='rotate(${whole ? 0 : -17} ${x} ${y})' fill='${hollow ? 'transparent' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`;
         if (!whole) {
-            const stemLine = line(sx, y, sx, tip, 'currentColor', 1.6);
-            s += hollow ? `<g class='halfStem ${down ? 'down' : 'up'}'>${stemLine}</g>` : stemLine;
+            const startY = enlarged(e) ? y + (down ? 1.65 : -1.65) : y;
+            s += line(sx, startY, sx, tip, 'currentColor', 1.6);
             if (!stem && e.d < 1) {
                 const sign = down ? -1 : 1, flags = e.d === .25 ? 2 : 1;
                 for (let f = 0; f < flags; f++) {
@@ -510,7 +513,11 @@
             const counts = v('scoreLabels') === 'counts' ? text(center, labelY, rhythmCount(first), 13, 'currentColor') : '';
             return `<g class='rest${isRed(first) ? ' red' : ''}' data-note='${first.i}'><title>Whole-bar rest (${M} beats)</title><rect x='${center - 8}' y='${B - 36}' width='16' height='6' fill='currentColor'/>${grandStaff() ? `<rect x='${center - 8}' y='${B + staffGap() - 36}' width='16' height='6' fill='currentColor'/>` : ''}${counts}</g>`;
         }
-        let s = '', beams = '', stems = new Map(); if (c('beams')) { for (let j = 0; j < items.length;) { if (items[j].e.d >= 1) { j++; continue; } const start = j, b = Math.floor(items[j].e.local); while (j < items.length && items[j].e.d < 1 && Math.floor(items[j].e.local) === b && bottom(items[j].e) === bottom(items[start].e)) j++; const g = items.slice(start, j); if (g.length < 2) continue; const down = g.reduce((a, it) => a + it.e.p.d - bottom(it.e), 0) / g.length >= 4, sign = down ? 1 : -1, ys = g.map(it => pitchY(it.e, B)), x0 = g[0].x + (down ? -6 : 6), x1 = g.at(-1).x + (down ? -6 : 6), slope = Math.max(-.22, Math.min(.22, (ys.at(-1) - ys[0]) / (x1 - x0))), raw = ys.map((y, k) => y - slope * (g[k].x - g[0].x)), y0 = (down ? Math.max(...raw) : Math.min(...raw)) + sign * 34, by = x => y0 + slope * (x - x0); g.forEach(it => stems.set(it.e.i, { down, y: by(it.x + (down ? -6 : 6)) })); beams += line(x0, by(x0), x1, by(x1), '#20242a', 4.2); for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = g[k].x + (down ? -6 : 6); if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = g[k + 1].x + (down ? -6 : 6); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, labelY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom(e) >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
+        let s = '', beams = '', stems = new Map(); if (c('beams')) { for (let j = 0; j < items.length;) { if (items[j].e.d >= 1) { j++; continue; } const start = j, b = Math.floor(items[j].e.local); while (j < items.length && items[j].e.d < 1 && Math.floor(items[j].e.local) === b && bottom(items[j].e) === bottom(items[start].e)) j++; const g = items.slice(start, j); if (g.length < 2) continue; const down = g.reduce((a, it) => a + it.e.p.d - bottom(it.e), 0) / g.length >= 4, sign = down ? 1 : -1, ys = g.map(it => pitchY(it.e, B)), x0 = g[0].x + (down ? -6 : 6), x1 = g.at(-1).x + (down ? -6 : 6), slope = Math.max(-.22, Math.min(.22, (ys.at(-1) - ys[0]) / (x1 - x0))), raw = ys.map((y, k) => y - slope * (g[k].x - g[0].x)), y0 = (down ? Math.max(...raw) : Math.min(...raw)) + sign * 34, by = x => y0 + slope * (x - x0); // Preserve the beam angle as the highlighted stem moves along it.
+            const xs = g.map(it => stemX(it, down));
+            g.forEach((it, k) => stems.set(it.e.i, { down, y: by(xs[k]) }));
+            beams += line(xs[0], by(xs[0]), xs.at(-1), by(xs.at(-1)), '#20242a', 4.2);
+            for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = xs[k]; if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = xs[k + 1]; beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, labelY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom(e) >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
     function metrics() { const [lo, hi] = v('range').split(',').map(Number), B = Math.max(100, 60 + (hi - bottom()) * 6), H = B + staffGap() + Math.max(52, ((grandStaff() ? 18 : bottom()) - lo) * 6 + 36) + (v('scoreLabels') !== 'none' ? 18 : 0); return { B, H }; }
     const enlargement = 1.2;
     const adaptivePage = () => c('zoom') || v('systems') === 'fill';
@@ -918,7 +925,7 @@
             ? verticalStartSystem * data.H / verticalRenderedRows * fit + 'px' : '0px';
         svg.innerHTML = data.s;
     }
-    function draw(force = false) { const p = section(), sig = [v('mode'), p, paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), v('scoreLabels'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
+    function draw(force = false) { const p = section(), sig = [v('mode'), p, c('largeHighlight') ? active : '', paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), v('scoreLabels'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
     function describe() {
         svg.classList.toggle('largeHighlight', c('largeHighlight'));
         const k = sigs[v('key')];
@@ -1335,7 +1342,7 @@
         timer = setInterval(schedule, 25);
         raf = requestAnimationFrame(tick);
     });
-    async function hear(i) { const e = get(i), g = version; if (countIn || !e || e.rest || v('audio') === 'silent') return; const dur = Math.min(1.5, e.d * beat * .92); if (await enableAudio() && g === version && !countIn && sound(e, false, 0, false, dur)) { const until = performance.now() + dur * 1000; manual.set(i, until); draw(true); setTimeout(() => { if (g !== version) return; if (manual.get(i) === until) manual.delete(i); draw(); }, dur * 1000 + 15); } }
+    async function hear(i) { const e = get(i), g = version; if (countIn || !e || e.rest || v('audio') === 'silent') return; const dur = Math.min(1.5, e.d * beat * .92); if (await enableAudio() && g === version && !countIn && sound(e, false, 0, false, dur)) { const until = performance.now() + dur * 1000; manual.set(i, until); draw(true); setTimeout(() => { if (g !== version) return; if (manual.get(i) === until) manual.delete(i); draw(c('largeHighlight')); }, dur * 1000 + 15); } }
     function rhythms() { M = n('meter'); let msg = ''; for (const el of checks) { el.disabled = Number(el.dataset.d) > M; if (el.disabled) el.checked = false; } let chosen = checks.filter(el => el.checked && !el.disabled); if (!chosen.length || M % Math.min(...chosen.map(el => Number(el.dataset.d))) !== 0) { checks[2].checked = true; chosen = checks.filter(el => el.checked && !el.disabled); msg = 'Quarters added. '; } durs = chosen.map(el => Number(el.dataset.d)); $('rhythmmsg').textContent = msg + M + ' beats / bar'; reset(); save(); }
     function sync(value) { $('sync').value = Math.max(-300, Math.min(300, value)); const a = n('sync'); $('syncval').textContent = (a < 0 ? '−' : a > 0 ? '+' : '') + Math.abs(a) + ' ms'; if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } save(); }
     const savedSectionsKey = 'scaleflow.sections.v1';
