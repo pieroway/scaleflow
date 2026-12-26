@@ -652,8 +652,11 @@
         return renderPage(0, sets, true);
     }
     function renderScroll() {
-        const L = prefixWidth(), W = Math.max(L + 145, (paper.clientWidth || 360) / (c('zoom') ? enlargement : 1));
-        const { B, H } = metrics(), h = H + 20, marker = L + (W - L) * .35;
+        const L = prefixWidth(), { B, H } = metrics(), h = H + 20;
+        const width = paper.clientWidth || 360, height = paper.clientHeight || 300;
+        // When height limits the scale, show more measures across the available width.
+        const scale = Math.min(c('zoom') ? enlargement : 1, height / h);
+        const W = Math.max(L + 145, width / scale), marker = L + (W - L) * .35;
         const m = measure(), bar = barAt(m), local = pos - m * M;
         const ghost = ghostKeyEnabled(), showKey = showKeySignature();
         const w0 = scrollWidth(bar), its = layout(bar, 0, w0);
@@ -665,11 +668,13 @@
         let s = `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>`
             + drawStaves(W, B + 12, true, showKey, ghost && showKey)
             + line(marker, 19, marker, h - 11, '#23786e') + text(marker, 12, 'PLAY', 10, '#23786e') + `<g clip-path='url(#clip)'>`;
-        const first = Math.max(0, m - 1), end = m + 12;
-        let origin = first < m ? -scrollWidth(barAt(first)) : 0;
-        for (let k = first; k < end; k++) {
+        let first = m, origin = 0;
+        while (first > 0 && marker + origin - vx > L) {
+            first--;
+            origin -= scrollWidth(barAt(first));
+        }
+        for (let k = first; marker + origin - vx <= W + 40; k++) {
             const br = barAt(k), x = marker + origin - vx, w = scrollWidth(br);
-            if (x > W + 40) break;
             if (x + w > L - 30) {
                 s += repeatMark(br, x, w, B + 12);
                 if (c('numbers')) s += text(x + 5, B - 60, k + 1, 11, '#69727a', 'start');
@@ -852,7 +857,7 @@
         paper.classList.toggle('verticalScroll', vertical);
         svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`);
         const fit = vertical ? width / data.W : Math.min(width / data.W, height / data.H);
-        const displayWidth = vertical ? width : Math.min(width, data.W * fit);
+        const displayWidth = vertical || horizontalScrollMode() ? width : Math.min(width, data.W * fit);
         stage.style.width = displayWidth + 'px';
         stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px';
         stage.style.marginTop = vertical && verticalRenderedRows
