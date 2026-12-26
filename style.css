@@ -106,3 +106,7 @@
 #whatsNewDialog .guideBody>p{margin:0 0 18px}
 #whatsNewDialog .guideBody ul{padding-left:22px;margin:0 0 9px}
 #whatsNewDialog .guideBody li+li{margin-top:9px}
+
+/* Resize the notehead around its pitch without moving the stem or labels. */
+.largeHighlight .note.red ellipse{rx:10.5px;ry:7.05px}
+.largeHighlight .note.red ellipse.whole{rx:12.75px}
