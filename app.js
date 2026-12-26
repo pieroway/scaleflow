@@ -1637,6 +1637,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.93', 'More space below the footer buttons makes them easier to reach near the bottom of the screen.'],
         ['1.1.92', 'The header shows the instrument and whether the sound is sampled or synthesized. Adjusting your written range keeps the selected instrument.'],
         ['1.1.91', 'In landscape, Settings sits beside Help to the right of the tempo controls.'],
         ['1.1.90', 'In landscape, Help sits directly to the right of the tempo controls.'],
