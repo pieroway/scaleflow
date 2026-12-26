@@ -19,7 +19,7 @@
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
     const groups = [
-        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Horizontal scroll mode</strong> follows one infinite system continuously past the PLAY marker. It is available only in landscape orientation.</p>` +
+        ['Display', `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Horizontal scroll mode</strong> follows one infinite system continuously past the PLAY marker. You can select it in portrait; close Settings and rotate to landscape when prompted.</p>` +
             select('mode', 'Display mode', [['page', 'Page mode'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
             grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>Page layout settings apply only to Page mode and are remembered separately. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
             `<p>Turn on <strong>Note names</strong> if you need help reading pitches. Choose whether to include the octave number, as in C4. Barlines and measure numbers help you find your place.</p>` +
@@ -81,10 +81,10 @@
     });
     const checks = [...document.querySelectorAll('[data-d]')], reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const sectionHeaders = [...document.querySelectorAll('.sectionHeader')];
-    function updateSectionToggle() { const allOpen = sectionHeaders.every(el => el.getAttribute('aria-expanded') === 'true'), label = allOpen ? 'Collapse all sections' : 'Expand all sections'; $('sectionToggle').setAttribute('aria-label', label); $('sectionToggle').title = label; $('sectionToggle').classList.toggle('allOpen', allOpen); }
+    function updateSectionToggle() { const anyOpen = sectionHeaders.some(el => el.getAttribute('aria-expanded') === 'true'), label = anyOpen ? 'Collapse all sections' : 'Expand all sections'; $('sectionToggle').setAttribute('aria-label', label); $('sectionToggle').title = label; $('sectionToggle').classList.toggle('anyOpen', anyOpen); }
     function setSection(i, open) { const header = sectionHeaders[i]; header.setAttribute('aria-expanded', String(open)); $('group' + i).hidden = !open; }
     sectionHeaders.forEach((header, i) => header.addEventListener('click', () => { setSection(i, header.getAttribute('aria-expanded') !== 'true'); updateSectionToggle(); save(); }));
-    $('sectionToggle').addEventListener('click', () => { const open = !sectionHeaders.every(el => el.getAttribute('aria-expanded') === 'true'); sectionHeaders.forEach((_, i) => setSection(i, open)); if (!open) $('fields').scrollTop = 0; updateSectionToggle(); save(); });
+    $('sectionToggle').addEventListener('click', () => { const open = !sectionHeaders.some(el => el.getAttribute('aria-expanded') === 'true'); sectionHeaders.forEach((_, i) => setSection(i, open)); if (!open) $('fields').scrollTop = 0; updateSectionToggle(); save(); });
     updateSectionToggle();
     let panelOpen = false, side = false, drag = null;
     const orientationDialog = $('orientationDialog');
@@ -94,6 +94,11 @@
         $('mode').value = 'page';
         $('mode').dispatchEvent(new Event('change', { bubbles: true }));
     });
+    function updateOrientationPrompt() {
+        if (v('mode') === 'scroll' && !side && !panelOpen) {
+            if (!orientationDialog.open) { pause(); orientationDialog.showModal(); }
+        } else if (orientationDialog.open) orientationDialog.close();
+    }
     function orient() {
         const next = matchMedia('(orientation: landscape)').matches;
         if (drag && (next !== side || !drag.target.offsetWidth)) endDrag(null, true);
@@ -102,12 +107,9 @@
         app.classList.toggle('portrait-mobile', !side && (window.innerWidth <= 767 || app.classList.contains('ios-standalone')));
         app.style.setProperty('--top', $('practice').offsetTop + 'px');
         app.style.setProperty('--drawerMax', Math.max(140, (app.clientHeight - $('practice').offsetTop) * .76) + 'px');
-        $('mode').querySelector('[value=scroll]').disabled = !side;
-        if (v('mode') === 'scroll' && !side) {
-            if (!orientationDialog.open) { pause(); orientationDialog.showModal(); }
-        } else if (orientationDialog.open) orientationDialog.close();
+        updateOrientationPrompt();
     }
-    function panel(open, returnFocus = false) { if (!open) showZoomHint(false); panelOpen = open; app.classList.toggle('open', open); drawer.inert = !open; drawer.setAttribute('aria-hidden', String(!open)); $('edge').inert = open; $('edge').setAttribute('aria-expanded', String(open)); $('settings').setAttribute('aria-expanded', String(open)); $('settings').textContent = open ? '⚙ Close' : '⚙ Settings'; if (!open && returnFocus) ($('settings').offsetWidth ? $('settings') : $('edge')).focus({ preventScroll: true }); }
+    function panel(open, returnFocus = false) { if (!open) showZoomHint(false); panelOpen = open; app.classList.toggle('open', open); drawer.inert = !open; drawer.setAttribute('aria-hidden', String(!open)); $('edge').inert = open; $('edge').setAttribute('aria-expanded', String(open)); $('settings').setAttribute('aria-expanded', String(open)); $('settings').textContent = open ? '⚙ Close' : '⚙ Settings'; if (!open && returnFocus) ($('settings').offsetWidth ? $('settings') : $('edge')).focus({ preventScroll: true }); if (!open) updateOrientationPrompt(); }
     function mobileSettings() { return $('edge').offsetWidth > 0; }
     function closeDesktopSettings(returnFocus = false) {
         if (!mobileSettings()) panel(false, returnFocus);
