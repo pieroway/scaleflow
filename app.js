@@ -302,7 +302,7 @@
     }
     async function enableAudio() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw Error(); if (!ctx || ctx.state === 'closed') ctx = new AC(); if (ctx.state !== 'running') await ctx.resume(); if (v('source') === 'sample') await loadSamples(); return ctx.state === 'running'; } catch { return false; } }
     function stopSounds() { for (const o of voices) { try { o.stop(); } catch { } } voices.clear(); manual.clear(); }
-    function held(e) { let last = e; while (last.tieTo) last = get(last.i + 1); return last.b - e.b + last.d * (last.legato || last.tenuto ? .995 : .92); }
+    function held(e) { let last = e; while (last.tieTo) last = get(last.i + 1); return last.b - e.b + last.d * (last.legato ? 1 : last.tenuto ? .995 : .92); }
     const sampleInstrument = () => ({ euphonium: 'trombone', alto: 'sax', tenor: 'sax', custom: 'flute' }[v('inst')] || v('inst'));
     async function loadSamples() {
         if (!ctx) return;
@@ -318,32 +318,84 @@
             sampleBank.set(key, entries);
         } catch { /* Synthesized audio remains available if sample loading fails. */ }
     }
-    function sampledSound(e, delay, remaining) {
+    function sampledSound(e, delay, remaining, playback) {
         const entries = sampleBank.get(sampleInstrument());
         if (!entries || !e || e.rest || !n('vol')) return false;
         const midi = e.p.m + n('trans'), item = entries.reduce((a, b) => Math.abs(b.midi - midi) < Math.abs(a.midi - midi) ? b : a);
         const t = ctx.currentTime + Math.max(.004, delay), dur = Math.max(.025, remaining === null ? held(e) * beat : remaining);
-        const overlap = e.legato ? Math.min(.035, dur * .15) : 0;
+        // Only Play along connects notes. A tap always starts a fresh attack.
+        const incoming = playback && remaining === null && events[e.i - 1]?.legato;
+        const outgoing = playback && e.legato && events[e.i + 1];
+        const fade = Math.min(.055, e.d * beat * .35);
+        const overlap = outgoing ? Math.min(.055, events[e.i + 1].d * beat * .35) : 0;
         const source = ctx.createBufferSource(), gain = ctx.createGain();
         source.buffer = item.buffer;
         source.playbackRate.value = 2 ** ((midi - item.midi) / 12);
         source.connect(gain); gain.connect(ctx.destination);
         const level = Math.max(.0002, n('vol') / 100 * .75);
-        const naturalEnd = t + item.buffer.duration / source.playbackRate.value - .02;
+        // Enter the sustained part of the sample rather than repeating the tongued attack.
+        const skip = incoming ? Math.min(v('inst') === 'piano' ? .025 : .12, item.buffer.duration * .2) : 0;
+        const naturalEnd = t + (item.buffer.duration - skip) / source.playbackRate.value - .02;
         const sustainPedal = v('inst') === 'piano' && v('pianoPedal') === 'sustain';
-        const end = Math.min(sustainPedal ? naturalEnd : t + dur + overlap, naturalEnd);
-        const attackEnd = t + Math.min(.025, (end - t) * .2);
-        const releaseStart = Math.max(attackEnd, end - (e.tenuto ? Math.min(.04, dur * .1) : Math.max(.06, dur * .2)));
+        const boundary = t + (outgoing && remaining === null ? e.d * beat : dur);
+        const end = Math.min(sustainPedal ? naturalEnd : boundary + overlap, naturalEnd);
+        const attackEnd = t + Math.min(incoming ? fade : .025, (end - t) * .45);
+        const releaseStart = outgoing && !sustainPedal ? Math.max(attackEnd, end - overlap) : Math.max(attackEnd, end - (e.tenuto ? Math.min(.04, dur * .1) : Math.max(.06, dur * .2)));
         gain.gain.setValueAtTime(0, t);
+        // Approximate an equal-power crossfade to reduce the dip between different pitches.
+        if (incoming && !sustainPedal) gain.gain.linearRampToValueAtTime(level * Math.SQRT1_2, (t + attackEnd) / 2);
         gain.gain.linearRampToValueAtTime(level, attackEnd);
         gain.gain.setValueAtTime(level, releaseStart);
+        if (outgoing && !sustainPedal) gain.gain.linearRampToValueAtTime(level * Math.SQRT1_2, (releaseStart + end) / 2);
         gain.gain.linearRampToValueAtTime(0, end);
         voices.add(source);
         source.onended = () => { voices.delete(source); source.disconnect(); gain.disconnect(); };
-        source.start(t); source.stop(end + .005);
+        source.start(t, skip); source.stop(end + .005);
         return true;
     }
-    function sound(e, click = false, delay = 0, accent = false, remaining = null) { if (!click && v('source') === 'sample' && sampledSound(e, delay, remaining)) return true; if (!ctx || ctx.state !== 'running' || !n('vol') || (!click && (!e || e.rest))) return false; const t = ctx.currentTime + Math.max(.004, delay), dur = click ? .045 : Math.max(.025, remaining === null ? held(e) * beat : remaining), hz = click ? (accent ? 1600 : 1000) : 440 * 2 ** ((e.p.m + n('trans') - 69) / 12), level = n('vol') / 100 * (click ? (accent ? .16 : .08) : .19), kind = v('tone'), hs = click || kind === 'pure' ? [1] : kind === 'flute' ? [1, .14, .05] : kind === 'brass' ? [1, .52, .32, .17, .1] : [1, .35, .16, .08]; const sum = hs.reduce((a, b) => a + b, 0), env = ctx.createGain(); env.connect(ctx.destination); env.gain.setValueAtTime(.0001, t); env.gain.exponentialRampToValueAtTime(Math.max(.0002, level), t + Math.min(.008, dur * .2)); env.gain.exponentialRampToValueAtTime(Math.max(.0001, level * (kind === 'piano' ? .25 : .8)), t + dur * (e?.tenuto ? .95 : .85)); env.gain.exponentialRampToValueAtTime(.0001, t + dur); let left = hs.length; hs.forEach((a, j) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = hz * (j + 1); g.gain.value = a / sum; o.connect(g); g.connect(env); voices.add(o); o.onended = () => { voices.delete(o); o.disconnect(); g.disconnect(); if (--left === 0) env.disconnect(); }; o.start(t); o.stop(t + dur + .005); }); return true; }
+    function sound(e, click = false, delay = 0, accent = false, remaining = null, playback = false) {
+        if (!ctx || ctx.state !== 'running' || !n('vol') || (!click && (!e || e.rest))) return false;
+        if (!click && v('source') === 'sample' && sampledSound(e, delay, remaining, playback)) return true;
+        const t = ctx.currentTime + Math.max(.004, delay);
+        const frequency = note => 440 * 2 ** ((note.p.m + n('trans') - 69) / 12);
+        const hz = click ? (accent ? 1600 : 1000) : frequency(e);
+        const level = n('vol') / 100 * (click ? (accent ? .16 : .08) : .19);
+        const kind = v('tone'), hs = click || kind === 'pure' ? [1] : kind === 'flute' ? [1, .14, .05] : kind === 'brass' ? [1, .52, .32, .17, .1] : [1, .35, .16, .08];
+        const sum = hs.reduce((a, b) => a + b, 0), env = ctx.createGain();
+        // One oscillator per harmonic for the entire slur, including a restart mid-phrase.
+        const changes = [];
+        let last = e, elapsed = 0;
+        while (playback && last.legato && events[last.i + 1]) {
+            elapsed += last === e && remaining !== null ? remaining : last.d * beat;
+            // Consume each extra pitch once, including when resuming within a slur.
+            advanceAudio();
+            last = events[last.i + 1];
+            changes.push({ at: t + elapsed, hz: frequency(last) });
+        }
+        const finalDuration = click ? .045 : (changes.length ? held(last) * beat : remaining ?? held(e) * beat);
+        const dur = Math.max(.025, elapsed + finalDuration);
+        const release = changes.length ? dur - Math.min(.045, (dur - elapsed) * .2) : dur * (e?.tenuto ? .95 : .85);
+        const sustain = kind === 'piano' && !changes.length ? .25 : .8;
+        env.connect(ctx.destination);
+        env.gain.setValueAtTime(.0001, t);
+        env.gain.exponentialRampToValueAtTime(Math.max(.0002, level), t + Math.min(.008, dur * .2));
+        env.gain.exponentialRampToValueAtTime(Math.max(.0001, level * sustain), t + release);
+        env.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        let left = hs.length;
+        hs.forEach((a, j) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.frequency.value = hz * (j + 1);
+            for (const change of changes) o.frequency.setValueAtTime(change.hz * (j + 1), change.at);
+            g.gain.value = a / sum;
+            o.connect(g); g.connect(env); voices.add(o);
+            o.onended = () => { voices.delete(o); o.disconnect(); g.disconnect(); if (--left === 0) env.disconnect(); };
+            o.start(t); o.stop(t + dur + .005);
+        });
+        return true;
+    }
+    function playAlong(e, delay, remaining = null) {
+        sound(e, false, delay, false, remaining, true);
+    }
     function advanceAudio() {
         nextAudio++;
         if (loop && nextAudio > loop.lastNote) {
@@ -370,7 +422,7 @@
                 const e = get(nextAudio);
                 const at = anchor + (e.b + audioShift) * beat + offset();
                 if (at > horizon) break;
-                if (!e.rest && !e.tieFrom && at >= now - .1) sound(e, false, at - now);
+                if (!e.rest && !e.tieFrom && at >= now - .1) playAlong(e, at - now);
                 advanceAudio();
             }
         }
@@ -398,7 +450,7 @@
         if (v('audio') === 'along' && previous) {
             while (previous.tieFrom && previous.i > first) previous = get(previous.i - 1);
             const rem = (previous.b + previousShift + held(previous) - threshold) * beat;
-            if (!previous.rest && rem > .025) sound(previous, false, 0, false, rem);
+            if (!previous.rest && rem > .025) playAlong(previous, 0, rem);
         }
         schedule();
     }

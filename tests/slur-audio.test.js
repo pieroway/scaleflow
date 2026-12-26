@@ -1,0 +1,56 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const app = fs.readFileSync('app.js', 'utf8');
+const events = [60, 62, 64].map((m, i) => ({ i, b: i, d: 1, p: { m }, legato: i < 2 }));
+const nodes = [];
+function voice() {
+    const node = {
+        connect() {}, frequency: { setValueAtTime(hz, time) { node.changes.push([hz, time]); } },
+        changes: [], playbackRate: {}, start(t, offset) { node.startAt = t; node.offset = offset; },
+        stop(t) { node.stopAt = t; }
+    };
+    nodes.push(node);
+    return node;
+}
+const ctx = {
+    state: 'running', currentTime: 0, createOscillator: voice, createBufferSource: voice,
+    createGain: () => ({ connect() {}, gain: {
+        setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}
+    } })
+};
+const settings = { tone: 'pure', source: 'synth', inst: 'flute' };
+const state = {
+    ctx, events, beat: .5, nextAudio: 0, loop: null, voices: new Set(),
+    v: key => settings[key], n: key => key === 'vol' ? 75 : 0,
+    sampleBank: new Map([['flute', [{ midi: 60, buffer: { duration: 4 } }]]])
+};
+const { playAlong, sound } = vm.runInNewContext(
+    app.slice(app.indexOf('function held('), app.indexOf('function schedule()')) +
+    '; ({playAlong, sound})', state);
+
+playAlong(events[0], .1);
+assert.equal(nodes.length, 1);
+assert.deepEqual(nodes[0].changes.map(change => change[1]), [.6, 1.1]);
+assert.equal(state.nextAudio, 2);
+assert.ok(nodes[0].stopAt > 1.5);
+
+// On resume the scheduler already points at the next note.
+state.nextAudio = 2;
+playAlong(events[1], 0, .2);
+assert.equal(nodes[1].changes.length, 1);
+assert.ok(Math.abs(nodes[1].changes[0][1] - .204) < 1e-6);
+assert.equal(state.nextAudio, 3);
+sound(events[0], false, 0, false, .3);
+assert.equal(nodes[2].changes.length, 0);
+
+settings.source = 'sample';
+state.nextAudio = 0;
+playAlong(events[0], .1);
+playAlong(events[1], .6);
+assert.equal(nodes[3].offset, 0);
+assert.ok(nodes[4].offset > 0);
+assert.ok(nodes[3].stopAt > nodes[4].startAt + .04);
+assert.equal(state.nextAudio, 0);
