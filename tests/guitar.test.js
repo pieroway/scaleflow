@@ -142,9 +142,9 @@ for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
                 const scrolling = layout(bar, 0, width, true);
                 const rendered = drawBar(scrolling, 220, 410);
                 for (const { e, x } of scrolling) {
-                    assert.equal(x - scrolling[0].x, width * e.local / meter);
+                    assert.ok(Math.abs(x - scrolling[0].x - width * e.local / meter) < 1e-6);
                     if (e.mixed) {
-                        assert.ok(x >= 30 && x <= width - 30);
+                        assert.ok(x >= 19 && x <= width - 19);
                         assert.ok(rendered.includes('translate(' + x + ' '));
                     }
                     if (notation !== 'standard') {

@@ -917,9 +917,11 @@
             const slot = w / M * Math.min(...durs, mixedPractice() ? 1 : M);
             const diagrams = mixedPractice() && c('mixDiagrams');
             const normalInset = diagrams ? 48 : mixedPractice() ? 36 : 30;
-            const inset = Math.min(normalInset, slot - 16, diagrams && v('mixLength') === 'rhythm' ? slot / 2 : Infinity);
+            const centerSlot = (diagrams && v('mixLength') === 'rhythm') || (slot < 32 && tabMode() === 'tab');
+            const inset = Math.min(normalInset, slot - Math.min(16, slot * .4), centerSlot ? slot / 2 : Infinity);
             const diagramScale = Math.min(.62, (inset - 2) / 68);
-            return bar.notes.map(e => ({ e, x: x + inset + w * e.local / M, diagramScale }));
+            const tabSize = Math.min(inset, slot - inset) * 1.35;
+            return bar.notes.map(e => ({ e, x: x + inset + w * e.local / M, diagramScale, tabSize }));
         }
         if (first.rest) return [{ e: first, x: x + w / 2 }];
         // Keep the rest centered and reserve space for inward-facing repeat dots.
@@ -963,7 +965,7 @@
             // Below the original range, interpolate toward a legible compact layout.
             // TAB needs room for two digits, standard notation also needs accidentals.
             const compactSlot = diagrams ? 64 : mixed ? 44 : tabMode() === 'tab' ? 32 : 42;
-            const compact = Math.max(32, compactSlot / shortest);
+            const compact = Math.max(32, compactSlot / shortest) * 2 / 3;
             return M * (compact + (.8 * preferred - compact) * (percent - 30) / 50);
         }
         if (bar.notes.some(e => e.chord)) return needed(bar);
@@ -1099,14 +1101,14 @@
         const combined = mode === 'both';
         let s = combined ? standardBar(items, B, labelY) : '';
         const top = B + tabTop();
-        for (const { e, x } of items) {
+        for (const { e, x, tabSize = Infinity } of items) {
             const y = top + (e.rest ? 2 : e.p.string - 1) * stringGap;
             const title = e.rest ? 'Whole-bar rest' : name(e.p) + ', string ' + e.p.string + ', fret ' + e.p.fret;
             s += `<g class="${e.rest ? 'rest' : 'note'} tabNote${isRed(e) ? ' red' : ''}" data-note="${e.i}"><title>${title}</title>`;
             if (e.rest) {
                 s += `<rect x="${x - 8}" y="${y}" width="16" height="6" fill="currentColor"/>`;
             } else {
-                const size = enlarged(e) ? 22 : 18;
+                const size = Math.min(enlarged(e) ? 22 : 18, e.p.fret >= 10 ? tabSize : Infinity);
                 const width = e.p.fret >= 10 ? size * 1.35 : size * .85;
                 s += `<rect x="${x - width / 2}" y="${y - 7}" width="${width}" height="14" fill="white"/>`;
                 s += text(x, y + size * .35, e.p.fret, size, 'currentColor');
@@ -2413,6 +2415,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.27.2', 'At 30% horizontal spacing, proportional measures are one-third narrower.'],
         ['1.27.1', 'Horizontal spacing now goes down to 30% for more compact proportional measures, with smaller chord diagrams at tight spacing.'],
         ['1.27.0', 'Proportional horizontal scrolling adapts measure widths to your selected rhythms. Adjust Horizontal spacing to fit more music on screen or spread notes out.'],
         ['1.26.2', 'Horizontal guitar chord diagrams follow the beat in 3/4 when chords change on beats 1 and 3.'],
