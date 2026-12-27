@@ -21,6 +21,21 @@ For a rhythm exercise, add eighth notes and choose **Display → Below the staff
 
 ## Guitar practice
 
+### Chords
+
+Under **Settings → Instrument**, select a guitar and set **Guitar practice** to **Chords**. Choose one shape or cycle through all 17 in order. Tap any diagram to hear all its sounding strings together. Press **Start** for one chord per measure. At 60 BPM in 4/4, you have four seconds to play each chord. Use **Repeat** to focus on a change, then **Save / Load** to keep the selected passage.
+
+The diagram runs from low E on the left to high E on the right. The thick top line is the nut. Play open strings marked ○ and skip strings marked ×. Numbers indicate the index (1), middle (2), ring (3) and little (4) fingers. On Dm7, hold both first-fret notes with the index finger.
+
+| Shapes | Chords |
+|---|---|
+| Major | C, G, D, A, E |
+| Minor | Am, Em, Dm |
+| Dominant seventh | C7, G7, D7, A7, E7, B7 |
+| Minor seventh | Am7, Em7, Dm7 |
+
+### Single notes
+
 Choose **Acoustic guitar**, **Classical guitar** or **Electric guitar (clean)** for single-note exercises with distinct synthesized plucked sounds. Standard tuning is E2, A2, D3, G3, B3, E4 from low to high. Written treble notes sound one octave lower.
 
 Start with **TAB with standard notation** to follow both views together. The top line is high E and the bottom line is low E. A zero means an open string. **TAB only** shows rhythm symbols above the strings. You can switch to **Standard** at any time without changing the exercise.
