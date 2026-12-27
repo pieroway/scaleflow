@@ -73,6 +73,15 @@ for (const mixed of [false, true]) {
         assert.ok(width > previous);
         if (shortest === 1) assert.ok(width <= 480);
         previous = width;
+        state.n = () => 30;
+        state.tabMode = () => 'tab';
+        const compact = state.scrollWidth(state.barAt(0));
+        assert.equal(compact, state.scrollWidth(state.barAt(1)));
+        assert.equal(compact, state.M * (mixed ? 64 : 32) / shortest);
+        const edge = { notes: [{ local: 0 }, { local: state.M - shortest }] };
+        const [first, last] = state.layout(edge, 0, compact, true);
+        const clearance = mixed ? first.diagramScale * 68 : 15;
+        assert.ok(first.x >= clearance && compact - last.x >= clearance);
         for (const percent of [80, 100, 160]) {
             state.n = () => percent;
             const adjusted = state.scrollWidth(state.barAt(1));

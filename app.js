@@ -222,7 +222,7 @@
             select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0) + '</div>'],
         ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
             select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') +
-            slider('scrollSpacing', 'Horizontal spacing', 80, 160, 5, 100, '100%') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
+            slider('scrollSpacing', 'Horizontal spacing', 30, 160, 5, 100, '100%') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
         ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
             '<p id="guitarAudio" hidden>Choose Sampled instrument for steel strings on acoustic, nylon strings on classical or clean electric guitar. Synthesized uses a plucked tone for each guitar.</p>' +
             select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume count you in for one measure at your tempo. Choose clicks, a visible countdown or both. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
@@ -914,8 +914,12 @@
         }
         if (scrolling && v('spacing') === 'proportional') {
             // A fixed lead-in keeps beat one clear of the barline without shortening the last beat.
-            const inset = mixedPractice() ? (c('mixDiagrams') ? 48 : 36) : 30;
-            return bar.notes.map(e => ({ e, x: x + inset + w * e.local / M }));
+            const slot = w / M * Math.min(...durs, mixedPractice() ? 1 : M);
+            const diagrams = mixedPractice() && c('mixDiagrams');
+            const normalInset = diagrams ? 48 : mixedPractice() ? 36 : 30;
+            const inset = Math.min(normalInset, slot - 16, diagrams && v('mixLength') === 'rhythm' ? slot / 2 : Infinity);
+            const diagramScale = Math.min(.62, (inset - 2) / 68);
+            return bar.notes.map(e => ({ e, x: x + inset + w * e.local / M, diagramScale }));
         }
         if (first.rest) return [{ e: first, x: x + w / 2 }];
         // Keep the rest centered and reserve space for inward-facing repeat dots.
@@ -953,9 +957,14 @@
             const chordSlot = diagrams ? 96 : 72;
             const noteSlot = diagrams ? 66 : mixed ? 54 : 48;
             const chordDuration = v('mixLength') === 'rhythm' ? shortest : 1;
-            const minimum = Math.max(noteSlot / shortest, mixed ? chordSlot / chordDuration : 0);
-            const preferred = Math.max(72, minimum * 1.25);
-            return M * Math.max(minimum, preferred * n('scrollSpacing') / 100);
+            const preferred = Math.max(72, 1.25 * noteSlot / shortest, mixed ? 1.25 * chordSlot / chordDuration : 0);
+            const percent = n('scrollSpacing');
+            if (percent >= 80) return M * preferred * percent / 100;
+            // Below the original range, interpolate toward a legible compact layout.
+            // TAB needs room for two digits, standard notation also needs accidentals.
+            const compactSlot = diagrams ? 64 : mixed ? 44 : tabMode() === 'tab' ? 32 : 42;
+            const compact = Math.max(32, compactSlot / shortest);
+            return M * (compact + (.8 * preferred - compact) * (percent - 30) / 50);
         }
         if (bar.notes.some(e => e.chord)) return needed(bar);
         return v('spacing') === 'traditional' ? naturalWidth(bar) : 28 + M * 4 * 44;
@@ -995,11 +1004,11 @@
                 ${text(0, 17, count, 12, 'currentColor')}</g>`;
         }).join('');
     }
-    function chordDiagram({ e, x }, B, compact = false) {
+    function chordDiagram({ e, x, diagramScale = .62 }, B, compact = false) {
         const [frets, fingers] = chordLibrary[e.chord];
         const description = [...frets].map((fret, i) => 'String ' + (6 - i) + ': ' +
             (fret === 'x' ? 'mute' : fret === '0' ? 'open' : 'fret ' + fret + ', finger ' + fingers[i])).join('. ');
-        const scale = compact ? .62 : enlarged(e) ? 1.08 : 1;
+        const scale = compact ? diagramScale : enlarged(e) ? 1.08 : 1;
         let s = `<g class="note chordDiagram${isRed(e) ? ' red' : ''}" data-note="${e.i}" transform="translate(${x} ${B}) scale(${scale})">
             <title>${e.chord}. ${description}</title><rect x="-68" y="-72" width="136" height="171" fill="transparent"/>`;
         s += text(0, -48, e.chord, 28, 'currentColor');
@@ -1026,11 +1035,11 @@
         }
         return s + '</g>';
     }
-    function mixedChordSVG(e, x, B, labelY) {
+    function mixedChordSVG(e, x, B, labelY, diagramScale) {
         const mode = tabMode(), red = isRed(e) ? ' red' : '';
         const color = 'currentColor';
         const header = B - (mode === 'tab' ? 105 : 100);
-        let s = c('mixDiagrams') ? chordDiagram({ e, x }, header - 46, true)
+        let s = c('mixDiagrams') ? chordDiagram({ e, x, diagramScale }, header - 46, true)
             : `<g class="note chordSymbol${red}" data-note="${e.i}">${text(x, header, e.chord, 22, color)}</g>`;
         s += `<g class="note chordStack${red}" data-note="${e.i}"><title>${e.chord}</title>`;
         if (mode !== 'tab') {
@@ -1079,7 +1088,7 @@
             for (const [i, item] of items.entries()) {
                 if (!item.e.mixed) continue;
                 if (start < i) s += drawBar(items.slice(start, i), B, labelY);
-                s += mixedChordSVG(item.e, item.x, B, labelY);
+                s += mixedChordSVG(item.e, item.x, B, labelY, item.diagramScale);
                 start = i + 1;
             }
             return start < items.length ? s + drawBar(items.slice(start), B, labelY) : s;
@@ -2404,6 +2413,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.27.1', 'Horizontal spacing now goes down to 30% for more compact proportional measures, with smaller chord diagrams at tight spacing.'],
         ['1.27.0', 'Proportional horizontal scrolling adapts measure widths to your selected rhythms. Adjust Horizontal spacing to fit more music on screen or spread notes out.'],
         ['1.26.2', 'Horizontal guitar chord diagrams follow the beat in 3/4 when chords change on beats 1 and 3.'],
         ['1.26.1', 'Horizontal scrolling with Proportional spacing keeps measures equally wide and positions notes and mixed chords by beat, including across barlines.'],

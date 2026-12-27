@@ -116,7 +116,7 @@ mixedSection.settings.chordChoice = 'D';
 assert.ok(!validSavedSection(mixedSection));
 
 // Check measure boundaries, chord-only progression order, and all notation views.
-Object.assign(settings, { mixFrequency: '100', chordChoice: 'progression', progression: 'pop', spacing: 'proportional', scrollSpacing: 80 });
+Object.assign(settings, { mixFrequency: '100', chordChoice: 'progression', progression: 'pop', spacing: 'proportional', scrollSpacing: 30 });
 state.c = id => ['ties','slurs','beams','mixDiagrams'].includes(id);
 state.durs = [1, .5, .25];
 for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
@@ -144,7 +144,7 @@ for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
                 for (const { e, x } of scrolling) {
                     assert.equal(x - scrolling[0].x, width * e.local / meter);
                     if (e.mixed) {
-                        assert.ok(x >= 42 && x <= width - 42);
+                        assert.ok(x >= 30 && x <= width - 30);
                         assert.ok(rendered.includes('translate(' + x + ' '));
                     }
                     if (notation !== 'standard') {
