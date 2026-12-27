@@ -167,7 +167,7 @@
 [data-theme="grayscale"] :is(#heading,.status,footer,.muted,.fields p,.orientationContent p,.guideVersion,#grip){color:#505050}
 [data-theme="grayscale"] .paper{border-color:var(--border)}
 [data-theme="grayscale"] .grip i{background:#777}
-[data-theme="grayscale"] .sectionHeader{min-height:38px;padding-block:6px}
+[data-theme="grayscale"] .sectionHeader{min-height:38px;padding:6px 11px}
 [data-theme="grayscale"] .sectionHeader[aria-expanded=true]{background:#ddd;color:#111}
 [data-theme="grayscale"] :is(#fitHint,#countdown){background:var(--accent)}
 [data-theme="grayscale"] :is(#guide,#whatsNewDialog,#sectionsDialog,#orientationDialog){color:#222}
