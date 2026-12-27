@@ -1,6 +1,6 @@
 # ScaleFlow
 
-ScaleFlow is a browser-based sight-reading practice app for piano and wind instruments. Choose a written range, a key and a rhythm, then follow the score at your own tempo. You can hear reference notes, loop a tricky passage or save it for your next practice session. ScaleFlow doesn’t use a microphone or grade your playing.
+ScaleFlow is a browser-based sight-reading practice app for guitar, piano and wind instruments. Choose a range, a key and a rhythm, then follow the score at your own tempo. You can hear reference notes, loop a tricky passage or save it for your next practice session. ScaleFlow doesn’t use a microphone or grade your playing.
 
 ## How I built ScaleFlow with Codex
 
@@ -12,12 +12,20 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 ## Play your first exercise
 
-1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range using **Lower note** and **Upper note**.
+1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range using **Lower note** and **Upper note**, or the fret limits for guitar.
 2. Under **Practice**, choose **C major** and **Continuous up and down**.
 3. Under **Rhythm**, choose **4/4** and **Quarter only**. Turn off **Ties** under **Engraving** for a new note on every beat. Under **Audio**, select **Play along** and turn on the metronome.
 4. Close Settings, set the tempo to **60 BPM** and press **Start**. Count four beats, then come in on the next click. Each quarter note lasts one second at this tempo.
 
 For a rhythm exercise, add eighth notes and choose **Display → Below the staff → Rhythm counts**. Count *1 & 2 & 3 & 4 &* while keeping the numbers on the metronome clicks. A label such as *2–3* means to hold the note through both beats.
+
+## Guitar practice
+
+Choose **Acoustic guitar**, **Classical guitar** or **Electric guitar (clean)** for single-note exercises with distinct synthesized plucked sounds. Standard tuning is E2, A2, D3, G3, B3, E4 from low to high. Written treble notes sound one octave lower.
+
+Start with **Standard + TAB** to follow both views together. The top line is high E and the bottom line is low E. A zero means an open string. **TAB** alone shows rhythm symbols above the strings. You can switch to **Standard** at any time without changing the exercise.
+
+The default fret range is 0–4. Set the limits anywhere from 0 to 19 to practice a different position. Each pitch uses the lowest available fret in the selected range. If a single fret has no pitches in the chosen key, ScaleFlow shows a notice and uses the chromatic pitches on that fret.
 
 <table border="0" frame="void" rules="none" style="border: 0">
   <tr style="border: 0">

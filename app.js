@@ -1136,7 +1136,10 @@
         $('writtenSettings').hidden = guitar();
         if (guitar()) {
             const [lo, hi] = v('range').split(',').map(Number);
-            $('guitarRange').textContent = 'Written range · ' + rangeName(lo) + ' – ' + rangeName(hi);
+            const outsideKey = !loadedSection && v('key') !== 'Chromatic' && pool.length && pool.every(p => p.a !== keyAcc(p.d));
+            $('guitarRange').textContent = outsideKey
+                ? 'No notes in this key are available at this fret. Playing chromatically. Widen the fret range to use the key.'
+                : 'Written range · ' + rangeName(lo) + ' – ' + rangeName(hi);
         }
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
@@ -1782,6 +1785,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.99', 'Practice single notes on acoustic, classical or clean electric guitar. Choose standard notation, TAB or both and set your fret range.'],
         ['1.1.98', 'Grayscale buttons now take up less space. Both themes highlight the current note or rest in red.'],
         ['1.1.97', 'Choose Classic or Grayscale under Display. Grayscale uses square corners and outlines the current note or rest.'],
         ['1.1.96', 'On mobile, countdown numbers sit slightly lower in the green circle.'],
