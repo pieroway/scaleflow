@@ -2054,7 +2054,13 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
-        ['1.1.104', 'Practice guitar chords by key and difficulty, choose your own set or follow a progression. Shuffle the chords or play them in order, changing every beat, two beats or measure.'],
+        ['1.1.105',
+            'What’s New collects all missed changes under the version you just installed.',
+            'Help groups the full change history by minor version. Expand a version to read its changes.'],
+        ['1.1.104',
+            'Practice guitar chords by key and difficulty, choose your own set or follow a progression.',
+            'Shuffle chords or play them in order, changing every beat, two beats or measure.',
+            'Save and reload the exact chord order and timing of a passage.'],
         ['1.1.103', 'Choose a guitar and switch Guitar practice to Chords. Learn 17 open shapes with numbered diagrams, tap to hear a chord or play along one measure at a time.'],
         ['1.1.102', 'Choose position-based, full fretboard or lowest-fret fingering. Practice major and minor pentatonic scales with larger TAB numbers and evenly spaced beats.'],
         ['1.1.101', 'Guitar TAB now pairs a bold six-string staff with aligned standard notation. Choose TAB only for a single staff.'],
@@ -2069,7 +2075,7 @@
         ['1.1.92', 'The header shows the instrument and whether the sound is sampled or synthesized. Adjusting your written range keeps the selected instrument.'],
         ['1.1.91', 'In landscape, Settings sits beside Help to the right of the tempo controls.'],
         ['1.1.90', 'In landscape, Help sits directly to the right of the tempo controls.'],
-        ['1.1.89', 'What?s New shows only changes since your last visit. Find the full version history in Help.'],
+        ['1.1.89', 'What’s New shows only changes since your last visit. Find the full version history in Help.'],
         ['1.1.88', 'Piano and Piano-like sounds give each pitch a distinct attack under a slur.'],
         ['1.1.87', 'Play along connects slurred pitches with a continuous synthesized tone or a crossfade between samples.'],
         ['1.1.86', 'Highlighted notes grow away from the stem so beams and tie curves stay in place.'],
@@ -2111,7 +2117,7 @@
         ['1.1.43', 'Help and Start align more closely in portrait on phones.'],
         ['1.1.42', 'The iPhone header clears the status area.'],
         ['1.1.41', 'ScaleFlow checks for updates at launch and remembers dismissed notices.'],
-        ['1.1.40', 'What?s New introduces release notes. The playback indicator keeps moving through saved repeats.'],
+        ['1.1.40', 'What’s New introduces release notes. The playback indicator keeps moving through saved repeats.'],
         ['1.1.20', 'Playback and mobile layout fixes.'],
         ['1.1.16', 'Improved piano playback and passage practice.'],
         ['1.1.13', 'Added sampled instruments and refined notation playback.'],
@@ -2120,7 +2126,10 @@
         ['1.1.3', 'Notation adapts to available space, with simpler settings on mobile.'],
         ['1.1.2', 'Desktop Settings opens by button, and playback follows the selected tempo more closely.'],
         ['1.1.1', 'Each layout shows one Settings button and returns focus to it when you close Settings.'],
-        ['1.1.0', 'Settings remembers which sections you expanded.']
+        ['1.1.0', 'Settings remembers which sections you expanded.'],
+        ['1.0.0',
+            'Practice sight-reading for wind instruments with a generated score and adjustable tempo.',
+            'Install ScaleFlow on your device, save your settings and practice offline.']
     ];
     const validVersion = value => typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value);
     function compareVersions(a, b) {
@@ -2131,29 +2140,44 @@
         return releaseNotes.filter(([version]) => compareVersions(version, current) <= 0 &&
             (!previous || compareVersions(version, previous) > 0));
     }
-    function renderReleases(container, releases) {
+    function changesBetween(previous, current) {
+        return releasesBetween(previous, current).flatMap(([, ...changes]) => changes);
+    }
+    function minorHistory(releases) {
+        const groups = new Map();
         for (const [version, ...changes] of releases) {
-            const heading = document.createElement('h3');
-            heading.textContent = 'Version ' + version;
-            const list = document.createElement('ul');
-            for (const change of changes) {
-                const item = document.createElement('li');
-                item.textContent = change;
-                list.append(item);
-            }
-            container.append(heading, list);
+            const minor = version.slice(0, version.lastIndexOf('.'));
+            if (!groups.has(minor)) groups.set(minor, []);
+            groups.get(minor).push(...changes);
         }
+        return groups;
+    }
+    function renderReleases(container, changes) {
+        const list = document.createElement('ul');
+        for (const change of changes) {
+            const item = document.createElement('li');
+            item.textContent = change;
+            list.append(item);
+        }
+        container.append(list);
     }
     function showWhatsNew() {
-        renderReleases($('versionHistory'), releasesBetween(null, appVersion));
+        for (const [minor, changes] of minorHistory(releasesBetween(null, appVersion))) {
+            const section = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = 'Version ' + minor;
+            section.append(summary);
+            renderReleases(section, changes);
+            $('versionHistory').append(section);
+        }
         const key = 'scaleflow.whatsNewSeen.v1', dialog = $('whatsNewDialog');
         let seenVersion;
         try { seenVersion = localStorage.getItem(key); }
         catch (error) { console.error('Unable to check the last-seen app version', error); return; }
         if (validVersion(seenVersion)) {
-            const updates = releasesBetween(seenVersion, appVersion);
+            const updates = changesBetween(seenVersion, appVersion);
             if (!updates.length) return;
-            $('updateIntro').textContent = 'Changes since version ' + seenVersion;
+            $('updateIntro').textContent = 'Version ' + appVersion;
             renderReleases($('updateNotes'), updates);
         } else {
             $('whatsNewTitle').textContent = 'Welcome to ScaleFlow';

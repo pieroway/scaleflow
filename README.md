@@ -119,12 +119,12 @@ The tests cover notation, highlighting, rhythm counts, scrolling, slur playback 
 
 Open the app over HTTPS or on localhost while online. Wait for **Offline ready** before disconnecting. The service worker caches the app, notation font and recordings. On iPhone, use Safari’s **Share → Add to Home Screen**, then launch the installed app once while online.
 
-ScaleFlow checks for updates at launch. New users see a welcome message. Returning users see **What’s New** entries since the last version they dismissed in that browser, newest first. **Help → Full version history** lists all documented releases.
+ScaleFlow checks for updates at launch. New users see a welcome message. Returning users see all changes since the last version they dismissed, newest first, under one **What’s New** heading for the installed version. **Help → Full version history** groups all documented changes by minor version. For example, expand **Version 1.1** to read changes from every recorded 1.1.x release.
 
 ### Preparing a release
 
 1. Update the app’s `data-version` and the CSS and JavaScript query versions in [index.html](index.html). Set the same `APP_VERSION` in [sw.js](sw.js) to refresh the offline cache.
-2. Prepend a `[version, ...changes]` entry to `releaseNotes` in [app.js](app.js). Write each change for someone using the app. Help and What’s New share this list.
+2. Prepend a `[version, ...changes]` entry to `releaseNotes` in [app.js](app.js) for each release, using its full version number. Give each user-visible change its own string. Keep earlier entries so What’s New and Help can group them for display.
 3. Run the tests and check the updated app in a browser.
 
 ## Project files and credits
