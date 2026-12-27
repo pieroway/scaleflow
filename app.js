@@ -11,8 +11,36 @@
     const guitar = () => Object.hasOwn(guitarNames, v('inst'));
     const tuning = [64, 59, 55, 50, 45, 40]; // Sounding MIDI, string 1 through 6.
     const fretOptions = Array.from({ length: 20 }, (_, i) => i);
+    // Shapes run from low E to high E. The second row assigns fingers 1–4.
+    const chordLibrary = {
+        C:   ['x32010', '032010'], G:   ['320003', '210003'],
+        D:   ['xx0232', '000132'], A:   ['x02220', '001230'],
+        E:   ['022100', '023100'], Am:  ['x02210', '002310'],
+        Em:  ['022000', '023000'], Dm:  ['xx0231', '000231'],
+        C7:  ['x32310', '032410'], G7:  ['320001', '320001'],
+        D7:  ['xx0212', '000213'], A7:  ['x02020', '002030'],
+        E7:  ['020100', '020100'], B7:  ['x21202', '021304'],
+        Am7: ['x02010', '002010'], Em7: ['020000', '020000'],
+        Dm7: ['xx0211', '000211']
+    };
+    const chordNames = Object.keys(chordLibrary);
+    const chordPractice = () => guitar() && v('guitarPractice') === 'chords';
+    function chordPitches(symbol) {
+        const [frets, fingers] = chordLibrary[symbol];
+        const pitches = [];
+        for (let i = 0; i < 6; i++) {
+            if (frets[i] === 'x') continue;
+            const string = 6 - i, fret = Number(frets[i]);
+            pitches.push({ string, fret, finger: Number(fingers[i]), m: tuning[string - 1] + fret + 12 });
+        }
+        return pitches;
+    }
+    function chordEvent(chord, measure) {
+        return { i: events.length, chord, pitches: chordPitches(chord), d: M,
+            b: measure * M, local: 0, measure, slurEnd: null };
+    }
     const minorKeys = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
-    const isPentatonic = () => guitar() && v('key') !== 'Chromatic' && ['major', 'minor'].includes(v('guitarScale'));
+    const isPentatonic = () => guitar() && !chordPractice() && v('key') !== 'Chromatic' && ['major', 'minor'].includes(v('guitarScale'));
     const scaleRoot = () => v('guitarScale') === 'minor' ? minorKeys[sigs[v('key')] + 7] : v('key');
     const fretCeiling = () => v('fingering') === 'position' ? Math.min(n('maxFret'), n('minFret') + 4) : n('maxFret');
     function inScale(d) {
@@ -59,22 +87,28 @@
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
             select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
             `<div id="guitarSettings" hidden><p>Standard tuning · E2 A2 D3 G3 B3 E4<br>0 is an open string. Guitar sounds one octave below written pitch.</p>` +
+            select('guitarPractice', 'Guitar practice', [['notes', 'Single notes'], ['chords', 'Chords']], 'notes') +
+            '<div id="chordSettings" hidden>' +
+            select('chordChoice', 'Chord library', [['all', 'Cycle through all ' + chordNames.length + ' chords'], ...chordNames], 'all') +
+            '<p>One chord per measure. Tap a diagram to hear it. Read from low E on the left to high E on the right.</p>' +
+            '<p>× Skip string · ○ Open string<br>1 Index · 2 Middle · 3 Ring · 4 Little finger</p></div>' +
+            '<div id="singleSettings">' +
             select('notation', 'Guitar notation', [['both', 'TAB with standard notation'], ['standard', 'Standard'], ['tab', 'TAB only']], 'both') +
             select('fingering', 'Fingering', [['position', 'Position-based'], ['full', 'Full fretboard'], ['lowest', 'Lowest fret']], 'full') +
             '<p id="fingeringHint"></p>' +
             grid(select('minFret', 'Minimum fret', fretOptions, 0), select('maxFret', 'Maximum fret', fretOptions, 4)) +
-            `<p id="guitarRange"></p></div><div id="writtenSettings">` + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
+            `<p id="guitarRange"></p></div></div><div id="writtenSettings">` + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
             select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0) + '</div>'],
-        ['Practice', `<p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
+        ['Practice', `<div id="notePractice"><p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
             select('guitarScale', 'Guitar scale', [['normal', 'Key as selected'], ['major', 'Major pentatonic'], ['minor', 'Minor pentatonic']], 'normal') +
             select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + check('ghostKey', 'Ghost key signature') + `<p>Shows the key pattern faintly; key-related accidentals are written in each measure.</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
             check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') +
-            `<p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
+            `</div><p id="chordPracticeHelp" hidden>Choose a chord or cycle through the library under Instrument. Use Rhythm to set the number of beats per chord.</p><p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
         ['Rhythm', `<p>The top number tells you how many beats to count in each measure. In 3/4, count “1, 2, 3” and begin again. Changing rhythm settings starts a fresh exercise.</p>` +
-            select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) + `<p id='rhythmmsg'>4 beats per measure</p>` + `<p>Start with <strong>Quarter only</strong> for one note per beat. Half notes last two beats and whole notes last four. Fit two eighths or four sixteenths into one beat.</p>` +
+            select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) + `<p id='rhythmmsg'>4 beats per measure</p>` + `<div id="noteRhythm"><p>Start with <strong>Quarter only</strong> for one note per beat. Half notes last two beats and whole notes last four. Fit two eighths or four sixteenths into one beat.</p>` +
             grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 1], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 0], [.25, '𝅘𝅥𝅯 Sixteenth', 0]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) + `<p>A <strong>whole-bar rest</strong> means staying silent for the entire measure. Keep counting so you come back in on time. At 25%, roughly one in four measures after the first will be a rest.</p>` +
-            select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0)],
+            select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0) + '</div>'],
         ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
             select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
         ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
@@ -196,7 +230,7 @@
     $('settings').addEventListener('click', () => panel(!panelOpen)); $('close').addEventListener('click', () => closeDesktopSettings(true)); $('shade').addEventListener('click', () => closeDesktopSettings()); document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelOpen && !mobileSettings()) { e.preventDefault(); panel(false, true); } });
     const rand = k => Math.floor(Math.random() * k), midi = d => (Math.floor(d / 7) + 1) * 12 + semi[d % 7], sym = a => a === 1 ? '♯' : a === -1 ? '♭' : '♮';
     const grandStaff = () => v('clef') === 'grand';
-    const tabMode = () => guitar() ? v('notation') : 'standard';
+    const tabMode = () => guitar() ? chordPractice() ? 'chords' : v('notation') : 'standard';
     const stringGap = 15;
     const tabTop = () => tabMode() === 'both' ? 72 : -48;
     const staffGap = () => grandStaff() ? 108 : tabMode() === 'standard' ? 0 : tabTop() + 5 * stringGap;
@@ -280,6 +314,14 @@
     }
     function nextPitch() { const k = pool.length; if (k < 2) return pool[0]; if (v('pattern') === 'random') { let j = rand(k - 1); if (j >= idx) j++; idx = j; } else if (v('pattern') === 'up') idx = (idx + 1) % k; else if (v('pattern') === 'down') idx = (idx + k - 1) % k; else { if (idx === k - 1) { dir = -1; steps = 0; } else if (idx === 0) { dir = 1; steps = 0; } else if (v('pattern') === 'walk' && steps >= limit) { dir = -dir; steps = 0; limit = 2 + rand(6); } idx += dir; steps++; } return pool[idx]; }
     function makeBar() {
+        if (chordPractice()) {
+            const number = generated++;
+            const chord = v('chordChoice') === 'all' ? chordNames[number % chordNames.length] : v('chordChoice');
+            const event = chordEvent(chord, number);
+            events.push(event);
+            bars.set(number, { number, notes: [event] });
+            return;
+        }
         const number = generated++, notes = [], acc = new Map();
         // Start with a pitch. A rest occupies the whole measure without advancing the pitch pattern.
         if (number > 0 && n('restChance') && Math.random() < n('restChance') / 100) {
@@ -439,14 +481,21 @@
         source.start(t, skip); source.stop(end + .005);
         return true;
     }
-    function sound(e, click = false, delay = 0, accent = false, remaining = null, playback = false) {
+    function sound(e, click = false, delay = 0, accent = false, remaining = null, playback = false, startTime = null, strings = 1) {
         if (!ctx || ctx.state !== 'running' || !n('vol') || (!click && (!e || e.rest))) return false;
+        if (!click && e.pitches) {
+            const start = ctx.currentTime + Math.max(.004, delay);
+            for (const p of e.pitches) {
+                sound({ ...e, pitches: null, p }, false, delay, false, remaining, playback, start, e.pitches.length);
+            }
+            return true;
+        }
         const pluck = !click && e.p.string;
         if (!click && !pluck && v('source') === 'sample' && sampledSound(e, delay, remaining, playback)) return true;
-        const t = ctx.currentTime + Math.max(.004, delay);
+        const t = startTime ?? ctx.currentTime + Math.max(.004, delay);
         const frequency = note => 440 * 2 ** ((note.p.m + n('trans') - 69) / 12);
         const hz = click ? (accent ? 1600 : 1000) : frequency(e);
-        const level = n('vol') / 100 * (click ? (accent ? .16 : .08) : .19);
+        const level = n('vol') / 100 * (click ? (accent ? .16 : .08) : .19 / Math.sqrt(strings));
         // Relative partial strengths and decay times for steel, nylon and clean pickup tones.
         const profile = pluck && {
             acoustic: { decay: 1.1, partials: [1, .62, .38, .19, .08, .13, .08, .04] },
@@ -575,7 +624,7 @@
         const meterX = keyX + (grand ? 14 : 10) + (showKey ? Math.abs(sigs[v('key')]) * step : 0);
         return { clefOffset: grand ? 10 : tabMode() === 'both' ? 6 : 0, keyX, step, meterX, width: meterX + (grand ? 23 : 17) };
     }
-    const prefixWidth = (showKey = true) => tabMode() === 'tab' ? 85 : braceSpacing() + staffOpening(showKey).width;
+    const prefixWidth = (showKey = true) => tabMode() === 'chords' ? 10 : tabMode() === 'tab' ? 85 : braceSpacing() + staffOpening(showKey).width;
     function prefix(B, meter, showKey, ghost, bass) {
         const { clefOffset, keyX, step, meterX } = staffOpening(showKey);
         let s = `<g transform='translate(${braceSpacing()} ${B - 154})'>`;
@@ -601,10 +650,12 @@
         return s + '</g>';
     }
     function barline(x, B) {
+        if (tabMode() === 'chords') return line(x, B - 56, x, B + 82, '#bbb', 1);
         if (tabMode() !== 'both') return line(x, B - 48, x, B + staffGap(), '#222', 1.6);
         return line(x, B - 48, x, B, '#222', 1.6) + line(x, B + tabTop(), x, B + staffGap(), '#222', 1.6);
     }
     function drawStaves(right, B, meter, showKey, ghost) {
+        if (tabMode() === 'chords') return '';
         if (tabMode() === 'tab') return tabStaff(right, B, meter);
         const left = tabMode() === 'both' ? 2 : 10 + braceSpacing();
         const row = (y, bass) => staff(left, right, y) + prefix(y, meter, showKey, ghost, bass);
@@ -620,7 +671,7 @@
     function weights(bar) { return bar.notes.map(e => Math.sqrt(e.d) * 34 + 13 + (e.accidental ? 14 : 0)); }
     function naturalWidth(bar) { return 28 + weights(bar).reduce((a, b) => a + b, 0); }
     function propWidth(bar) { let scale = 40; for (let j = 0; j < bar.notes.length; j++)scale = Math.max(scale, (bar.notes[j + 1]?.accidental ? 44 : 27) / bar.notes[j].d); return 48 + M * scale; }
-    function needed(bar) { return v('spacing') === 'proportional' ? propWidth(bar) : naturalWidth(bar); }
+    function needed(bar) { return bar.notes[0].chord ? 166 : v('spacing') === 'proportional' ? propWidth(bar) : naturalWidth(bar); }
     function rhythmCount(e) {
         const beat = Math.floor(e.local) + 1;
         const subdivision = Math.round((e.local % 1) * 4);
@@ -662,7 +713,7 @@
     }
     function layout(bar, x, w) {
         const first = bar.notes[0];
-        if (first.rest) return [{ e: first, x: x + w / 2 }];
+        if (first.rest || first.chord) return [{ e: first, x: x + w / 2 }];
         // Keep the rest centered and reserve space for inward-facing repeat dots.
         if (bar.number === loop?.first) { x += 14; w -= 14; }
         if (bar.number + 1 === loop?.end) w -= 14;
@@ -674,7 +725,7 @@
             if (inset <= slot - 14) return bar.notes.map((e, j) => ({ e, x: x + inset + j * slot }));
         }
         const prop = v('spacing') === 'proportional', ws = weights(bar), total = ws.reduce((a, b) => a + b, 0); let used = 0; return bar.notes.map((e, j) => { const px = prop ? x + 24 + (w - 48) * e.local / M : x + 14 + (w - 28) * (used + ws[j] * .5) / total; used += ws[j]; return { e, x: px }; }); }
-    function scrollWidth(bar) { return v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
+    function scrollWidth(bar) { return bar.notes[0].chord ? 166 : v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
     function slurPath(group, B, stems) {
         const first = group[0], last = group.at(-1);
         const down = group.filter(it => stems.get(it.e.i)?.down ?? (it.e.p.d - bottom(it.e) >= 4)).length >= group.length / 2;
@@ -693,7 +744,36 @@
         }
         return `<path d='M${x0} ${y0} C${x0 + span / 3} ${control} ${x1 - span / 3} ${control} ${x1} ${y1}' fill='none' stroke='#222' stroke-width='1.6'/>`;
     }
+    function chordDiagram({ e, x }, B) {
+        const [frets, fingers] = chordLibrary[e.chord];
+        const description = [...frets].map((fret, i) => 'String ' + (6 - i) + ': ' +
+            (fret === 'x' ? 'mute' : fret === '0' ? 'open' : 'fret ' + fret + ', finger ' + fingers[i])).join('. ');
+        const scale = enlarged(e) ? 1.08 : 1;
+        let s = `<g class="note chordDiagram${isRed(e) ? ' red' : ''}" data-note="${e.i}" transform="translate(${x} ${B}) scale(${scale})">
+            <title>${e.chord}. ${description}</title><rect x="-68" y="-72" width="136" height="171" fill="transparent"/>`;
+        s += text(0, -48, e.chord, 28, 'currentColor');
+        for (let fret = 0; fret <= 4; fret++) {
+            const y = -8 + fret * 21;
+            s += line(-50, y, 50, y, '#555', fret ? 1 : 4);
+        }
+        for (let i = 0; i < 6; i++) {
+            const at = i * 20 - 50, fret = frets[i];
+            s += line(at, -8, at, 76, '#555', 1);
+            if (fret === 'x') s += text(at, -19, '×', 19, 'currentColor');
+            else if (fret === '0') s += `<circle cx="${at}" cy="-25" r="5" stroke="currentColor" stroke-width="1.8" fill="none"/>`;
+            else {
+                const y = -8 + (Number(fret) - .5) * 21;
+                s += `<circle cx="${at}" cy="${y}" r="9" fill="currentColor"/>` + text(at, y + 4.5, fingers[i], 13, 'white');
+            }
+        }
+        if (v('scoreLabels') === 'counts') s += text(0, 96, Array.from({length: M}, (_, i) => i + 1).join('  '), 14, 'currentColor');
+        if (v('scoreLabels') === 'names') for (const p of e.pitches) {
+            s += text(70 - p.string * 20, 96, 'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[p.m % 12], 12, 'currentColor');
+        }
+        return s + '</g>';
+    }
     function drawBar(items, B, labelY) {
+        if (items[0].e.chord) return chordDiagram(items[0], B);
         const mode = tabMode();
         if (mode === 'standard') return standardBar(items, B, labelY);
         const combined = mode === 'both';
@@ -738,6 +818,7 @@
             beams += line(xs[0], by(xs[0]), xs.at(-1), by(xs.at(-1)), '#20242a', 4.2);
             for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = xs[k]; if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = xs[k + 1]; beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, labelY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom(e) >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
     function metrics() {
+        if (tabMode() === 'chords') return { B: 90, H: v('scoreLabels') === 'none' ? 184 : 204 };
         const [lo, hi] = v('range').split(',').map(Number);
         const B = tabMode() === 'tab' ? 108 : Math.max(100, 60 + (hi - bottom()) * 6);
         const below = tabMode() === 'standard' ? Math.max(52, ((grandStaff() ? 18 : bottom()) - lo) * 6 + 36) : 32;
@@ -850,11 +931,11 @@
     function repeatMark(bar, x, w, bottomY) {
         const selected = repeatEnabled && loop && bar.number >= loop.first && bar.number < loop.end;
         const hovered = !repeatEnabled && !running && verticalSelectedBar === bar.number;
-        const signs = (at, direction) => (tabMode() === 'tab' ? '' : repeatSign(at, bottomY, direction))
+        const signs = (at, direction) => bar.notes[0].chord ? repeatSign(at, bottomY + 55, direction, 98) : (tabMode() === 'tab' ? '' : repeatSign(at, bottomY, direction))
             + (grandStaff() ? repeatSign(at, bottomY + staffGap(), direction) : '')
             + (tabMode() === 'standard' ? '' : repeatSign(at, bottomY + staffGap(), direction, 5 * stringGap));
         const markClass = repeatEnabled ? `repeatMark${selected ? ' selected' : ''}` : `barHit${hovered ? ' selectedBar' : ''}`;
-        return `<rect data-bar="${bar.number}" class="${markClass}" x="${x}" y="${bottomY - 62}" width="${w}" height="${88 + staffGap()}" rx="4"/>`
+        return `<rect data-bar="${bar.number}" class="${markClass}" x="${x}" y="${bottomY - 62}" width="${w}" height="${bar.notes[0].chord ? 154 : 88 + staffGap()}" rx="4"/>`
             + (repeatEnabled && bar.number === loop?.first ? signs(x, 1) : '')
             + (repeatEnabled && bar.number + 1 === loop?.end ? signs(x + w, -1) : '');
     }
@@ -1049,7 +1130,7 @@
         seekVerticalToBar(firstBar);
     }
     function smartScrollProgress(note, position) {
-        if (!note.rest && note.d !== 4) return null;
+        if (!note.rest && !note.chord && note.d !== 4) return null;
         // Finish before the next attack. Musical time keeps the motion in sync with tempo changes.
         const t = Math.max(0, Math.min(1, (position - note.b) / (note.d * 0.9)));
         return t * t * (3 - 2 * t);
@@ -1165,10 +1246,16 @@
     function updateHeading() {
         const displayMode = page() ? 'Page' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
         const audioMode = $('audio').selectedOptions[0].textContent;
-        $('heading').textContent = instrumentLabel() + ' · ' + $('key').selectedOptions[0].textContent + (isPentatonic() ? ' pentatonic' : '') + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
+        const exercise = chordPractice() ? 'Chords' : $('key').selectedOptions[0].textContent + (isPentatonic() ? ' pentatonic' : '');
+        $('heading').textContent = instrumentLabel() + ' · ' + exercise + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
         $('heading').title = $('heading').textContent;
     }
     function describe() {
+        const chords = chordPractice();
+        for (const id of ['singleSettings', 'notePractice', 'noteRhythm']) $(id).hidden = chords;
+        for (const id of ['chordSettings', 'chordPracticeHelp']) $(id).hidden = !chords;
+        $('spacing').closest('section').hidden = chords;
+        $('hear').textContent = chords ? '♪ Hear next chord' : '♪ Hear next';
         $('guitarScale').parentElement.hidden = !guitar();
         $('fingeringHint').textContent = {
             position: 'Use the minimum fret and up to four frets above it, within your limits.',
@@ -1641,17 +1728,27 @@
             !Number.isFinite(s.trans) || !Number.isFinite(s.tempo) || s.tempo < 40 || s.tempo > 180 || !/^\d+,\d+$/.test(s.range) ||
             !Array.isArray(s.durations) || !s.durations.some(d => [4, 2, 1, .5, .25].includes(d) && d <= s.meter)) return false;
         const isGuitar = Object.hasOwn(guitarNames, s.instrument);
+        if (!['notes', 'chords'].includes(s.guitarPractice ?? 'notes')) return false;
         if (isGuitar && (s.clef !== 'treble' || s.trans !== -12 || !['standard', 'both', 'tab'].includes(s.notation) ||
             !['position', 'full', 'lowest'].includes(s.fingering ?? 'full') ||
             !['normal', 'major', 'minor'].includes(s.guitarScale ?? 'normal') ||
             !fretOptions.includes(s.minFret) || !fretOptions.includes(s.maxFret) || s.minFret > s.maxFret)) return false;
+        if (s.guitarPractice === 'chords') {
+            if (!isGuitar || !(s.chordChoice === 'all' || chordNames.includes(s.chordChoice))) return false;
+            return item.bars.every((bar, index) => {
+                const note = bar?.notes?.[0];
+                return bar?.number === index && Array.isArray(bar.notes) && bar.notes.length === 1 &&
+                    note?.i === index && note.local === 0 && note.d === s.meter && !note.rest &&
+                    chordNames.includes(note.chord) && (s.chordChoice === 'all' || s.chordChoice === note.chord);
+            });
+        }
         function validPosition(p) {
             if (!isGuitar) return true;
             return p.m === midi(p.d) + p.a && positionsFor(p.m, s.minFret, s.maxFret)
                 .some(pos => pos.string === p.string && pos.fret === p.fret);
         }
         return item.bars.every((bar, index) => bar && bar.number === index && Array.isArray(bar.notes) && bar.notes.length > 0 &&
-            bar.notes.every(note => note && Number.isFinite(note.i) && Number.isFinite(note.d) && Number.isFinite(note.local) &&
+            bar.notes.every(note => note && !note.chord && !note.pitches && Number.isFinite(note.i) && Number.isFinite(note.d) && Number.isFinite(note.local) &&
                 note.local >= 0 && note.local < s.meter && (note.rest === true || (note.p && Number.isFinite(note.p.d) && Number.isFinite(note.p.m) && Number.isFinite(note.p.a) && validPosition(note.p)))));
     }
     function refreshSavedSections() {
@@ -1704,6 +1801,7 @@
                     slurEnd: note.slurEnd === null ? null : note.slurEnd
                 };
                 if (note.p) saved.p = { ...note.p };
+                if (note.chord) saved.chord = note.chord;
                 remap.set(note.i, saved.i);
                 pendingSlurs.push(saved);
                 return saved;
@@ -1722,6 +1820,7 @@
                 trans: n('trans'), range: v('range'), tempo: n('tempo'),
                 notation: v('notation'), minFret: n('minFret'), maxFret: n('maxFret'),
                 fingering: v('fingering'), guitarScale: v('guitarScale'),
+                guitarPractice: chordPractice() ? 'chords' : 'notes', chordChoice: v('chordChoice'),
                 durations: checks.filter(el => el.checked && !el.disabled).map(el => Number(el.dataset.d))
             },
             bars: result
@@ -1753,6 +1852,8 @@
         $('inst').value = s.instrument;
         if (guitar()) {
             $('notation').value = s.notation;
+            $('guitarPractice').value = s.guitarPractice || 'notes';
+            $('chordChoice').value = s.chordChoice || 'all';
             $('fingering').value = s.fingering || 'full';
             $('guitarScale').value = s.guitarScale || 'normal';
             $('minFret').value = s.minFret;
@@ -1783,6 +1884,11 @@
         for (const bar of entry.bars) {
             const measureAccidentals = new Map();
             const notes = bar.notes.map(note => {
+                if (note.chord) {
+                    const chord = chordEvent(note.chord, bar.number);
+                    events.push(chord);
+                    return chord;
+                }
                 const event = {
                     ...note, i: events.length, b: bar.number * M + note.local,
                     measure: bar.number, local: note.local, p: note.p ? { ...note.p } : undefined,
@@ -2052,7 +2158,7 @@
     $('key').addEventListener('change', () => {
         if (guitar() && v('key') === 'Chromatic') $('guitarScale').value = 'normal';
     });
-    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['fingering', 'key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
+    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['guitarPractice', 'chordChoice', 'fingering', 'key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
     $('countInMode').addEventListener('change', save);
     $('smartScroll').addEventListener('change', () => {
         smartFollow = null;

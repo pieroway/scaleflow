@@ -88,3 +88,14 @@ for (const inst of ['acoustic', 'classical', 'electric']) {
     partialCounts.add(nodes.length - start);
 }
 assert.equal(partialCounts.size, 3);
+
+// Chord attacks share a single timestamp even if the audio clock advances.
+settings.inst = 'acoustic';
+let now = 1;
+Object.defineProperty(ctx, 'currentTime', { get: () => now += .001 });
+const before = nodes.length;
+playAlong({ i: 0, b: 0, d: 4, pitches: [57,64,69,72,76].map((m, i) => ({ m, string: 5 - i })) }, .1);
+const chord = nodes.slice(before);
+assert.equal(chord.length, 40);
+assert.equal(new Set(chord.map(node => node.startAt)).size, 1);
+assert.deepEqual(chord.filter((_, i) => i % 8 === 0).map(o => Math.round(o.frequency.value)), [110,165,220,262,330]);
