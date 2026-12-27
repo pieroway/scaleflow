@@ -132,3 +132,33 @@
     font-size:clamp(28px,7vmin,56px);font-weight:700;line-height:1;
     font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px white
 }
+
+/* Grayscale keeps the score white and uses shape to signal the active note. */
+:root[data-theme="grayscale"]{
+    --accent:#292929;--border:#aaa;--surface:#f6f6f6;
+    background:#ededed;color:#222
+}
+[data-theme="grayscale"] :where(button,select,input,dialog,output,.paper,.grip i,#drawer,.settingSection,
+    #fitHint,.guideBody dl,#playbackCue,#countdown,.orientationPhone,.orientationPhone span){
+    border-radius:0!important;box-shadow:none!important
+}
+[data-theme="grayscale"] header,[data-theme="grayscale"] #app::before{background:#ededed}
+[data-theme="grayscale"] :is(#heading,.status,footer,.muted,.fields p,.orientationContent p,.guideVersion,#grip){color:#505050}
+[data-theme="grayscale"] .paper{border-color:var(--border)}
+[data-theme="grayscale"] .grip i{background:#777}
+[data-theme="grayscale"] .sectionHeader[aria-expanded=true]{background:#ddd;color:#111}
+[data-theme="grayscale"] :is(#fitHint,#countdown){background:var(--accent)}
+[data-theme="grayscale"] :is(#guide,#whatsNewDialog,#sectionsDialog,#orientationDialog){color:#222}
+[data-theme="grayscale"] :is(#guide,#whatsNewDialog,#sectionsDialog)::backdrop{background:rgba(0,0,0,.48)}
+[data-theme="grayscale"] :is(button,select,input):focus-visible{outline-color:#111}
+[data-theme="grayscale"] #playbackCue{border-color:black;background:rgba(0,0,0,.08)}
+[data-theme="grayscale"] #score{filter:grayscale(1)}
+[data-theme="grayscale"] #score rect{rx:0}
+[data-theme="grayscale"] #score .red{color:black}
+[data-theme="grayscale"] .note.red>rect{fill:black;fill-opacity:.14;stroke:#111;stroke-width:1.5}
+[data-theme="grayscale"] .rest.red>rect{outline:2px solid #111;outline-offset:4px}
+[data-theme="grayscale"] input[type=range]{appearance:none;background:transparent;height:22px}
+[data-theme="grayscale"] input[type=range]::-webkit-slider-runnable-track{height:4px;background:#999}
+[data-theme="grayscale"] input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:18px;margin-top:-7px;background:var(--accent)}
+[data-theme="grayscale"] input[type=range]::-moz-range-track{height:4px;background:#999}
+[data-theme="grayscale"] input[type=range]::-moz-range-thumb{width:14px;height:18px;border:0;border-radius:0;background:var(--accent)}
