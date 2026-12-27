@@ -2347,6 +2347,10 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.25.0',
+            'Practice single notes and chords together in guitar exercises. Read chord symbols, stacked notes and TAB numbers, with optional finger diagrams.',
+            'Choose how often chords appear, where they land and how long they last. Use one chord, a chord set or a progression.',
+            'Save and reload mixed passages with their original notes, chords and timing.'],
         ['1.24.0',
             'Choose downstrokes, alternating strokes or syncopated strumming in guitar chord practice.',
             'Try three arpeggios with numbered picking instructions. A moving highlight follows the rhythm.',
@@ -2455,6 +2459,7 @@
         '1.22': 'Chord exercises',
         '1.23': 'Grouped release notes',
         '1.24': 'Strumming and arpeggios',
+        '1.25': 'Mixed guitar notes and chords',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
     // Each row lists the original patch numbers in new patch order, starting at .0.
