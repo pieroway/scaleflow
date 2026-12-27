@@ -92,6 +92,58 @@ const major = exercise({ key: 'G', guitarScale: 'major', maxFret: 19 }, 30);
 assert.ok(major.every(p => [7,9,11,2,4].includes(p.m % 12) && p.fret >= 5 && p.fret <= 9));
 const low = exercise({ fingering: 'lowest', key: 'Chromatic', guitarScale: 'normal', minFret: 0 }, 44);
 assert.ok(low.every(p => p.fret === positionsFor(p.m, 0, 19)[0].fret));
+// Three measures of fifth-position A minor pentatonic, then open Am.
+Object.assign(state, { generated: 0, bars: new Map() });
+const mixed = exercise({
+    guitarPractice: 'mixed', chordChoice: 'Am', key: 'C', guitarScale: 'minor',
+    minFret: 5, maxFret: 8, fingering: 'position', mixPlacement: 'end',
+    mixFrequency: '25', mixLength: 'bar', mixDiagrams: false
+}, 13);
+assert.deepEqual(mixed.slice(0, 12), box);
+const ending = state.events[12];
+assert.equal(ending.chord, 'Am');
+assert.equal(ending.b, 12);
+assert.equal(ending.d, 4);
+assert.deepEqual(Array.from(ending.pitches, p => p.fret), [0,2,2,1,0]);
+assert.deepEqual(Array.from(ending.pitches, p => midi(p.d) + p.a), [57,64,69,72,76]);
+const stack = drawBar(layout(state.bars.get(3), 0, 220), 160, 350);
+assert.equal(stack.match(/<ellipse/g).length, 5);
+assert.equal(stack.match(/font-size="16"|font-size='16'/g).length, 5);
+assert.match(stack, />Am<\/text>/);
+const mixedSection = { ...section, settings: { ...section.settings, ...settings }, bars: [...state.bars.values()] };
+assert.ok(validSavedSection(mixedSection));
+mixedSection.settings.chordChoice = 'D';
+assert.ok(!validSavedSection(mixedSection));
+
+// Check measure boundaries, chord-only progression order, and all notation views.
+Object.assign(settings, { mixFrequency: '100', chordChoice: 'progression', progression: 'pop' });
+state.c = id => ['ties','slurs','beams','mixDiagrams'].includes(id);
+state.durs = [1, .5, .25];
+for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
+    for (const duration of ['rhythm','1','2','bar']) {
+        Object.assign(settings, { mixPlacement: placement, mixLength: duration });
+        Object.assign(state, { M: meter, generated: 0, events: [], idx: 0 });
+        buildPool();
+        for (const expected of ['G','D','Em','C']) {
+            makeBar();
+            const bar = state.bars.get(state.generated - 1);
+            assert.equal(bar.notes.reduce((sum, e) => sum + e.d, 0), meter);
+            const chords = bar.notes.filter(e => e.mixed);
+            assert.equal(chords.length, 1);
+            assert.equal(chords[0].chord, expected);
+            if (placement === 'start') assert.equal(chords[0].local, 0);
+            if (placement === 'end') assert.equal(chords[0].local + chords[0].d, meter);
+            for (const notation of ['standard','both','tab']) {
+                settings.notation = notation;
+                const svg = drawBar(layout(bar, 0, 900), 220, 410);
+                assert.match(svg, /chordDiagram/);
+                assert.doesNotMatch(svg, /NaN|undefined/);
+            }
+        }
+    }
+}
+Object.assign(settings, { guitarPractice: 'notes', guitarScale: 'normal' });
+Object.assign(state, { M: 4, durs: [1] });
 settings.fingering = 'full';
 state.c = originalCheck;
 for (const key of Object.keys(sigs)) {
