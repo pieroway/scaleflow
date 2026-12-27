@@ -2054,74 +2054,75 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
-        ['1.1.105',
+        ['1.23.1', 'Help now organizes earlier releases by feature, with fixes grouped under the feature version.'],
+        ['1.23.0',
             'What’s New collects all missed changes under the version you just installed.',
             'Help groups the full change history by minor version. Expand a version to read its changes.'],
-        ['1.1.104',
+        ['1.22.0',
             'Practice guitar chords by key and difficulty, choose your own set or follow a progression.',
             'Shuffle chords or play them in order, changing every beat, two beats or measure.',
             'Save and reload the exact chord order and timing of a passage.'],
-        ['1.1.103', 'Choose a guitar and switch Guitar practice to Chords. Learn 17 open shapes with numbered diagrams, tap to hear a chord or play along one measure at a time.'],
-        ['1.1.102', 'Choose position-based, full fretboard or lowest-fret fingering. Practice major and minor pentatonic scales with larger TAB numbers and evenly spaced beats.'],
-        ['1.1.101', 'Guitar TAB now pairs a bold six-string staff with aligned standard notation. Choose TAB only for a single staff.'],
-        ['1.1.100', 'Guitar exercises cycle through alternate strings and frets for each pitch. Choose Chromatic to practice every position in your fret range.'],
-        ['1.1.99', 'Practice single notes on acoustic, classical or clean electric guitar. Choose standard notation, TAB or both and set your fret range.'],
-        ['1.1.98', 'Grayscale buttons now take up less space. Both themes highlight the current note or rest in red.'],
-        ['1.1.97', 'Choose Classic or Grayscale under Display. Grayscale uses square corners and outlines the current note or rest.'],
-        ['1.1.96', 'On mobile, countdown numbers sit slightly lower in the green circle.'],
-        ['1.1.95', 'On mobile, highlighted noteheads grow away from the stem so stems and beams stay in place.'],
-        ['1.1.94', 'The extra space below the footer buttons now applies only on desktop. Mobile keeps its compact layout.'],
-        ['1.1.93', 'More space below the footer buttons makes them easier to reach near the bottom of the screen.'],
-        ['1.1.92', 'The header shows the instrument and whether the sound is sampled or synthesized. Adjusting your written range keeps the selected instrument.'],
-        ['1.1.91', 'In landscape, Settings sits beside Help to the right of the tempo controls.'],
-        ['1.1.90', 'In landscape, Help sits directly to the right of the tempo controls.'],
-        ['1.1.89', 'What’s New shows only changes since your last visit. Find the full version history in Help.'],
-        ['1.1.88', 'Piano and Piano-like sounds give each pitch a distinct attack under a slur.'],
-        ['1.1.87', 'Play along connects slurred pitches with a continuous synthesized tone or a crossfade between samples.'],
-        ['1.1.86', 'Highlighted notes grow away from the stem so beams and tie curves stay in place.'],
-        ['1.1.85', 'Enlarged noteheads are now 25% larger than normal.'],
-        ['1.1.84', 'Countdown numbers sit closer to the center of the green circle.'],
-        ['1.1.83', 'Choose clicks, a visible countdown or both for Start and Resume under Audio.'],
-        ['1.1.82', 'Stems, flags and beams stay connected to enlarged notes.'],
-        ['1.1.81', 'Half-note stems meet the edge of the enlarged notehead.'],
-        ['1.1.80', 'Turn on Enlarge highlighted notes in Display to follow playback more easily.'],
-        ['1.1.79', 'Intelligent scroll can advance during a whole note or whole-bar rest anywhere in a system.'],
-        ['1.1.78', 'Intelligent scroll is now an option within Vertical Shuffle.'],
-        ['1.1.77', 'Intelligent scrolling uses long notes and rests at the end of a system to move the score.'],
-        ['1.1.76', 'Horizontal scroll fills the available width on single and grand staves.'],
-        ['1.1.75', 'Choose Grand staff under Instrument to practice one melody across bass and treble clefs.'],
-        ['1.1.74', 'Display note names or rhythm counts below the staff, or leave the space blank.'],
-        ['1.1.73', 'Accidentals beside notes match the size of the key signature.'],
-        ['1.1.72', 'Key signatures align with their staff positions, and accidentals beside notes are smaller.',
+        ['1.21.0', 'Choose a guitar and switch Guitar practice to Chords. Learn 17 open shapes with numbered diagrams, tap to hear a chord or play along one measure at a time.'],
+        ['1.20.0', 'Choose position-based, full fretboard or lowest-fret fingering. Practice major and minor pentatonic scales with larger TAB numbers and evenly spaced beats.'],
+        ['1.19.2', 'Guitar TAB now pairs a bold six-string staff with aligned standard notation. Choose TAB only for a single staff.'],
+        ['1.19.1', 'Guitar exercises cycle through alternate strings and frets for each pitch. Choose Chromatic to practice every position in your fret range.'],
+        ['1.19.0', 'Practice single notes on acoustic, classical or clean electric guitar. Choose standard notation, TAB or both and set your fret range.'],
+        ['1.18.1', 'Grayscale buttons now take up less space. Both themes highlight the current note or rest in red.'],
+        ['1.18.0', 'Choose Classic or Grayscale under Display. Grayscale uses square corners and outlines the current note or rest.'],
+        ['1.17.7', 'On mobile, countdown numbers sit slightly lower in the green circle.'],
+        ['1.17.6', 'On mobile, highlighted noteheads grow away from the stem so stems and beams stay in place.'],
+        ['1.17.5', 'The extra space below the footer buttons now applies only on desktop. Mobile keeps its compact layout.'],
+        ['1.17.4', 'More space below the footer buttons makes them easier to reach near the bottom of the screen.'],
+        ['1.17.3', 'The header shows the instrument and whether the sound is sampled or synthesized. Adjusting your written range keeps the selected instrument.'],
+        ['1.17.2', 'In landscape, Settings sits beside Help to the right of the tempo controls.'],
+        ['1.17.1', 'In landscape, Help sits directly to the right of the tempo controls.'],
+        ['1.17.0', 'What’s New shows only changes since your last visit. Find the full version history in Help.'],
+        ['1.16.1', 'Piano and Piano-like sounds give each pitch a distinct attack under a slur.'],
+        ['1.16.0', 'Play along connects slurred pitches with a continuous synthesized tone or a crossfade between samples.'],
+        ['1.15.3', 'Highlighted notes grow away from the stem so beams and tie curves stay in place.'],
+        ['1.15.2', 'Enlarged noteheads are now 25% larger than normal.'],
+        ['1.15.1', 'Countdown numbers sit closer to the center of the green circle.'],
+        ['1.15.0', 'Choose clicks, a visible countdown or both for Start and Resume under Audio.'],
+        ['1.14.2', 'Stems, flags and beams stay connected to enlarged notes.'],
+        ['1.14.1', 'Half-note stems meet the edge of the enlarged notehead.'],
+        ['1.14.0', 'Turn on Enlarge highlighted notes in Display to follow playback more easily.'],
+        ['1.13.2', 'Intelligent scroll can advance during a whole note or whole-bar rest anywhere in a system.'],
+        ['1.13.1', 'Intelligent scroll is now an option within Vertical Shuffle.'],
+        ['1.13.0', 'Intelligent scrolling uses long notes and rests at the end of a system to move the score.'],
+        ['1.12.1', 'Horizontal scroll fills the available width on single and grand staves.'],
+        ['1.12.0', 'Choose Grand staff under Instrument to practice one melody across bass and treble clefs.'],
+        ['1.11.0', 'Display note names or rhythm counts below the staff, or leave the space blank.'],
+        ['1.10.2', 'Accidentals beside notes match the size of the key signature.'],
+        ['1.10.1', 'Key signatures align with their staff positions, and accidentals beside notes are smaller.',
             'Preview audio mode was removed. Play along still highlights the current note.'],
-        ['1.1.71', 'While paused in a vertical mode, double-click or double-tap a measure to resume from there.'],
-        ['1.1.68', 'Vertical Shuffle moves the second-to-last visible system to the top. Adjust the duration and preview the move in Display.'],
-        ['1.1.67', 'Continuous scrolling starts smoothly when you reach the third system.'],
-        ['1.1.66', 'Scroll through a continuous stack of systems. Scroll back to move playback to the top visible system.'],
-        ['1.1.65', 'Choose Horizontal scroll in portrait and rotate after closing Settings.',
+        ['1.10.0', 'While paused in a vertical mode, double-click or double-tap a measure to resume from there.'],
+        ['1.9.0', 'Vertical Shuffle moves the second-to-last visible system to the top. Adjust the duration and preview the move in Display.'],
+        ['1.8.1', 'Continuous scrolling starts smoothly when you reach the third system.'],
+        ['1.8.0', 'Scroll through a continuous stack of systems. Scroll back to move playback to the top visible system.'],
+        ['1.7.8', 'Choose Horizontal scroll in portrait and rotate after closing Settings.',
             'The Settings collapse control works with any expanded section.'],
-        ['1.1.64', 'The update dialog has more space around the release notes.'],
-        ['1.1.63', 'Ghost key signatures appear on every system.'],
-        ['1.1.62', 'Scrollbars no longer cover the music.'],
-        ['1.1.61', 'Return to Page mode directly from the rotate-device prompt.'],
-        ['1.1.60', 'The PLAY marker leaves more room to see recently played notes.'],
-        ['1.1.59', 'Horizontal scroll follows a single continuous system and hides page layout controls.'],
-        ['1.1.58', 'The rotate-device prompt has a solid backdrop.'],
-        ['1.1.57', 'Horizontal scroll centers the staff in landscape and keeps page settings separate.',
+        ['1.7.7', 'The update dialog has more space around the release notes.'],
+        ['1.7.6', 'Ghost key signatures appear on every system.'],
+        ['1.7.5', 'Scrollbars no longer cover the music.'],
+        ['1.7.4', 'Return to Page mode directly from the rotate-device prompt.'],
+        ['1.7.3', 'The PLAY marker leaves more room to see recently played notes.'],
+        ['1.7.2', 'Horizontal scroll follows a single continuous system and hides page layout controls.'],
+        ['1.7.1', 'The rotate-device prompt has a solid backdrop.'],
+        ['1.7.0', 'Horizontal scroll centers the staff in landscape and keeps page settings separate.',
             'Page flip and Slide left transitions were removed.'],
-        ['1.1.54', 'Page navigation arrows have consistent shapes across devices.'],
-        ['1.1.52', 'Page arrows align more closely on mobile.'],
-        ['1.1.51', 'Ghost key practice fades the key signature and shows reminders beside notes.'],
-        ['1.1.46', 'New installations start at 100 BPM.'],
-        ['1.1.44', 'Help shows the installed version. In portrait, Help sits beside the tempo controls.'],
-        ['1.1.43', 'Help and Start align more closely in portrait on phones.'],
-        ['1.1.42', 'The iPhone header clears the status area.'],
-        ['1.1.41', 'ScaleFlow checks for updates at launch and remembers dismissed notices.'],
-        ['1.1.40', 'What’s New introduces release notes. The playback indicator keeps moving through saved repeats.'],
-        ['1.1.20', 'Playback and mobile layout fixes.'],
-        ['1.1.16', 'Improved piano playback and passage practice.'],
-        ['1.1.13', 'Added sampled instruments and refined notation playback.'],
-        ['1.1.5', 'Revisit pages, repeat passages by page, practice whole-bar rests and open Help within ScaleFlow.'],
+        ['1.6.2', 'Page navigation arrows have consistent shapes across devices.'],
+        ['1.6.1', 'Page arrows align more closely on mobile.'],
+        ['1.6.0', 'Ghost key practice fades the key signature and shows reminders beside notes.'],
+        ['1.5.5', 'New installations start at 100 BPM.'],
+        ['1.5.4', 'Help shows the installed version. In portrait, Help sits beside the tempo controls.'],
+        ['1.5.3', 'Help and Start align more closely in portrait on phones.'],
+        ['1.5.2', 'The iPhone header clears the status area.'],
+        ['1.5.1', 'ScaleFlow checks for updates at launch and remembers dismissed notices.'],
+        ['1.5.0', 'What’s New introduces release notes. The playback indicator keeps moving through saved repeats.'],
+        ['1.4.1', 'Playback and mobile layout fixes.'],
+        ['1.4.0', 'Improved piano playback and passage practice.'],
+        ['1.3.0', 'Added sampled instruments and refined notation playback.'],
+        ['1.2.0', 'Revisit pages, repeat passages by page, practice whole-bar rests and open Help within ScaleFlow.'],
         ['1.1.4', 'Page layout fits more systems using the rendered staff height.'],
         ['1.1.3', 'Notation adapts to available space, with simpler settings on mobile.'],
         ['1.1.2', 'Desktop Settings opens by button, and playback follows the selected tempo more closely.'],
@@ -2131,6 +2132,71 @@
             'Practice sight-reading for wind instruments with a generated score and adjustable tempo.',
             'Install ScaleFlow on your device, save your settings and practice offline.']
     ];
+    const featureNames = {
+        '1.0': 'First release',
+        '1.1': 'Saved settings',
+        '1.2': 'Page history and repeats',
+        '1.3': 'Sampled instruments',
+        '1.4': 'Piano and passage practice',
+        '1.5': 'Update notices',
+        '1.6': 'Ghost key signatures',
+        '1.7': 'Horizontal scrolling',
+        '1.8': 'Continuous scrolling',
+        '1.9': 'Vertical Shuffle',
+        '1.10': 'Resume from a measure',
+        '1.11': 'Rhythm counts and note names',
+        '1.12': 'Grand staff',
+        '1.13': 'Intelligent scrolling',
+        '1.14': 'Enlarged noteheads',
+        '1.15': 'Count-in options',
+        '1.16': 'Slur playback',
+        '1.17': 'Version history',
+        '1.18': 'Grayscale theme',
+        '1.19': 'Guitar and TAB',
+        '1.20': 'Guitar fingering and pentatonic scales',
+        '1.21': 'Chord diagrams',
+        '1.22': 'Chord exercises',
+        '1.23': 'Grouped release notes',
+    };
+    // Frozen mapping for browsers that saw the original 1.1.x builds.
+    // Each row lists the original patch numbers in new patch order, starting at .0.
+    const legacyPatches = {
+        '1.1': [0, 1, 2, 3, 4],
+        '1.2': [5],
+        '1.3': [13],
+        '1.4': [16, 20],
+        '1.5': [40, 41, 42, 43, 44, 46],
+        '1.6': [51, 52, 54],
+        '1.7': [57, 58, 59, 60, 61, 62, 63, 64, 65],
+        '1.8': [66, 67],
+        '1.9': [68],
+        '1.10': [71, 72, 73],
+        '1.11': [74],
+        '1.12': [75, 76],
+        '1.13': [77, 78, 79],
+        '1.14': [80, 81, 82],
+        '1.15': [83, 84, 85, 86],
+        '1.16': [87, 88],
+        '1.17': [89, 90, 91, 92, 93, 94, 95, 96],
+        '1.18': [97, 98],
+        '1.19': [99, 100, 101],
+        '1.20': [102],
+        '1.21': [103],
+        '1.22': [104],
+        '1.23': [105],
+    };
+    function historyVersion(seen) {
+        if (!seen.startsWith('1.1.')) return seen;
+        const patch = Number(seen.split('.')[2]);
+        let result = '1.1.0';
+        for (const [minor, originals] of Object.entries(legacyPatches)) {
+            for (let i = 0; i < originals.length; i++) {
+                if (originals[i] > patch) return result;
+                result = minor + '.' + i;
+            }
+        }
+        return result;
+    }
     const validVersion = value => typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value);
     function compareVersions(a, b) {
         const left = a.split('.').map(Number), right = b.split('.').map(Number);
@@ -2165,7 +2231,7 @@
         for (const [minor, changes] of minorHistory(releasesBetween(null, appVersion))) {
             const section = document.createElement('details');
             const summary = document.createElement('summary');
-            summary.textContent = 'Version ' + minor;
+            summary.textContent = 'Version ' + minor + (featureNames[minor] ? ' — ' + featureNames[minor] : '');
             section.append(summary);
             renderReleases(section, changes);
             $('versionHistory').append(section);
@@ -2175,7 +2241,7 @@
         try { seenVersion = localStorage.getItem(key); }
         catch (error) { console.error('Unable to check the last-seen app version', error); return; }
         if (validVersion(seenVersion)) {
-            const updates = changesBetween(seenVersion, appVersion);
+            const updates = changesBetween(historyVersion(seenVersion), appVersion);
             if (!updates.length) return;
             $('updateIntro').textContent = 'Version ' + appVersion;
             renderReleases($('updateNotes'), updates);

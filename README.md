@@ -123,9 +123,14 @@ ScaleFlow checks for updates at launch. New users see a welcome message. Returni
 
 ### Preparing a release
 
+Use **major.minor.patch** for each release. Increase the major number for an incompatible change, the minor number for a new feature, or the patch number for fixes and refinements. Reset the numbers to the right of the one you increase. For example, after 1.23.1 the next fix is 1.23.2, the next feature is 1.24.0 and a breaking change is 2.0.0.
+
+Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen `legacyPatches` table translates previously dismissed updates to the new numbering. Leave it unchanged for future releases.
+
 1. Update the app’s `data-version` and the CSS and JavaScript query versions in [index.html](index.html). Set the same `APP_VERSION` in [sw.js](sw.js) to refresh the offline cache.
 2. Prepend a `[version, ...changes]` entry to `releaseNotes` in [app.js](app.js) for each release, using its full version number. Give each user-visible change its own string. Keep earlier entries so What’s New and Help can group them for display.
-3. Run the tests and check the updated app in a browser.
+3. For a new major or minor version, add a short title to `featureNames` in [app.js](app.js).
+4. Run the tests and check the updated app in a browser.
 
 ## Project files and credits
 
