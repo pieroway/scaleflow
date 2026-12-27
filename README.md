@@ -25,7 +25,7 @@ Choose **Acoustic guitar**, **Classical guitar** or **Electric guitar (clean)** 
 
 Start with **Standard + TAB** to follow both views together. The top line is high E and the bottom line is low E. A zero means an open string. **TAB** alone shows rhythm symbols above the strings. You can switch to **Standard** at any time without changing the exercise.
 
-The default fret range is 0–4. Set the limits anywhere from 0 to 19 to practice a different position. Each pitch uses the lowest available fret in the selected range. If a single fret has no pitches in the chosen key, ScaleFlow shows a notice and uses the chromatic pitches on that fret.
+The default fret range is 0–4. Set the limits anywhere from 0 to 19. Each pitch starts at a random playable position and cycles through all its positions before repeating one. Tied notes stay on the same string. Choose **Practice → Key → Chromatic** and an ascending pattern to cover every string and fret over successive passes. Frets 0–10 offer 66 positions in Chromatic or 42 in C major. If a single fret has no pitches in the chosen key, ScaleFlow shows a notice and uses the chromatic pitches on that fret.
 
 <table border="0" frame="void" rules="none" style="border: 0">
   <tr style="border: 0">

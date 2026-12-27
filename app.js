@@ -11,13 +11,21 @@
     const guitar = () => Object.hasOwn(guitarNames, v('inst'));
     const tuning = [64, 59, 55, 50, 45, 40]; // Sounding MIDI, string 1 through 6.
     const fretOptions = Array.from({ length: 20 }, (_, i) => i);
-    function positionFor(written, min, max) {
-        // Prefer the lowest available fret, including open strings.
+    const positionCursor = new Map();
+    function positionsFor(written, min, max) {
+        const positions = [];
         for (const [index, open] of tuning.entries()) {
             const fret = written - 12 - open;
-            if (fret >= min && fret <= max) return { string: index + 1, fret };
+            if (fret >= min && fret <= max) positions.push({ string: index + 1, fret });
         }
-        return null;
+        return positions;
+    }
+    function nextPosition(written) {
+        const positions = positionsFor(written, n('minFret'), n('maxFret'));
+        // Vary the first pass, then cover every position before repeating one.
+        const index = positionCursor.get(written) ?? rand(positions.length);
+        positionCursor.set(written, (index + 1) % positions.length);
+        return positions[index];
     }
     const presets = { piano: ['Piano', 'treble', '28,35', 0, 'pure'], flute: ['Flute', 'treble', '28,35', 0, 'flute'], piccolo: ['Piccolo', 'treble', '28,42', 12, 'flute'], trombone: ['Tenor trombone', 'bass', '16,30', 0, 'brass'], basstrombone: ['Bass trombone', 'bass', '13,28', 0, 'brass'], euphonium: ['Euphonium', 'bass', '16,30', 0, 'brass'], tuba: ['Tuba', 'bass', '10,24', 0, 'brass'], bassoon: ['Bassoon', 'bass', '13,32', 0, 'pure'], oboe: ['Oboe', 'treble', '26,40', 0, 'pure'], trumpet: ['B♭ trumpet', 'treble', '30,44', -2, 'brass'], clarinet: ['B♭ clarinet', 'treble', '26,44', -2, 'pure'], alto: ['E♭ alto sax', 'treble', '28,45', -9, 'pure'], tenor: ['B♭ tenor sax', 'treble', '28,45', -14, 'pure'], horn: ['F French horn', 'treble', '26,40', -7, 'brass'] };
     for (const [id, label] of Object.entries(guitarNames)) presets[id] = [label, 'treble', '23,40', -12, 'pure'];
@@ -237,11 +245,12 @@
         $('range').value = lo + ',' + hi;
     }
     function buildPool() {
+        positionCursor.clear();
         pool = [];
         const [lo, hi] = guitar() ? [22, 46] : v('range').split(',').map(Number);
         const min = n('minFret'), max = n('maxFret');
         function add(d, a) {
-            if (!guitar() || positionFor(midi(d) + a, min, max)) pool.push({ d, a });
+            if (!guitar() || positionsFor(midi(d) + a, min, max).length) pool.push({ d, a });
         }
         for (let d = lo; d <= hi; d++) {
             add(d, keyAcc(d));
@@ -276,9 +285,8 @@
             const p = tie ? prev.p : i === 0 ? pool[idx] : nextPitch();
             let a = p.a;
             if (!tie && v('key') !== 'Chromatic' && c('accidentals') && Math.random() < n('chance') / 100) a = a ? 0 : Math.random() < .5 ? 1 : -1;
-            if (guitar() && !positionFor(midi(p.d) + a, n('minFret'), n('maxFret'))) a = p.a;
+            if (guitar() && a !== p.a && !positionsFor(midi(p.d) + a, n('minFret'), n('maxFret')).length) a = p.a;
             const pitch = { d: p.d, a, m: midi(p.d) + a };
-            if (guitar()) Object.assign(pitch, positionFor(pitch.m, n('minFret'), n('maxFret')));
             if (prev && prev.d === .25 && d === .25 && prev.p.m === pitch.m) {
                 prev.d = .5;
                 prev.tieTo = false;
@@ -286,6 +294,7 @@
                 b += d;
                 continue;
             }
+            if (guitar()) Object.assign(pitch, tie ? prev.p : nextPosition(pitch.m));
             const e = { i, p: pitch, d, b: number * M + b, local: b, measure: number, accidental: writtenAccidental(p.d, a, acc), tieFrom: tie, tieTo: false, slurEnd: null, legato: false, tenuto: !tie && c('tenuto') && Math.random() < .25 };
             if (tie) {
                 prev.tieTo = true;
@@ -1586,8 +1595,8 @@
             !fretOptions.includes(s.minFret) || !fretOptions.includes(s.maxFret) || s.minFret > s.maxFret)) return false;
         function validPosition(p) {
             if (!isGuitar) return true;
-            const expected = positionFor(p.m, s.minFret, s.maxFret);
-            return expected && p.string === expected.string && p.fret === expected.fret && p.m === midi(p.d) + p.a;
+            return p.m === midi(p.d) + p.a && positionsFor(p.m, s.minFret, s.maxFret)
+                .some(pos => pos.string === p.string && pos.fret === p.fret);
         }
         return item.bars.every((bar, index) => bar && bar.number === index && Array.isArray(bar.notes) && bar.notes.length > 0 &&
             bar.notes.every(note => note && Number.isFinite(note.i) && Number.isFinite(note.d) && Number.isFinite(note.local) &&
@@ -1785,6 +1794,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.100', 'Guitar exercises cycle through alternate strings and frets for each pitch. Choose Chromatic to practice every position in your fret range.'],
         ['1.1.99', 'Practice single notes on acoustic, classical or clean electric guitar. Choose standard notation, TAB or both and set your fret range.'],
         ['1.1.98', 'Grayscale buttons now take up less space. Both themes highlight the current note or rest in red.'],
         ['1.1.97', 'Choose Classic or Grayscale under Display. Grayscale uses square corners and outlines the current note or rest.'],

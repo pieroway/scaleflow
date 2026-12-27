@@ -9,11 +9,11 @@ const state = {
     v: id => settings[id], n: id => Number(settings[id]), c: id => id === 'accidentals',
     $: () => ({}), M: 4, durs: [1], bars: new Map(), generated: 0, events: [], pool: [], idx: 0
 };
-const { positionFor, buildPool, makeBar, sigs, midi } = vm.runInNewContext(
+const { positionsFor, buildPool, makeBar, sigs, midi } = vm.runInNewContext(
     part('const letters =', 'const tr =') + part('const guitarNames =', 'const presets =') +
     part('const rand =', 'const grandStaff =') + part('function keyAcc(', 'function name(') +
     part('function buildPool()', 'function barAt(') +
-    '({positionFor, buildPool, makeBar, sigs, midi})', state);
+    '({positionsFor, buildPool, makeBar, sigs, midi})', state);
 const open = [64, 59, 55, 50, 45, 40];
 Object.assign(state, { active: 0, manual: new Map(), performance });
 const { drawStaves, drawBar, validSavedSection } = vm.runInNewContext(
@@ -38,18 +38,38 @@ const section = {
         range: '30,43', meter: 4, tempo: 100, durations: [1] }
 };
 assert.ok(validSavedSection(section));
+section.settings.minFret = 0;
+assert.ok(validSavedSection(section)); // E3 can also be played on the fourth or fifth string.
+note.p.string = 4;
+assert.ok(!validSavedSection(section));
+note.p.string = 6;
+section.settings.minFret = 12;
 section.settings.maxFret = 11;
 assert.ok(!validSavedSection(section));
-assert.equal(positionFor(76, 0, 19).string, 1);
-assert.equal(positionFor(76, 5, 19).string, 2);
-assert.equal(positionFor(51, 0, 19), null);
+assert.equal(positionsFor(76, 0, 19)[0].string, 1);
+assert.equal(positionsFor(76, 5, 19)[0].string, 2);
+assert.equal(positionsFor(51, 0, 19).length, 0);
+// Three ascending passes reach all positions, including fret 10 on every string.
+const originalCheck = state.c;
+state.c = () => false;
+for (const [key, pitches, positions] of [['C', 21, 42], ['Chromatic', 35, 66]]) {
+    Object.assign(settings, { key, minFret: 0, maxFret: 10 });
+    Object.assign(state, { idx: 0, events: [] });
+    buildPool();
+    assert.equal(state.pool.length, pitches);
+    while (state.events.length < pitches * 3) makeBar();
+    const seen = new Set(state.events.map(({p}) => p.string + ':' + p.fret));
+    assert.equal(seen.size, positions);
+    for (let string = 1; string <= 6; string++) assert.ok(seen.has(string + ':10'));
+}
+state.c = originalCheck;
 for (const key of Object.keys(sigs)) {
     for (let minFret = 0; minFret <= 19; minFret++) {
         for (const maxFret of [minFret, Math.min(19, minFret + 4), 19]) {
             Object.assign(settings, { key, minFret, maxFret });
             buildPool();
             assert.ok(state.pool.length);
-            for (const p of state.pool) assert.ok(positionFor(midi(p.d) + p.a, minFret, maxFret));
+            for (const p of state.pool) assert.ok(positionsFor(midi(p.d) + p.a, minFret, maxFret).length);
             state.events = [];
             state.idx = 0;
             makeBar();
