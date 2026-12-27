@@ -23,7 +23,13 @@ For a rhythm exercise, add eighth notes and choose **Display → Below the staff
 
 ### Chords
 
-Under **Settings → Instrument**, select a guitar and set **Guitar practice** to **Chords**. Choose one shape or cycle through all 17 in order. Tap any diagram to hear all its sounding strings together. Press **Start** for one chord per measure. At 60 BPM in 4/4, you have four seconds to play each chord. Use **Repeat** to focus on a change, then **Save / Load** to keep the selected passage.
+Under **Settings → Instrument**, select a guitar and set **Guitar practice** to **Chords**. Tap a diagram to hear its sounding strings together. Under **Chord exercise**, pick a single shape, all 17, or one of these exercises.
+
+- **By key** offers C, G and D major, plus A and E minor. Beginner uses three chords. Intermediate adds more major or minor shapes. Advanced includes seventh chords. Each set uses shapes from the open chord library.
+- **Choose chords** lets you build a set, starting with C, G, D and Em. Play in library order or shuffle. With two or more chords, shuffle uses each once per round and avoids consecutive repeats across rounds.
+- **Progression** repeats one of six fixed sequences, including G–D–Em–C and a 12-bar blues in A. Use one chord per measure for the traditional 12-bar timing.
+
+Set **Change chords** to every measure, every two beats or every beat. In 3/4 the two-beat option changes on beats 1 and 3, so the final chord lasts one beat. At 60 BPM in 4/4, start with one chord per measure for four seconds per chord. Use **Repeat** to focus on a change and **Save / Load** to preserve the exact order and timing of the selected measures.
 
 The diagram runs from low E on the left to high E on the right. The thick top line is the nut. Play open strings marked ○ and skip strings marked ×. Numbers indicate the index (1), middle (2), ring (3) and little (4) fingers. On Dm7, hold both first-fret notes with the index finger.
 

@@ -2054,6 +2054,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.104', 'Practice guitar chords by key and difficulty, choose your own set or follow a progression. Shuffle the chords or play them in order, changing every beat, two beats or measure.'],
         ['1.1.103', 'Choose a guitar and switch Guitar practice to Chords. Learn 17 open shapes with numbered diagrams, tap to hear a chord or play along one measure at a time.'],
         ['1.1.102', 'Choose position-based, full fretboard or lowest-fret fingering. Practice major and minor pentatonic scales with larger TAB numbers and evenly spaced beats.'],
         ['1.1.101', 'Guitar TAB now pairs a bold six-string staff with aligned standard notation. Choose TAB only for a single staff.'],
