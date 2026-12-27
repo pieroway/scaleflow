@@ -532,12 +532,10 @@
         if (lowerStaff(e)) B += staffGap();
         const whole = e.d === 4, hollow = e.d >= 2;
         const down = stem ? stem.down : step >= 4;
-        // Keep the beam and tie geometry stable by growing the head away from its stem.
+        // Grow the head away from the fixed stem in every layout.
         const large = enlarged(e), scale = large ? 1.25 : 1;
-        const anchored = large && !whole && (stem || e.tieFrom || e.tieTo || mobileSettings());
-        const offset = large ? (down ? -8.54 : 8.54) : stemOffset(down);
-        const sx = x + (anchored ? stemOffset(down) : offset);
-        const headX = anchored ? sx - offset : x;
+        const sx = x + stemOffset(down);
+        const headX = large && !whole ? sx - (down ? -8.54 : 8.54) : x;
         const tip = stem ? stem.y : y + (down ? 33 : -33);
         let s = `<g class='note${isRed(e) ? ' red' : ''}' data-note='${e.i}'><title>${name(e.p)}</title><rect x='${x - 12}' y='${y - 20}' width='24' height='40' fill='transparent'/>`;
         for (let j = -2; j >= step; j -= 2) s += line(x - 11, B - j * 6, x + 11, B - j * 6, 'currentColor', 1.3);
@@ -545,8 +543,7 @@
         if (e.accidental) s += glyph(x - 14, y, e.accidental === '\u266f' ? '\uE262' : e.accidental === '\u266d' ? '\uE260' : '\uE261', accidentalSize, 'end');
         s += `<ellipse class='${whole ? 'whole' : 'standard'}' cx='${headX}' cy='${y}' rx='${(whole ? 8.5 : 7) * scale}' ry='${4.7 * scale}' transform='rotate(${whole ? 0 : -17} ${headX} ${y})' fill='${hollow ? 'transparent' : 'currentColor'}' stroke='currentColor' stroke-width='${hollow ? 2 : 1}'/>`;
         if (!whole) {
-            const startY = large ? y + (down ? 1.38 : -1.38) : y;
-            s += line(sx, startY, sx, tip, 'currentColor', anchored ? 2 : 1.6);
+            s += line(sx, y, sx, tip, 'currentColor', 1.6);
             if (!stem && e.d < 1) {
                 const sign = down ? -1 : 1, flags = e.d === .25 ? 2 : 1;
                 for (let f = 0; f < flags; f++) {

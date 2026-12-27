@@ -19,11 +19,10 @@ for (const down of [false, true]) {
         for (const active of [0, 1]) {
             state.active = active;
             const svg = drawBar(items, 100, 140);
-            const anchored = tied || d < 1;
-            const xs = items.map(({ x }, i) => x + (down ? -1 : 1) * (active === i && !anchored ? 8.54 : 6));
+            const xs = items.map(({ x }) => x + (down ? -6 : 6));
             const stems = [...svg.matchAll(/M([\d.]+) [\d.]+L[\d.]+ [\d.]+' stroke='currentColor' stroke-width='(1[.]6|2)'/g)];
             assert.deepEqual(stems.map(m => Number(m[1])), xs);
-            assert.equal(Number(stems[active][2]), anchored ? 2 : 1.6);
+            assert.equal(Number(stems[active][2]), 1.6);
             const heads = [...svg.matchAll(/<ellipse [^>]*cx='([\d.]+)'/g)];
             assert.ok(Math.abs(Number(heads[active][1]) + (down ? -8.54 : 8.54) - xs[active]) < 1e-6);
             assert.equal(Number(heads[1 - active][1]), items[1 - active].x);
@@ -48,7 +47,8 @@ for (const down of [false, true]) {
         assert.ok(large.includes("ry='5.875'"));
         if (d === 4) continue;
         const stem = svg => Number(svg.match(/<path d='M([\d.]+)/)[1]);
-        assert.equal(stem(large), stem(normal));
+        const stemPath = svg => svg.match(/<path d='M[^>]+\/>/)[0];
+        assert.equal(stemPath(large), stemPath(normal));
         const center = Number(large.match(/cx='([\d.]+)'/)[1]);
         assert.ok(Math.abs(Math.abs(center - stem(large)) - 8.54) < 1e-6);
     }
