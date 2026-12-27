@@ -919,9 +919,13 @@
             const normalInset = diagrams ? 48 : mixedPractice() ? 36 : 30;
             const centerSlot = (diagrams && v('mixLength') === 'rhythm') || (slot < 32 && tabMode() === 'tab');
             const inset = Math.min(normalInset, slot - Math.min(16, slot * .4), centerSlot ? slot / 2 : Infinity);
-            const diagramScale = Math.min(.62, (inset - 2) / 68);
             const tabSize = Math.min(inset, slot - inset) * 1.35;
-            return bar.notes.map(e => ({ e, x: x + inset + w * e.local / M, diagramScale, tabSize }));
+            return bar.notes.map(e => {
+                const onset = x + inset + w * e.local / M;
+                // Keep the 80-unit diagram inside its measure even for back-to-back chords.
+                const diagramX = diagrams && e.mixed ? Math.max(x + 51, Math.min(onset, x + w - 51)) : undefined;
+                return { e, x: onset, diagramX, tabSize };
+            });
         }
         if (first.rest) return [{ e: first, x: x + w / 2 }];
         // Keep the rest centered and reserve space for inward-facing repeat dots.
@@ -966,7 +970,8 @@
             // TAB needs room for two digits, standard notation also needs accidentals.
             const compactSlot = diagrams ? 64 : mixed ? 44 : tabMode() === 'tab' ? 32 : 42;
             const compact = Math.max(32, compactSlot / shortest) * 2 / 3;
-            return M * (compact + (.8 * preferred - compact) * (percent - 30) / 50);
+            const width = M * (compact + (.8 * preferred - compact) * (percent - 30) / 50);
+            return diagrams ? Math.max(102, width) : width;
         }
         if (bar.notes.some(e => e.chord)) return needed(bar);
         return v('spacing') === 'traditional' ? naturalWidth(bar) : 28 + M * 4 * 44;
@@ -1006,13 +1011,14 @@
                 ${text(0, 17, count, 12, 'currentColor')}</g>`;
         }).join('');
     }
-    function chordDiagram({ e, x, diagramScale = .62 }, B, compact = false) {
+    function chordDiagram({ e, x }, B, compactScale = 0) {
         const [frets, fingers] = chordLibrary[e.chord];
         const description = [...frets].map((fret, i) => 'String ' + (6 - i) + ': ' +
             (fret === 'x' ? 'mute' : fret === '0' ? 'open' : 'fret ' + fret + ', finger ' + fingers[i])).join('. ');
-        const scale = compact ? diagramScale : enlarged(e) ? 1.08 : 1;
+        const scale = compactScale || (enlarged(e) ? 1.08 : 1);
+        const hitRadius = compactScale ? 63 : 68;
         let s = `<g class="note chordDiagram${isRed(e) ? ' red' : ''}" data-note="${e.i}" transform="translate(${x} ${B}) scale(${scale})">
-            <title>${e.chord}. ${description}</title><rect x="-68" y="-72" width="136" height="171" fill="transparent"/>`;
+            <title>${e.chord}. ${description}</title><rect x="-${hitRadius}" y="-72" width="${2 * hitRadius}" height="171" fill="transparent"/>`;
         s += text(0, -48, e.chord, 28, 'currentColor');
         for (let fret = 0; fret <= 4; fret++) {
             const y = -8 + fret * 21;
@@ -1028,7 +1034,7 @@
                 s += `<circle cx="${at}" cy="${y}" r="9" fill="currentColor"/>` + text(at, y + 4.5, fingers[i], 13, 'white');
             }
         }
-        if (compact) return s + '</g>';
+        if (compactScale) return s + '</g>';
         const style = v('chordStyle') || 'together';
         if (style !== 'together') s += patternRow(e, style);
         else if (v('scoreLabels') === 'counts') s += text(0, 96, Array.from({length: e.d}, (_, i) => e.local + i + 1).join('  '), 14, 'currentColor');
@@ -1037,12 +1043,14 @@
         }
         return s + '</g>';
     }
-    function mixedChordSVG(e, x, B, labelY, diagramScale) {
+    function mixedChordSVG(e, x, B, labelY, diagramX) {
         const mode = tabMode(), red = isRed(e) ? ' red' : '';
         const color = 'currentColor';
         const header = B - (mode === 'tab' ? 105 : 100);
-        let s = c('mixDiagrams') ? chordDiagram({ e, x, diagramScale }, header - 46, true)
+        const diagramScale = diagramX === undefined ? .62 : .8;
+        let s = c('mixDiagrams') ? chordDiagram({ e, x: diagramX ?? x }, header - 75 * diagramScale, diagramScale)
             : `<g class="note chordSymbol${red}" data-note="${e.i}">${text(x, header, e.chord, 22, color)}</g>`;
+        if (diagramX !== undefined && diagramX !== x) s += line(diagramX, header + 5, x, header + 23, '#69727a');
         s += `<g class="note chordStack${red}" data-note="${e.i}"><title>${e.chord}</title>`;
         if (mode !== 'tab') {
             const bottomY = B - (e.pitches[0].d - 30) * 6;
@@ -1090,7 +1098,7 @@
             for (const [i, item] of items.entries()) {
                 if (!item.e.mixed) continue;
                 if (start < i) s += drawBar(items.slice(start, i), B, labelY);
-                s += mixedChordSVG(item.e, item.x, B, labelY, item.diagramScale);
+                s += mixedChordSVG(item.e, item.x, B, labelY, item.diagramX);
                 start = i + 1;
             }
             return start < items.length ? s + drawBar(items.slice(start), B, labelY) : s;
@@ -2415,6 +2423,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.27.3', 'Horizontal scrolling keeps chord diagrams large and the same size at every spacing setting.'],
         ['1.27.2', 'At 30% horizontal spacing, proportional measures are one-third narrower.'],
         ['1.27.1', 'Horizontal spacing now goes down to 30% for more compact proportional measures, with smaller chord diagrams at tight spacing.'],
         ['1.27.0', 'Proportional horizontal scrolling adapts measure widths to your selected rhythms. Adjust Horizontal spacing to fit more music on screen or spread notes out.'],

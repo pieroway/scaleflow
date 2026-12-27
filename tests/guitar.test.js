@@ -141,11 +141,13 @@ for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
                 const width = state.scrollWidth(bar);
                 const scrolling = layout(bar, 0, width, true);
                 const rendered = drawBar(scrolling, 220, 410);
-                for (const { e, x } of scrolling) {
+                for (const { e, x, diagramX } of scrolling) {
                     assert.ok(Math.abs(x - scrolling[0].x - width * e.local / meter) < 1e-6);
                     if (e.mixed) {
                         assert.ok(x >= 19 && x <= width - 19);
-                        assert.ok(rendered.includes('translate(' + x + ' '));
+                        assert.ok(diagramX >= 51 && diagramX <= width - 51);
+                        assert.ok(rendered.includes('translate(' + diagramX + ' '));
+                        assert.ok(rendered.includes('scale(0.8)'));
                     }
                     if (notation !== 'standard') {
                         for (const p of e.pitches || [e.p]) {

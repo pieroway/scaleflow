@@ -80,7 +80,7 @@ for (const mixed of [false, true]) {
         assert.equal(compact, state.M * (mixed ? 64 : 32) / shortest * 2 / 3);
         const edge = { notes: [{ local: 0 }, { local: state.M - shortest }] };
         const [first, last] = state.layout(edge, 0, compact, true);
-        const clearance = mixed ? first.diagramScale * 68 : first.tabSize * 1.35 / 2;
+        const clearance = first.tabSize * 1.35 / 2;
         assert.ok(first.x >= clearance && compact - last.x >= clearance);
         for (const percent of [80, 100, 160]) {
             state.n = () => percent;
