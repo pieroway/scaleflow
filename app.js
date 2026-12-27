@@ -1667,12 +1667,32 @@
     }
     function halt() { clearCountIn(); running = false; clearInterval(timer); cancelAnimationFrame(raf); stopSounds(); }
     const guide = $('guide');
+    const helpTabs = [...guide.querySelectorAll('[role="tab"]')];
+    function selectHelpTab(selected) {
+        for (const tab of helpTabs) {
+            const active = tab === selected;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            $(tab.getAttribute('aria-controls')).hidden = !active;
+        }
+    }
+    for (const tab of helpTabs) {
+        tab.addEventListener('click', () => selectHelpTab(tab));
+        tab.addEventListener('keydown', event => {
+            if (!['ArrowRight','ArrowLeft','Home','End'].includes(event.key)) return;
+            event.preventDefault();
+            const next = event.key === 'Home' ? helpTabs[0] : event.key === 'End' ? helpTabs.at(-1)
+                : helpTabs.find(other => other !== tab);
+            selectHelpTab(next);
+            next.focus();
+        });
+    }
     $('help').addEventListener('click', () => {
         pause();
         showZoomHint(false);
         $('help').focus({ preventScroll: true });
         guide.showModal();
-        guide.querySelector('.guideBody').scrollTop = 0;
+        for (const panel of guide.querySelectorAll('[role="tabpanel"]')) panel.scrollTop = 0;
     });
     guide.addEventListener('keydown', e => {
         if (e.key === 'Escape') e.stopPropagation();
@@ -2347,6 +2367,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.25.1', 'Open Help → Chords for a beat-by-beat guide to chord placement, frequency and duration, plus diagrams and playing patterns.'],
         ['1.25.0',
             'Practice single notes and chords together in guitar exercises. Read chord symbols, stacked notes and TAB numbers, with optional finger diagrams.',
             'Choose how often chords appear, where they land and how long they last. Use one chord, a chord set or a progression.',
