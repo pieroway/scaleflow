@@ -41,6 +41,7 @@
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
             select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
             `<div id="guitarSettings" hidden><p>Standard tuning · E2 A2 D3 G3 B3 E4<br>0 is an open string. Guitar sounds one octave below written pitch.</p>` +
+            select('notation', 'Guitar notation', [['both', 'Standard + TAB'], ['standard', 'Standard'], ['tab', 'TAB']], 'both') +
             grid(select('minFret', 'Minimum fret', fretOptions, 0), select('maxFret', 'Maximum fret', fretOptions, 4)) +
             `<p id="guitarRange"></p></div><div id="writtenSettings">` + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
@@ -174,7 +175,10 @@
     $('settings').addEventListener('click', () => panel(!panelOpen)); $('close').addEventListener('click', () => closeDesktopSettings(true)); $('shade').addEventListener('click', () => closeDesktopSettings()); document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelOpen && !mobileSettings()) { e.preventDefault(); panel(false, true); } });
     const rand = k => Math.floor(Math.random() * k), midi = d => (Math.floor(d / 7) + 1) * 12 + semi[d % 7], sym = a => a === 1 ? '♯' : a === -1 ? '♭' : '♮';
     const grandStaff = () => v('clef') === 'grand';
-    const staffGap = () => grandStaff() ? 108 : 0;
+    const tabMode = () => guitar() ? v('notation') : 'standard';
+    const stringGap = 15;
+    const tabTop = () => tabMode() === 'both' ? 72 : -48;
+    const staffGap = () => grandStaff() ? 108 : tabMode() === 'standard' ? 0 : tabTop() + 5 * stringGap;
     const lowerStaff = e => grandStaff() && e.p.d < 28;
     const bottom = e => v('clef') === 'bass' || (e && lowerStaff(e)) ? 18 : 30;
     let ctx = null, ac = false, running = false, starting = false, started = false, anchor = 0, pos = -1, beat = 1, raf = 0, timer = 0, voices = new Set(), version = 0, lastFrame = 0, sampleManifest = null, sampleBank = new Map();
@@ -544,7 +548,7 @@
         const meterX = keyX + (grand ? 14 : 10) + (showKey ? Math.abs(sigs[v('key')]) * step : 0);
         return { clefOffset: grand ? 10 : 0, keyX, step, meterX, width: meterX + (grand ? 23 : 17) };
     }
-    const prefixWidth = (showKey = true) => braceSpacing() + staffOpening(showKey).width;
+    const prefixWidth = (showKey = true) => tabMode() === 'tab' ? 85 : braceSpacing() + staffOpening(showKey).width;
     function prefix(B, meter, showKey, ghost, bass) {
         const { clefOffset, keyX, step, meterX } = staffOpening(showKey);
         let s = `<g transform='translate(${braceSpacing()} ${B - 154})'>`;
@@ -558,10 +562,20 @@
         if (meter) { s += `<g font-weight='bold'>${text(meterX, 128, M, 27)}${text(meterX, 152, 4, 27)}</g>`; }
         return s + '</g>';
     }
+    function tabStaff(right, B, meter) {
+        const top = B + tabTop();
+        let s = '<g class="tabStaff">';
+        for (let i = 0; i < 6; i++) s += line(10, top + i * stringGap, right, top + i * stringGap, '#777');
+        s += `<rect x="17" y="${top + 7}" width="${meter && tabMode() === 'tab' ? 54 : 24}" height="62" fill="white"/>`;
+        for (let i = 0; i < 3; i++) s += text(29, top + 24 + i * 20, 'TAB'[i], 19);
+        if (meter && tabMode() === 'tab') s += text(57, top + 34, M, 22) + text(57, top + 57, 4, 22);
+        return s + '</g>';
+    }
     function drawStaves(right, B, meter, showKey, ghost) {
+        if (tabMode() === 'tab') return tabStaff(right, B, meter);
         const left = 10 + braceSpacing();
         const row = (y, bass) => staff(left, right, y) + prefix(y, meter, showKey, ghost, bass);
-        if (!grandStaff()) return row(B, v('clef') === 'bass');
+        if (!grandStaff()) return row(B, v('clef') === 'bass') + (tabMode() === 'both' ? tabStaff(right, B, false) : '');
         const brace = `<path transform='translate(0 ${B - 48})' fill='currentColor'
             d='M9 0 C-5 18 15 66 1 78 C15 90 -5 138 9 156 C-2 135 19 93 4 78 C19 63 -2 21 9 0Z'/>`;
         return brace + line(left, B - 48, left, B + staffGap()) + row(B, false) + row(B + staffGap(), true);
@@ -641,6 +655,38 @@
         return `<path d='M${x0} ${y0} C${x0 + span / 3} ${control} ${x1 - span / 3} ${control} ${x1} ${y1}' fill='none' stroke='#222' stroke-width='1.6'/>`;
     }
     function drawBar(items, B, labelY) {
+        const mode = tabMode();
+        if (mode === 'standard') return standardBar(items, B, labelY);
+        const combined = mode === 'both';
+        let s = combined ? standardBar(items, B, labelY) : '';
+        const top = B + tabTop();
+        for (const { e, x } of items) {
+            const y = top + (e.rest ? 2 : e.p.string - 1) * stringGap;
+            const title = e.rest ? 'Whole-bar rest' : name(e.p) + ', string ' + e.p.string + ', fret ' + e.p.fret;
+            s += `<g class="${e.rest ? 'rest' : 'note'} tabNote${isRed(e) ? ' red' : ''}" data-note="${e.i}"><title>${title}</title>`;
+            if (e.rest) {
+                s += `<rect x="${x - 8}" y="${y}" width="16" height="6" fill="currentColor"/>`;
+            } else {
+                const size = enlarged(e) ? 19 : 15;
+                const width = e.p.fret >= 10 ? size * 1.35 : size * .85;
+                s += `<rect x="${x - width / 2}" y="${y - 7}" width="${width}" height="14" fill="white"/>`;
+                s += text(x, y + size * .35, e.p.fret, size, 'currentColor');
+                if (!combined) {
+                    const rhythm = {4: '\uE1D2', 2: '\uE1D3', 1: '\uE1D5', .5: '\uE1D7', .25: '\uE1D9'};
+                    s += glyph(x, top - 15, rhythm[e.d], 25);
+                    if (e.tieTo) {
+                        const next = items.find(item => item.e.i === e.i + 1);
+                        if (next) s += `<path d="M${x + 5} ${y + 7} Q${(x + next.x) / 2} ${y + 17} ${next.x - 5} ${y + 7}" stroke="currentColor" fill="none"/>`;
+                    }
+                }
+            }
+            if (!combined && v('scoreLabels') === 'counts') s += text(x, labelY, rhythmCount(e), 13, 'currentColor');
+            if (!combined && !e.rest && v('scoreLabels') === 'names') s += text(x, labelY, name(e.p), 13, 'currentColor');
+            s += '</g>';
+        }
+        return s;
+    }
+    function standardBar(items, B, labelY) {
         const { e: first, x: center } = items[0];
         if (first.rest) {
             // A whole-bar rest hangs from the fourth staff line in every meter.
@@ -652,7 +698,13 @@
             g.forEach((it, k) => stems.set(it.e.i, { down, y: by(xs[k]) }));
             beams += line(xs[0], by(xs[0]), xs.at(-1), by(xs.at(-1)), '#20242a', 4.2);
             for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = xs[k]; if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = xs[k + 1]; beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, labelY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom(e) >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
-    function metrics() { const [lo, hi] = v('range').split(',').map(Number), B = Math.max(100, 60 + (hi - bottom()) * 6), H = B + staffGap() + Math.max(52, ((grandStaff() ? 18 : bottom()) - lo) * 6 + 36) + (v('scoreLabels') !== 'none' ? 18 : 0); return { B, H }; }
+    function metrics() {
+        const [lo, hi] = v('range').split(',').map(Number);
+        const B = tabMode() === 'tab' ? 108 : Math.max(100, 60 + (hi - bottom()) * 6);
+        const below = tabMode() === 'standard' ? Math.max(52, ((grandStaff() ? 18 : bottom()) - lo) * 6 + 36) : 32;
+        const H = B + staffGap() + below + (v('scoreLabels') !== 'none' ? 18 : 0);
+        return { B, H };
+    }
     const enlargement = 1.2;
     const adaptivePage = () => c('zoom') || v('systems') === 'fill';
     // Keep one copy of each generated event. Pages reference the original bars, not SVG snapshots.
@@ -711,7 +763,7 @@
     }
     function currentPage() {
         const key = [paper.clientWidth, paper.clientHeight, v('systems'), v('barsper'),
-            v('spacing'), v('scoreLabels'), c('zoom')].join('|');
+            v('spacing'), v('scoreLabels'), tabMode(), c('zoom')].join('|');
         if (key !== pageKey) {
             pageKey = key;
             pages.length = pageIndex = 0;
@@ -748,19 +800,20 @@
         }
         return sets;
     }
-    function repeatSign(x, y, direction) {
+    function repeatSign(x, y, direction, height = 48) {
         const label = direction === 1 ? 'Start repeat' : 'End repeat';
         const heavy = x + direction * 2, thin = x + direction * 7, dots = x + direction * 13;
         return `<g class="repeatSign"><title>${label}</title>`
-            + line(heavy, y - 48, heavy, y, '#20262a', 4)
-            + line(thin, y - 48, thin, y, '#20262a', 1.5)
-            + `<circle cx="${dots}" cy="${y - 30}" r="2.2"/><circle cx="${dots}" cy="${y - 18}" r="2.2"/></g>`;
+            + line(heavy, y - height, heavy, y, '#20262a', 4)
+            + line(thin, y - height, thin, y, '#20262a', 1.5)
+            + `<circle cx="${dots}" cy="${y - height / 2 - 6}" r="2.2"/><circle cx="${dots}" cy="${y - height / 2 + 6}" r="2.2"/></g>`;
     }
     function repeatMark(bar, x, w, bottomY) {
         const selected = repeatEnabled && loop && bar.number >= loop.first && bar.number < loop.end;
         const hovered = !repeatEnabled && !running && verticalSelectedBar === bar.number;
-        const signs = (at, direction) => repeatSign(at, bottomY, direction)
-            + (grandStaff() ? repeatSign(at, bottomY + staffGap(), direction) : '');
+        const signs = (at, direction) => (tabMode() === 'tab' ? '' : repeatSign(at, bottomY, direction))
+            + (grandStaff() ? repeatSign(at, bottomY + staffGap(), direction) : '')
+            + (tabMode() === 'standard' ? '' : repeatSign(at, bottomY + staffGap(), direction, 5 * stringGap));
         const markClass = repeatEnabled ? `repeatMark${selected ? ' selected' : ''}` : `barHit${hovered ? ' selectedBar' : ''}`;
         return `<rect data-bar="${bar.number}" class="${markClass}" x="${x}" y="${bottomY - 62}" width="${w}" height="${88 + staffGap()}" rx="4"/>`
             + (repeatEnabled && bar.number === loop?.first ? signs(x, 1) : '')
@@ -1525,9 +1578,17 @@
             !['treble', 'bass', 'grand'].includes(s.clef) || !(s.instrument === 'custom' || presets[s.instrument]) ||
             !Number.isFinite(s.trans) || !Number.isFinite(s.tempo) || s.tempo < 40 || s.tempo > 180 || !/^\d+,\d+$/.test(s.range) ||
             !Array.isArray(s.durations) || !s.durations.some(d => [4, 2, 1, .5, .25].includes(d) && d <= s.meter)) return false;
+        const isGuitar = Object.hasOwn(guitarNames, s.instrument);
+        if (isGuitar && (s.clef !== 'treble' || s.trans !== -12 || !['standard', 'both', 'tab'].includes(s.notation) ||
+            !fretOptions.includes(s.minFret) || !fretOptions.includes(s.maxFret) || s.minFret > s.maxFret)) return false;
+        function validPosition(p) {
+            if (!isGuitar) return true;
+            const expected = positionFor(p.m, s.minFret, s.maxFret);
+            return expected && p.string === expected.string && p.fret === expected.fret && p.m === midi(p.d) + p.a;
+        }
         return item.bars.every((bar, index) => bar && bar.number === index && Array.isArray(bar.notes) && bar.notes.length > 0 &&
             bar.notes.every(note => note && Number.isFinite(note.i) && Number.isFinite(note.d) && Number.isFinite(note.local) &&
-                note.local >= 0 && note.local < s.meter && (note.rest === true || (note.p && Number.isFinite(note.p.d) && Number.isFinite(note.p.m) && Number.isFinite(note.p.a)))));
+                note.local >= 0 && note.local < s.meter && (note.rest === true || (note.p && Number.isFinite(note.p.d) && Number.isFinite(note.p.m) && Number.isFinite(note.p.a) && validPosition(note.p)))));
     }
     function refreshSavedSections() {
         const selectEl = $('savedSection'), selected = selectEl.value;
@@ -1595,7 +1656,7 @@
             settings: {
                 meter: M, key: v('key'), clef: v('clef'), instrument: v('inst'),
                 trans: n('trans'), range: v('range'), tempo: n('tempo'),
-                minFret: n('minFret'), maxFret: n('maxFret'),
+                notation: v('notation'), minFret: n('minFret'), maxFret: n('maxFret'),
                 durations: checks.filter(el => el.checked && !el.disabled).map(el => Number(el.dataset.d))
             },
             bars: result
@@ -1626,6 +1687,7 @@
         const s = entry.settings;
         $('inst').value = s.instrument;
         if (guitar()) {
+            $('notation').value = s.notation;
             $('minFret').value = s.minFret;
             $('maxFret').value = s.maxFret;
             $('range').value = s.range;
@@ -1963,6 +2025,6 @@
             paper.scrollTop = 0;
         }
     });
-    for (const id of ['spacing', 'beams', 'largeHighlight', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
+    for (const id of ['notation', 'spacing', 'beams', 'largeHighlight', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); restore(); applyTheme(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();

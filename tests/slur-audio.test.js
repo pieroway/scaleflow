@@ -73,3 +73,18 @@ for (const [inst, tone] of [['flute', 'piano'], ['piano', 'pure']]) {
     assert.equal(nodes.at(-1).changes.length, 0);
     assert.equal(state.nextAudio, 0);
 }
+
+// All guitar voices pluck separately and transpose written E3 to sounding E2.
+state.n = id => id === 'trans' ? -12 : 75;
+settings.source = 'sample';
+const partialCounts = new Set();
+for (const inst of ['acoustic', 'classical', 'electric']) {
+    settings.inst = inst;
+    const start = nodes.length;
+    playAlong({ ...events[0], p: { m: 52, string: 6, fret: 0 } }, .1);
+    assert.ok(Math.abs(nodes[start].frequency.value - 82.407) < .001);
+    assert.equal(nodes[start].changes.length, 0);
+    assert.equal(state.nextAudio, 0);
+    partialCounts.add(nodes.length - start);
+}
+assert.equal(partialCounts.size, 3);

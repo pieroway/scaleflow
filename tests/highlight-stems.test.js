@@ -5,6 +5,7 @@ const vm = require('node:vm');
 
 const app = fs.readFileSync('app.js', 'utf8');
 const state = {
+    tabMode: () => 'standard',
     active: 0, manual: new Map(), performance, bottom: () => 30, lowerStaff: () => false,
     mobileSettings: () => false, name: () => '', v: () => 'none', c: id => id === 'beams' || id === 'largeHighlight'
 };

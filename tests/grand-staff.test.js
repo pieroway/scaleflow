@@ -10,7 +10,7 @@ const { drawStaves, pitchY, metrics, drawBar, prefixWidth } = vm.runInNewContext
     section('const grandStaff =', 'let ctx =') +
     section('const glyph =', 'const enlargement =') +
     '({ drawStaves, pitchY, metrics, drawBar, prefixWidth })',
-    { v: id => settings[id], sigs: { G: 1, D: 2 }, M: 4, active: 0 }
+    { guitar: () => false, v: id => settings[id], sigs: { G: 1, D: 2 }, M: 4, active: 0 }
 );
 const y = d => pitchY({ p: { d } }, 100);
 const staff = () => drawStaves(500, 100, true, true, false);
