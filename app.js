@@ -2175,6 +2175,10 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.24.0',
+            'Choose downstrokes, alternating strokes or syncopated strumming in guitar chord practice.',
+            'Try three arpeggios with numbered picking instructions. A moving highlight follows the rhythm.',
+            'Tap a diagram to hear the pattern. Save / Load keeps the pattern with your chords.'],
         ['1.23.1', 'Help now organizes earlier releases by feature, with fixes grouped under the feature version.'],
         ['1.23.0',
             'What’s New collects all missed changes under the version you just installed.',
@@ -2278,6 +2282,7 @@
         '1.21': 'Chord diagrams',
         '1.22': 'Chord exercises',
         '1.23': 'Grouped release notes',
+        '1.24': 'Strumming and arpeggios',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
     // Each row lists the original patch numbers in new patch order, starting at .0.

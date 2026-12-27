@@ -23,7 +23,7 @@ For a rhythm exercise, add eighth notes and choose **Display → Below the staff
 
 ### Chords
 
-Under **Settings → Instrument**, select a guitar and set **Guitar practice** to **Chords**. Tap a diagram to hear its sounding strings together. Under **Chord exercise**, pick a single shape, all 17, or one of these exercises.
+Under **Settings → Instrument**, select a guitar and set **Guitar practice** to **Chords**. Tap a diagram to hear the selected playing pattern. Under **Chord exercise**, pick a single shape, all 17, or one of these exercises.
 
 - **By key** offers C, G and D major, plus A and E minor. Beginner uses three chords. Intermediate adds more major or minor shapes. Advanced includes seventh chords. Each set uses shapes from the open chord library.
 - **Choose chords** lets you build a set, starting with C, G, D and Em. Play in library order or shuffle. With two or more chords, shuffle uses each once per round and avoids consecutive repeats across rounds.
@@ -39,6 +39,13 @@ The diagram runs from low E on the left to high E on the right. The thick top li
 | Minor | Am, Em, Dm |
 | Dominant seventh | C7, G7, D7, A7, E7, B7 |
 | Minor seventh | Am7, Em7, Dm7 |
+
+### Strumming and arpeggios
+
+Choose **Playing pattern** under Instrument. Try Am in 4/4 at 60 BPM with one chord per measure. Tap the diagram or press **Start** and follow the highlighted beat. Switching patterns keeps your current chord sequence. Saved sections include the pattern, and older sections use **All strings together**.
+
+- **Strumming** offers downstrokes, alternating strokes and a syncopated rhythm. Count *1 & 2 & 3 & 4 &*. A downstroke (↓) sweeps from low to high, an upstroke (↑) reverses direction and a dash lets the strings ring. A chord change on a dash adds a downstroke.
+- **Arpeggios** pick one string per eighth note, moving low to high, high to low, or up and back. Follow the string numbers under the diagram. String 6 is low E and string 1 is high E. The pattern skips muted strings and restarts on each chord.
 
 ### Single notes
 
