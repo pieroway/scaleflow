@@ -152,11 +152,12 @@
 [data-theme="grayscale"] :is(#guide,#whatsNewDialog,#sectionsDialog)::backdrop{background:rgba(0,0,0,.48)}
 [data-theme="grayscale"] :is(button,select,input):focus-visible{outline-color:#111}
 [data-theme="grayscale"] #playbackCue{border-color:black;background:rgba(0,0,0,.08)}
-[data-theme="grayscale"] #score{filter:grayscale(1)}
+[data-theme="grayscale"] #score [fill="#e1f0ec"]{fill:#ededed}
+[data-theme="grayscale"] #score [fill="#23786e"]{fill:#656565}
+[data-theme="grayscale"] #score [fill="#69727a"]{fill:#717171}
+[data-theme="grayscale"] #score [stroke="#23786e"]{stroke:#656565}
+[data-theme="grayscale"] #score :is([stroke="#20242a"],[stroke="#20262a"]){stroke:#242424}
 [data-theme="grayscale"] #score rect{rx:0}
-[data-theme="grayscale"] #score .red{color:black}
-[data-theme="grayscale"] .note.red>rect{fill:black;fill-opacity:.14;stroke:#111;stroke-width:1.5}
-[data-theme="grayscale"] .rest.red>rect{outline:2px solid #111;outline-offset:4px}
 [data-theme="grayscale"] input[type=range]{appearance:none;background:transparent;height:22px}
 [data-theme="grayscale"] input[type=range]::-webkit-slider-runnable-track{height:4px;background:#999}
 [data-theme="grayscale"] input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:18px;margin-top:-7px;background:var(--accent)}
