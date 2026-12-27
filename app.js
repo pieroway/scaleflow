@@ -24,6 +24,37 @@
         Dm7: ['xx0211', '000211']
     };
     const chordNames = Object.keys(chordLibrary);
+    const chordStyles = {
+        together: 'All strings together',
+        down: 'Strum · down on each beat',
+        alternate: 'Strum · down and up',
+        folk: 'Strum · syncopated',
+        rising: 'Arpeggio · low to high',
+        falling: 'Arpeggio · high to low',
+        bounce: 'Arpeggio · up and back'
+    };
+    // One slot per eighth note. Strums follow the measure, picking starts on each new chord.
+    function chordSteps(e, style) {
+        const strings = e.pitches;
+        const pattern = { down: 'D-', alternate: 'DU', folk: 'D-DU-UDU' }[style];
+        const steps = [];
+        for (let slot = 0; slot < e.d * 2; slot++) {
+            const at = slot / 2;
+            if (pattern) {
+                let action = pattern[(e.local * 2 + slot) % pattern.length];
+                if (!slot && action === '-') action = 'D';
+                const pitches = action === '-' ? [] : action === 'U' ? [...strings].reverse() : strings;
+                steps.push({ at, action, pitches });
+            } else {
+                const last = strings.length - 1;
+                const index = style === 'bounce' ? last - Math.abs(slot % (2 * last) - last)
+                    : style === 'falling' ? last - slot % strings.length : slot % strings.length;
+                const pitch = strings[index];
+                steps.push({ at, action: String(pitch.string), pitches: [pitch] });
+            }
+        }
+        return steps;
+    }
     // Each row adds to the previous level. Only use shapes in the open chord library.
     const chordKeys = {
         C:  [['C','G','Am'], ['Em','Dm'], ['G7','Am7','Dm7','Em7']],
@@ -51,7 +82,7 @@
     }
     function chordOptions() {
         return { chordKey: v('chordKey'), chordLevel: v('chordLevel'), progression: v('progression'),
-            chordOrder: v('chordOrder'), chordDuration: v('chordDuration'),
+            chordOrder: v('chordOrder'), chordDuration: v('chordDuration'), chordStyle: v('chordStyle'),
             customChords: chordNames.filter(symbol => c('useChord' + symbol)) };
     }
     function selectedChords() {
@@ -147,6 +178,8 @@
             chordNames.map(symbol => check('useChord' + symbol, symbol, defaultChords.includes(symbol))).join('') + '</fieldset>' +
             select('chordOrder', 'Order', [['cycle','In order'], ['random','Shuffle without repeats']], 'cycle') +
             select('chordDuration', 'Change chords', [['bar','Every measure'], ['two','Every two beats'], ['beat','Every beat']], 'bar') +
+            select('chordStyle', 'Playing pattern', Object.entries(chordStyles), 'together') +
+            '<p id="patternHelp" hidden></p>' +
             '<p id="chordPreview" aria-live="polite"></p>' +
             '<p>Tap a diagram to hear it. Read from low E on the left to high E on the right.</p>' +
             '<p>× Skip string · ○ Open string<br>1 Index · 2 Middle · 3 Ring · 4 Little finger</p></div>' +
@@ -543,10 +576,34 @@
         source.start(t, skip); source.stop(end + .005);
         return true;
     }
+    function playPattern(e, style, start, elapsed) {
+        const steps = chordSteps(e, style);
+        for (const [index, step] of steps.entries()) {
+            const offset = step.at * beat - elapsed;
+            if (offset < -.025 || !step.pitches.length) continue;
+            const up = step.action === 'U', picking = step.pitches.length === 1;
+            const spread = Math.min(up ? .028 : .045, beat * .12);
+            const onset = start + Math.max(0, offset);
+            for (const [order, p] of step.pitches.entries()) {
+                const sweep = picking ? 0 : spread * order / (step.pitches.length - 1);
+                // Let picked notes ring until the string is used again or the chord changes.
+                const next = steps.find((s, i) => i > index && s.pitches.some(q => q.string === p.string));
+                const length = ((next?.at ?? e.d) - step.at) * beat - sweep;
+                const balance = picking ? 1.6 : step.pitches.length * (up ? 1.6 : 1);
+                sound({ p, d: e.d }, false, 0, false, length * .96, false, onset + sweep, balance);
+            }
+        }
+    }
     function sound(e, click = false, delay = 0, accent = false, remaining = null, playback = false, startTime = null, strings = 1) {
         if (!ctx || ctx.state !== 'running' || !n('vol') || (!click && (!e || e.rest))) return false;
         if (!click && e.pitches) {
             const start = ctx.currentTime + Math.max(.004, delay);
+            const style = v('chordStyle') || 'together';
+            if (style !== 'together') {
+                const elapsed = playback && remaining !== null ? held(e) * beat - remaining : 0;
+                playPattern(e, style, start, elapsed);
+                return true;
+            }
             for (const p of e.pitches) {
                 sound({ ...e, pitches: null, p }, false, delay, false, remaining, playback, start, e.pitches.length);
             }
@@ -807,6 +864,23 @@
         }
         return `<path d='M${x0} ${y0} C${x0 + span / 3} ${control} ${x1 - span / 3} ${control} ${x1} ${y1}' fill='none' stroke='#222' stroke-width='1.6'/>`;
     }
+    function patternRow(e, style) {
+        const steps = chordSteps(e, style);
+        const width = Math.min(24, 144 / steps.length);
+        const y = v('scoreLabels') === 'names' ? 119 : 101;
+        return steps.map(({ at, action }, i) => {
+            const x = (i - (steps.length - 1) / 2) * width;
+            const count = i % 2 ? '&amp;' : e.local + at + 1;
+            const icon = action === 'D' || action === 'U'
+                ? `<path d="M0 -6V6 M-4 2L0 6L4 2" transform="translate(0 -6) scale(1 ${action === 'U' ? -1 : 1})"
+                    fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+                : text(0, 1, action === '-' ? '–' : action, 16, 'currentColor');
+            return `<g class="patternStep" data-slot="${i}" transform="translate(${x} ${y})">
+                <rect x="-8.5" y="-15" width="17" height="36" rx="4"/>
+                ${icon}
+                ${text(0, 17, count, 12, 'currentColor')}</g>`;
+        }).join('');
+    }
     function chordDiagram({ e, x }, B) {
         const [frets, fingers] = chordLibrary[e.chord];
         const description = [...frets].map((fret, i) => 'String ' + (6 - i) + ': ' +
@@ -829,7 +903,9 @@
                 s += `<circle cx="${at}" cy="${y}" r="9" fill="currentColor"/>` + text(at, y + 4.5, fingers[i], 13, 'white');
             }
         }
-        if (v('scoreLabels') === 'counts') s += text(0, 96, Array.from({length: e.d}, (_, i) => e.local + i + 1).join('  '), 14, 'currentColor');
+        const style = v('chordStyle') || 'together';
+        if (style !== 'together') s += patternRow(e, style);
+        else if (v('scoreLabels') === 'counts') s += text(0, 96, Array.from({length: e.d}, (_, i) => e.local + i + 1).join('  '), 14, 'currentColor');
         if (v('scoreLabels') === 'names') for (const p of e.pitches) {
             s += text(70 - p.string * 20, 96, 'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[p.m % 12], 12, 'currentColor');
         }
@@ -881,7 +957,11 @@
             beams += line(xs[0], by(xs[0]), xs.at(-1), by(xs.at(-1)), '#20242a', 4.2);
             for (let k = 0; k < g.length; k++) { if (g[k].e.d !== .25) continue; const x = xs[k]; if (k + 1 < g.length && g[k + 1].e.d === .25) { const X = xs[k + 1]; beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } else if (k === 0 || g[k - 1].e.d !== .25) { const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3); beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4); } } } } for (const it of items) s += head(it, B, labelY, stems.get(it.e.i)); s += beams; for (let j = 0; j < items.length; j++) { const it = items[j], e = it.e, y = pitchY(e, B); if (e.tieTo && j + 1 < items.length) { const X = items[j + 1].x - 8, x = it.x + 8, side = (stems.get(e.i)?.down ?? (e.p.d - bottom(e) >= 4)) ? -1 : 1, Y = y + side * 8; s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`; } if (e.slurEnd !== null) { const k = items.findIndex(q => q.e.i === e.slurEnd); if (k > j) s += slurPath(items.slice(j, k + 1), B, stems); } } return s; }
     function metrics() {
-        if (tabMode() === 'chords') return { B: 90, H: v('scoreLabels') === 'none' ? 184 : 204 };
+        if (tabMode() === 'chords') {
+            const pattern = v('chordStyle') !== 'together';
+            const labels = v('scoreLabels');
+            return { B: 90, H: pattern ? (labels === 'names' ? 254 : 236) : (labels === 'none' ? 184 : 204) };
+        }
         const [lo, hi] = v('range').split(',').map(Number);
         const B = tabMode() === 'tab' ? 108 : Math.max(100, 60 + (hi - bottom()) * 6);
         const below = tabMode() === 'standard' ? Math.max(52, ((grandStaff() ? 18 : bottom()) - lo) * 6 + 36) : 32;
@@ -1303,7 +1383,18 @@
             ? verticalStartSystem * data.H / verticalRenderedRows * fit + 'px' : '0px';
         svg.innerHTML = data.s;
     }
-    function draw(force = false) { const p = section(), sig = [v('mode'), p, c('largeHighlight') ? active : '', paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), v('scoreLabels'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
+    function highlightPattern(index, elapsedBeats) {
+        const slot = Math.floor(elapsedBeats * 2);
+        const selector = `[data-note="${index}"] .patternStep[data-slot="${slot}"]`;
+        if (svg.querySelector(selector + '.current')) return;
+        for (const step of svg.querySelectorAll('.patternStep.current')) step.classList.remove('current');
+        for (const step of svg.querySelectorAll(selector)) step.classList.add('current');
+    }
+    function draw(force = false) { const p = section(), sig = [v('mode'), p, c('largeHighlight') ? active : '', paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), v('scoreLabels'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } }
+        if (chordPractice() && v('chordStyle') !== 'together' && events[active]) {
+            highlightPattern(active, pos - events[active].b);
+        }
+    }
     function instrumentLabel() {
         const instrument = presets[v('inst')]?.[0];
         if (guitar()) return instrument + ' (synthesized)';
@@ -1329,6 +1420,11 @@
             $('progression').parentElement.hidden = choice !== 'progression';
             $('customChords').hidden = choice !== 'custom';
             $('chordOrder').parentElement.hidden = !['all','key','custom'].includes(choice);
+            const style = v('chordStyle');
+            $('patternHelp').hidden = style === 'together';
+            $('patternHelp').textContent = ['down','alternate','folk'].includes(style)
+                ? '↓ Downstroke · ↑ Upstroke · – Let ring. Count each beat and its “&”.'
+                : 'Pick the numbered strings on each beat and “&”. String 6 is low E. String 1 is high E.';
             const selected = selectedChords();
             for (const symbol of chordNames) {
                 const box = $('useChord' + symbol);
@@ -1799,7 +1895,30 @@
         timer = setInterval(schedule, 25);
         raf = requestAnimationFrame(tick);
     });
-    async function hear(i) { const e = get(i), g = version; if (countIn || !e || e.rest || v('audio') === 'silent') return; const dur = Math.min(1.5, e.d * beat * .92); if (await enableAudio() && g === version && !countIn && sound(e, false, 0, false, dur)) { const until = performance.now() + dur * 1000; manual.set(i, until); draw(true); setTimeout(() => { if (g !== version) return; if (manual.get(i) === until) manual.delete(i); draw(c('largeHighlight')); }, dur * 1000 + 15); } }
+    async function hear(i) {
+        const e = get(i), g = version;
+        if (countIn || !e || e.rest || v('audio') === 'silent') return;
+        if (!await enableAudio() || g !== version || countIn) return;
+        const pattern = e.chord && v('chordStyle') !== 'together';
+        if (pattern && !running) stopSounds();
+        const seconds = beat, dur = pattern ? e.d * seconds : Math.min(1.5, e.d * seconds * .92);
+        if (!sound(e, false, 0, false, dur)) return;
+        const start = performance.now(), until = start + dur * 1000;
+        manual.set(i, until);
+        draw(true);
+        if (pattern && !running) {
+            for (let slot = 0; slot < e.d * 2; slot++) {
+                setTimeout(() => {
+                    if (manual.get(i) === until && !running) highlightPattern(i, slot / 2);
+                }, slot * seconds * 500);
+            }
+        }
+        setTimeout(() => {
+            if (g !== version || manual.get(i) !== until) return;
+            manual.delete(i);
+            draw(pattern || c('largeHighlight'));
+        }, dur * 1000 + 15);
+    }
     function rhythms() { M = n('meter'); let msg = ''; for (const el of checks) { el.disabled = Number(el.dataset.d) > M; if (el.disabled) el.checked = false; } let chosen = checks.filter(el => el.checked && !el.disabled); if (!chosen.length || M % Math.min(...chosen.map(el => Number(el.dataset.d))) !== 0) { checks[2].checked = true; chosen = checks.filter(el => el.checked && !el.disabled); msg = 'Quarters added. '; } durs = chosen.map(el => Number(el.dataset.d)); $('rhythmmsg').textContent = msg + M + ' beats / bar'; reset(); save(); }
     function sync(value) { $('sync').value = Math.max(-300, Math.min(300, value)); const a = n('sync'); $('syncval').textContent = (a < 0 ? '−' : a > 0 ? '+' : '') + Math.abs(a) + ' ms'; if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } save(); }
     const savedSectionsKey = 'scaleflow.sections.v1';
@@ -1824,6 +1943,7 @@
                 chordOrder = 'cycle', chordDuration = 'bar' } = s;
             if (!Object.hasOwn(chordKeys, chordKey) || !['1','2','3'].includes(chordLevel) ||
                 !Object.hasOwn(progressions, progression) || !['cycle','random'].includes(chordOrder) ||
+                !Object.hasOwn(chordStyles, s.chordStyle ?? 'together') ||
                 !['bar','two','beat'].includes(chordDuration) || !Array.isArray(customChords) || !customChords.length ||
                 !customChords.every(symbol => chordNames.includes(symbol))) return false;
             const allowed = chordSet(s.chordChoice, chordKey, chordLevel, progression, customChords);
@@ -1948,6 +2068,7 @@
             $('guitarPractice').value = s.guitarPractice || 'notes';
             $('chordChoice').value = s.chordChoice || 'all';
             if (chordPractice()) {
+                $('chordStyle').value = s.chordStyle ?? 'together';
                 for (const [id, fallback] of Object.entries({ chordKey: 'G', chordLevel: '1', progression: 'pop', chordOrder: 'cycle', chordDuration: 'bar' })) {
                     $(id).value = s[id] ?? fallback;
                 }
@@ -2342,6 +2463,19 @@
     }
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
+    $('chordStyle').addEventListener('change', () => {
+        // Keep the generated chord sequence when trying a different picking pattern.
+        stopSounds();
+        pageKey = '';
+        describe();
+        if (running) {
+            pos = (clock() - anchor) / beat;
+            updateActive();
+            requeue();
+        }
+        draw(true);
+        save();
+    });
     for (const id of ['chordKey','chordLevel','chordOrder','chordDuration','progression','customChords']) {
         $(id).addEventListener('change', () => { reset(); save(); });
     }

@@ -6,6 +6,10 @@
 #customChords legend{font-size:13px;font-weight:600}
 #chordPreview{font-weight:600;color:var(--accent)}
 .chordDiagram{font-weight:700}
+.patternStep{color:#303030}
+.patternStep rect{fill:transparent}
+.patternStep.current{color:white}
+.patternStep.current rect{fill:#d02030}
 .tabStaff,.tabNote{font-weight:650;font-variant-numeric:tabular-nums}
 .tabStaff{font-weight:900;fill:#111}
 .tabNote [font-family="Bravura"]{font-weight:normal}

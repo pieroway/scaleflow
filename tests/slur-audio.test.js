@@ -28,6 +28,7 @@ const state = {
     sampleBank: new Map([['flute', [{ midi: 60, buffer: { duration: 4 } }]]])
 };
 const { playAlong, sound } = vm.runInNewContext(
+    app.slice(app.indexOf('function chordSteps('), app.indexOf('const chordKeys =')) +
     app.slice(app.indexOf('function audioSlur('), app.indexOf('function schedule()')) +
     '; ({playAlong, sound})', state);
 
@@ -99,3 +100,24 @@ const chord = nodes.slice(before);
 assert.equal(chord.length, 40);
 assert.equal(new Set(chord.map(node => node.startAt)).size, 1);
 assert.deepEqual(chord.filter((_, i) => i % 8 === 0).map(o => Math.round(o.frequency.value)), [110,165,220,262,330]);
+
+const am = { b: 0, local: 0, d: 4, pitches: [57,64,69,72,76].map((m, i) => ({ m, string: 5 - i })) };
+function attacks(style, remaining = null) {
+    settings.chordStyle = style;
+    const start = nodes.length;
+    playAlong(am, .1, remaining);
+    return nodes.slice(start).filter((_, i) => i % 8 === 0);
+}
+const frequencies = voices => voices.map(o => Math.round(o.frequency.value));
+const alternating = attacks('alternate');
+assert.equal(alternating.length, 40);
+assert.deepEqual(frequencies(alternating.slice(0, 10)), [110,165,220,262,330,330,262,220,165,110]);
+assert.ok(alternating.every((node, i) => !i || node.startAt > alternating[i-1].startAt));
+assert.ok(Math.abs(alternating[5].startAt - alternating[0].startAt - .25) < 1e-6);
+assert.equal(attacks('down').length, 20);
+assert.equal(attacks('folk').length, 30);
+assert.deepEqual(frequencies(attacks('rising')), [110,165,220,262,330,110,165,220]);
+assert.deepEqual(frequencies(attacks('falling')), [330,262,220,165,110,330,262,220]);
+assert.deepEqual(frequencies(attacks('bounce')), [110,165,220,262,330,262,220,165]);
+// Resume after two beats without replaying the first half.
+assert.deepEqual(frequencies(attacks('bounce', am.d * state.beat * .92 - 1)), [330,262,220,165]);
