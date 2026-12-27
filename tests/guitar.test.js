@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const app = fs.readFileSync('app.js', 'utf8');
 const part = (start, end) => app.slice(app.indexOf(start), app.indexOf(end, app.indexOf(start)));
-const settings = { inst: 'acoustic', pattern: 'up', chance: 100 };
+const settings = { inst: 'acoustic', pattern: 'up', chance: 100, fingering: 'full', guitarScale: 'normal' };
 const state = {
     v: id => settings[id], n: id => Number(settings[id]), c: id => id === 'accidentals',
     $: () => ({}), M: 4, durs: [1], bars: new Map(), generated: 0, events: [], pool: [], idx: 0
@@ -67,6 +67,21 @@ for (const [key, pitches, positions] of [['C', 21, 42], ['Chromatic', 35, 66]]) 
     assert.equal(seen.size, positions);
     for (let string = 1; string <= 6; string++) assert.ok(seen.has(string + ':10'));
 }
+function exercise(options, count) {
+    Object.assign(settings, options);
+    Object.assign(state, { idx: 0, events: [] });
+    buildPool();
+    while (state.events.length < count) makeBar();
+    return state.events.slice(0, count).map(e => e.p);
+}
+const box = exercise({ key: 'C', guitarScale: 'minor', fingering: 'position', minFret: 5, maxFret: 8 }, 12);
+assert.deepEqual(box.map(p => p.string), [6,6,5,5,4,4,3,3,2,2,1,1]);
+assert.deepEqual(box.map(p => p.fret), [5,8,5,7,5,7,5,7,5,8,5,8]);
+const major = exercise({ key: 'G', guitarScale: 'major', maxFret: 19 }, 30);
+assert.ok(major.every(p => [7,9,11,2,4].includes(p.m % 12) && p.fret >= 5 && p.fret <= 9));
+const low = exercise({ fingering: 'lowest', key: 'Chromatic', guitarScale: 'normal', minFret: 0 }, 44);
+assert.ok(low.every(p => p.fret === positionsFor(p.m, 0, 19)[0].fret));
+settings.fingering = 'full';
 state.c = originalCheck;
 for (const key of Object.keys(sigs)) {
     for (let minFret = 0; minFret <= 19; minFret++) {

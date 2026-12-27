@@ -11,6 +11,15 @@
     const guitar = () => Object.hasOwn(guitarNames, v('inst'));
     const tuning = [64, 59, 55, 50, 45, 40]; // Sounding MIDI, string 1 through 6.
     const fretOptions = Array.from({ length: 20 }, (_, i) => i);
+    const minorKeys = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
+    const isPentatonic = () => guitar() && v('key') !== 'Chromatic' && ['major', 'minor'].includes(v('guitarScale'));
+    const scaleRoot = () => v('guitarScale') === 'minor' ? minorKeys[sigs[v('key')] + 7] : v('key');
+    const fretCeiling = () => v('fingering') === 'position' ? Math.min(n('maxFret'), n('minFret') + 4) : n('maxFret');
+    function inScale(d) {
+        if (!isPentatonic()) return true;
+        const degree = (d - letters.indexOf(scaleRoot()[0]) + 7) % 7;
+        return (v('guitarScale') === 'minor' ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5]).includes(degree);
+    }
     const positionCursor = new Map();
     function positionsFor(written, min, max) {
         const positions = [];
@@ -21,7 +30,8 @@
         return positions;
     }
     function nextPosition(written) {
-        const positions = positionsFor(written, n('minFret'), n('maxFret'));
+        const positions = positionsFor(written, n('minFret'), fretCeiling());
+        if (v('fingering') !== 'full') return positions[0];
         // Vary the first pass, then cover every position before repeating one.
         const index = positionCursor.get(written) ?? rand(positions.length);
         positionCursor.set(written, (index + 1) % positions.length);
@@ -50,11 +60,14 @@
             select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
             `<div id="guitarSettings" hidden><p>Standard tuning · E2 A2 D3 G3 B3 E4<br>0 is an open string. Guitar sounds one octave below written pitch.</p>` +
             select('notation', 'Guitar notation', [['both', 'TAB with standard notation'], ['standard', 'Standard'], ['tab', 'TAB only']], 'both') +
+            select('fingering', 'Fingering', [['position', 'Position-based'], ['full', 'Full fretboard'], ['lowest', 'Lowest fret']], 'full') +
+            '<p id="fingeringHint"></p>' +
             grid(select('minFret', 'Minimum fret', fretOptions, 0), select('maxFret', 'Maximum fret', fretOptions, 4)) +
             `<p id="guitarRange"></p></div><div id="writtenSettings">` + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
             select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0) + '</div>'],
         ['Practice', `<p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
+            select('guitarScale', 'Guitar scale', [['normal', 'Key as selected'], ['major', 'Major pentatonic'], ['minor', 'Minor pentatonic']], 'normal') +
             select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + check('ghostKey', 'Ghost key signature') + `<p>Shows the key pattern faintly; key-related accidentals are written in each measure.</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
             check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') +
             `<p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
@@ -248,12 +261,12 @@
         positionCursor.clear();
         pool = [];
         const [lo, hi] = guitar() ? [22, 46] : v('range').split(',').map(Number);
-        const min = n('minFret'), max = n('maxFret');
+        const min = n('minFret'), max = fretCeiling();
         function add(d, a) {
             if (!guitar() || positionsFor(midi(d) + a, min, max).length) pool.push({ d, a });
         }
         for (let d = lo; d <= hi; d++) {
-            add(d, keyAcc(d));
+            if (inScale(d)) add(d, keyAcc(d));
             if (v('key') === 'Chromatic' && d < hi && [0, 1, 3, 4, 5].includes(d % 7)) add(d, 1);
         }
         if (guitar()) {
@@ -285,7 +298,7 @@
             const p = tie ? prev.p : i === 0 ? pool[idx] : nextPitch();
             let a = p.a;
             if (!tie && v('key') !== 'Chromatic' && c('accidentals') && Math.random() < n('chance') / 100) a = a ? 0 : Math.random() < .5 ? 1 : -1;
-            if (guitar() && a !== p.a && !positionsFor(midi(p.d) + a, n('minFret'), n('maxFret')).length) a = p.a;
+            if (guitar() && a !== p.a && !positionsFor(midi(p.d) + a, n('minFret'), fretCeiling()).length) a = p.a;
             const pitch = { d: p.d, a, m: midi(p.d) + a };
             if (prev && prev.d === .25 && d === .25 && prev.p.m === pitch.m) {
                 prev.d = .5;
@@ -1141,20 +1154,32 @@
     function updateHeading() {
         const displayMode = page() ? 'Page' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
         const audioMode = $('audio').selectedOptions[0].textContent;
-        $('heading').textContent = instrumentLabel() + ' · ' + $('key').selectedOptions[0].textContent + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
+        $('heading').textContent = instrumentLabel() + ' · ' + $('key').selectedOptions[0].textContent + (isPentatonic() ? ' pentatonic' : '') + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
         $('heading').title = $('heading').textContent;
     }
     function describe() {
+        $('guitarScale').parentElement.hidden = !guitar();
+        $('fingeringHint').textContent = {
+            position: 'Use the minimum fret and up to four frets above it, within your limits.',
+            full: 'Cycle through all available strings for each pitch.',
+            lowest: 'Use the lowest allowed fret for each pitch.'
+        }[v('fingering')];
+        for (const option of $('key').options) {
+            if (option.value === 'Chromatic') continue;
+            const minor = guitar() && v('guitarScale') === 'minor';
+            const root = minor ? minorKeys[sigs[option.value] + 7] : option.value;
+            option.textContent = root.replace('#', '♯').replace('b', '♭') + (minor ? ' minor' : ' major');
+        }
         $('guitarSettings').hidden = !guitar();
         for (const id of ['source', 'tone', 'pianoPedal']) $(id).parentElement.hidden = guitar();
         $('guitarAudio').hidden = !guitar();
         $('writtenSettings').hidden = guitar();
         if (guitar()) {
             const [lo, hi] = v('range').split(',').map(Number);
-            const outsideKey = !loadedSection && v('key') !== 'Chromatic' && pool.length && pool.every(p => p.a !== keyAcc(p.d));
+            const outsideKey = !loadedSection && v('key') !== 'Chromatic' && pool.length && pool.every(p => !inScale(p.d) || p.a !== keyAcc(p.d));
             $('guitarRange').textContent = outsideKey
                 ? 'No notes in this key are available at this fret. Playing chromatically. Widen the fret range to use the key.'
-                : 'Written range · ' + rangeName(lo) + ' – ' + rangeName(hi);
+                : 'Frets ' + v('minFret') + '–' + fretCeiling() + ' · Written range ' + rangeName(lo) + ' – ' + rangeName(hi);
         }
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
@@ -1505,7 +1530,15 @@
         if (verticalMode() && e.deltaY < 0) verticalUserScrollUntil = performance.now() + 300;
     }, { passive: true });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
-    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = loopStart(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; smartFollow = null; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1; buildPool(); idx = v('pattern') === 'down' ? pool.length - 1 : 0; dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
+    function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = loopStart(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; smartFollow = null; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1;
+        buildPool();
+        idx = v('pattern') === 'down' ? pool.length - 1 : 0;
+        if (isPentatonic() && ['up', 'down', 'scale'].includes(v('pattern'))) {
+            const tonic = p => letters[p.d % 7] === scaleRoot()[0];
+            const start = v('pattern') === 'down' ? pool.findLastIndex(tonic) : pool.findIndex(tonic);
+            if (start >= 0) idx = start;
+        }
+        dir = v('pattern') === 'down' ? -1 : 1; steps = 0; limit = 2 + rand(6); get(0); describe(); status(); draw(true); }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) { halt(); status(); draw(true); return; }
@@ -1598,6 +1631,8 @@
             !Array.isArray(s.durations) || !s.durations.some(d => [4, 2, 1, .5, .25].includes(d) && d <= s.meter)) return false;
         const isGuitar = Object.hasOwn(guitarNames, s.instrument);
         if (isGuitar && (s.clef !== 'treble' || s.trans !== -12 || !['standard', 'both', 'tab'].includes(s.notation) ||
+            !['position', 'full', 'lowest'].includes(s.fingering ?? 'full') ||
+            !['normal', 'major', 'minor'].includes(s.guitarScale ?? 'normal') ||
             !fretOptions.includes(s.minFret) || !fretOptions.includes(s.maxFret) || s.minFret > s.maxFret)) return false;
         function validPosition(p) {
             if (!isGuitar) return true;
@@ -1675,6 +1710,7 @@
                 meter: M, key: v('key'), clef: v('clef'), instrument: v('inst'),
                 trans: n('trans'), range: v('range'), tempo: n('tempo'),
                 notation: v('notation'), minFret: n('minFret'), maxFret: n('maxFret'),
+                fingering: v('fingering'), guitarScale: v('guitarScale'),
                 durations: checks.filter(el => el.checked && !el.disabled).map(el => Number(el.dataset.d))
             },
             bars: result
@@ -1706,6 +1742,8 @@
         $('inst').value = s.instrument;
         if (guitar()) {
             $('notation').value = s.notation;
+            $('fingering').value = s.fingering || 'full';
+            $('guitarScale').value = s.guitarScale || 'normal';
             $('minFret').value = s.minFret;
             $('maxFret').value = s.maxFret;
             $('range').value = s.range;
@@ -1995,7 +2033,14 @@
     }
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
-    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
+    $('guitarScale').addEventListener('change', () => {
+        if (v('guitarScale') !== 'normal' && v('key') === 'Chromatic') $('key').value = 'C';
+        reset(); save();
+    });
+    $('key').addEventListener('change', () => {
+        if (guitar() && v('key') === 'Chromatic') $('guitarScale').value = 'normal';
+    });
+    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['fingering', 'key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
     $('countInMode').addEventListener('change', save);
     $('smartScroll').addEventListener('change', () => {
         smartFollow = null;
