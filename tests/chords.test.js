@@ -10,10 +10,10 @@ const state = {
     v: id => settings[id], c: () => false, active: 0, manual: new Map(), performance,
     events: [], generated: 0, bars: new Map(), M: 4, sigs: { C: 0 }, presets: { acoustic: true }
 };
-const { chordLibrary, chordPitches, makeBar, layout, drawBar, validSavedSection } = vm.runInNewContext(
+const { chordLibrary, chordPitches, makeBar, layout, drawBar, validSavedSection, chordSet, chordQueue, progressions } = vm.runInNewContext(
     part('const guitarNames =', 'const presets =') + part('function makeBar()', 'function barAt(') +
     part('const glyph =', 'const enlargement =') + part('function validSavedSection(', 'function refreshSavedSections(') +
-    '({chordLibrary, chordPitches, makeBar, layout, drawBar, validSavedSection})', state);
+    '({chordLibrary, chordPitches, makeBar, layout, drawBar, validSavedSection, chordSet, chordQueue, progressions})', state);
 
 const roots = { C: 0, D: 2, E: 4, G: 7, A: 9, B: 11 };
 assert.equal(Object.keys(chordLibrary).length, 17);
@@ -50,4 +50,51 @@ const saved = { id: '1', name: 'Drill', settings: {
 }, bars: [{ number: 0, notes: [{ i: 0, local: 0, chord: 'Am', d: 3 }] }] };
 assert.ok(validSavedSection(saved));
 saved.bars[0].notes[0].chord = 'unknown';
+assert.ok(!validSavedSection(saved));
+
+for (const [key, root] of Object.entries({ C: 0, G: 7, D: 2, Am: 0, Em: 7 })) {
+    let previous = [];
+    for (const level of [1, 2, 3]) {
+        const set = chordSet('key', key, level);
+        assert.ok(set.length > previous.length && previous.every(chord => set.includes(chord)));
+        if (level === 1) assert.equal(set.length, 3);
+        for (const symbol of set) for (const pitch of chordPitches(symbol)) {
+            assert.ok([0,2,4,5,7,9,11].includes((pitch.m - root) % 12), key + ' ' + symbol);
+        }
+        previous = set;
+    }
+}
+function generate(options, meter, count) {
+    Object.assign(settings, options);
+    Object.assign(state, { M: meter, generated: 0, events: [], bars: new Map() });
+    chordQueue.length = 0;
+    for (let i = 0; i < count; i++) makeBar();
+    return state.events;
+}
+for (const progression of Object.keys(progressions)) {
+    const sequence = generate({ chordChoice: 'progression', progression, chordDuration: 'beat', chordOrder: 'random' }, 4, 6);
+    sequence.forEach((note, i) => {
+        assert.equal(note.chord, progressions[progression][i % progressions[progression].length]);
+        assert.equal(note.b, i);
+    });
+}
+const customChords = ['G', 'C', 'D', 'Em'];
+state.c = id => customChords.some(symbol => id === 'useChord' + symbol);
+state.rand = () => 0;
+const shuffled = generate({ chordChoice: 'custom', chordDuration: 'two', chordOrder: 'random' }, 3, 12);
+for (let i = 0; i < shuffled.length; i += 4) {
+    assert.deepEqual(new Set(shuffled.slice(i, i + 4).map(e => e.chord)), new Set(customChords));
+}
+shuffled.forEach((event, i) => {
+    if (i) assert.notEqual(event.chord, shuffled[i - 1].chord);
+    assert.equal(event.local, i % 2 ? 2 : 0);
+    assert.equal(event.d, i % 2 ? 1 : 2);
+});
+const items = layout(state.bars.get(0), 0, 332);
+assert.deepEqual(Array.from(items, item => item.x), [83, 249]);
+assert.equal(drawBar(items, 90, 190).match(/chordDiagram/g).length, 2);
+Object.assign(saved.settings, { chordChoice: 'custom', chordDuration: 'two', customChords });
+saved.bars = [state.bars.get(0)];
+assert.ok(validSavedSection(saved));
+saved.bars[0].notes[1].local = 1;
 assert.ok(!validSavedSection(saved));

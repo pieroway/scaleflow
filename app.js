@@ -24,6 +24,56 @@
         Dm7: ['xx0211', '000211']
     };
     const chordNames = Object.keys(chordLibrary);
+    // Each row adds to the previous level. Only use shapes in the open chord library.
+    const chordKeys = {
+        C:  [['C','G','Am'], ['Em','Dm'], ['G7','Am7','Dm7','Em7']],
+        G:  [['G','C','D'], ['Em','Am'], ['D7','Em7','Am7']],
+        D:  [['D','G','A'], ['Em'], ['A7','Em7']],
+        Am: [['Am','C','G'], ['Dm','Em'], ['Am7','Dm7','Em7','G7']],
+        Em: [['Em','G','D'], ['Am','C'], ['Em7','Am7','D7']],
+    };
+    const progressions = {
+        pop: ['G','D','Em','C'],
+        classic: ['G','Em','C','D'],
+        three: ['D','G','A','D'],
+        cadence: ['Dm7','G7','C','C'],
+        minor: ['Am','Dm','Em','Am'],
+        blues: ['A7','A7','A7','A7','D7','D7','A7','A7','E7','D7','A7','E7']
+    };
+    const defaultChords = ['G','C','D','Em'];
+    const chordModes = ['all','key','custom','progression', ...chordNames];
+    const chordLength = (value, meter) => value === 'beat' ? 1 : value === 'two' ? 2 : meter;
+    function chordSet(choice, key, level, progression, custom) {
+        if (choice === 'key') return chordKeys[key].slice(0, Number(level)).flat();
+        if (choice === 'progression') return progressions[progression];
+        if (choice === 'custom') return custom.length ? custom : defaultChords;
+        return choice === 'all' ? chordNames : [choice];
+    }
+    function chordOptions() {
+        return { chordKey: v('chordKey'), chordLevel: v('chordLevel'), progression: v('progression'),
+            chordOrder: v('chordOrder'), chordDuration: v('chordDuration'),
+            customChords: chordNames.filter(symbol => c('useChord' + symbol)) };
+    }
+    function selectedChords() {
+        const options = chordOptions();
+        return chordSet(v('chordChoice'), options.chordKey, options.chordLevel, options.progression, options.customChords);
+    }
+    const chordQueue = [];
+    function nextChord() {
+        const choice = v('chordChoice');
+        const set = selectedChords();
+        if (choice === 'progression' || v('chordOrder') !== 'random' || set.length === 1) return set[events.length % set.length];
+        if (!chordQueue.length) {
+            chordQueue.push(...set);
+            for (let i = chordQueue.length - 1; i > 0; i--) {
+                const j = rand(i + 1);
+                [chordQueue[i], chordQueue[j]] = [chordQueue[j], chordQueue[i]];
+            }
+            const last = chordQueue.length - 1;
+            if (chordQueue[last] === events.at(-1)?.chord) [chordQueue[0], chordQueue[last]] = [chordQueue[last], chordQueue[0]];
+        }
+        return chordQueue.pop();
+    }
     const chordPractice = () => guitar() && v('guitarPractice') === 'chords';
     function chordPitches(symbol) {
         const [frets, fingers] = chordLibrary[symbol];
@@ -35,9 +85,9 @@
         }
         return pitches;
     }
-    function chordEvent(chord, measure) {
-        return { i: events.length, chord, pitches: chordPitches(chord), d: M,
-            b: measure * M, local: 0, measure, slurEnd: null };
+    function chordEvent(chord, measure, local, d) {
+        return { i: events.length, chord, pitches: chordPitches(chord), d,
+            b: measure * M + local, local, measure, slurEnd: null };
     }
     const minorKeys = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
     const isPentatonic = () => guitar() && !chordPractice() && v('key') !== 'Chromatic' && ['major', 'minor'].includes(v('guitarScale'));
@@ -89,8 +139,16 @@
             `<div id="guitarSettings" hidden><p>Standard tuning · E2 A2 D3 G3 B3 E4<br>0 is an open string. Guitar sounds one octave below written pitch.</p>` +
             select('guitarPractice', 'Guitar practice', [['notes', 'Single notes'], ['chords', 'Chords']], 'notes') +
             '<div id="chordSettings" hidden>' +
-            select('chordChoice', 'Chord library', [['all', 'Cycle through all ' + chordNames.length + ' chords'], ...chordNames], 'all') +
-            '<p>One chord per measure. Tap a diagram to hear it. Read from low E on the left to high E on the right.</p>' +
+            select('chordChoice', 'Chord exercise', [['all', 'All 17 chords'], ['key', 'By key'], ['custom', 'Choose chords'], ['progression', 'Progression'], ...chordNames], 'all') +
+            select('chordKey', 'Chord key', [['G','G major'], ['C','C major'], ['D','D major'], ['Am','A minor'], ['Em','E minor']], 'G') +
+            select('chordLevel', 'Difficulty', [[1,'Beginner · three chords'], [2,'Intermediate · major and minor'], [3,'Advanced · add sevenths']], 1) +
+            select('progression', 'Progression', [['pop','G – D – Em – C'], ['classic','G – Em – C – D'], ['three','D – G – A – D'], ['cadence','Dm7 – G7 – C – C'], ['minor','Am – Dm – Em – Am'], ['blues','12-bar blues in A']], 'pop') +
+            '<fieldset id="customChords"><legend>Choose at least one chord</legend>' +
+            chordNames.map(symbol => check('useChord' + symbol, symbol, defaultChords.includes(symbol))).join('') + '</fieldset>' +
+            select('chordOrder', 'Order', [['cycle','In order'], ['random','Shuffle without repeats']], 'cycle') +
+            select('chordDuration', 'Change chords', [['bar','Every measure'], ['two','Every two beats'], ['beat','Every beat']], 'bar') +
+            '<p id="chordPreview" aria-live="polite"></p>' +
+            '<p>Tap a diagram to hear it. Read from low E on the left to high E on the right.</p>' +
             '<p>× Skip string · ○ Open string<br>1 Index · 2 Middle · 3 Ring · 4 Little finger</p></div>' +
             '<div id="singleSettings">' +
             select('notation', 'Guitar notation', [['both', 'TAB with standard notation'], ['standard', 'Standard'], ['tab', 'TAB only']], 'both') +
@@ -104,7 +162,7 @@
             select('guitarScale', 'Guitar scale', [['normal', 'Key as selected'], ['major', 'Major pentatonic'], ['minor', 'Minor pentatonic']], 'normal') +
             select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + check('ghostKey', 'Ghost key signature') + `<p>Shows the key pattern faintly; key-related accidentals are written in each measure.</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
             check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') +
-            `</div><p id="chordPracticeHelp" hidden>Choose a chord or cycle through the library under Instrument. Use Rhythm to set the number of beats per chord.</p><p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
+            `</div><p id="chordPracticeHelp" hidden>Under Instrument, choose a chord exercise and how often to change chords. Rhythm sets the time signature.</p><p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
         ['Rhythm', `<p>The top number tells you how many beats to count in each measure. In 3/4, count “1, 2, 3” and begin again. Changing rhythm settings starts a fresh exercise.</p>` +
             select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) + `<p id='rhythmmsg'>4 beats per measure</p>` + `<div id="noteRhythm"><p>Start with <strong>Quarter only</strong> for one note per beat. Half notes last two beats and whole notes last four. Fit two eighths or four sixteenths into one beat.</p>` +
             grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 1], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 0], [.25, '𝅘𝅥𝅯 Sixteenth', 0]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) + `<p>A <strong>whole-bar rest</strong> means staying silent for the entire measure. Keep counting so you come back in on time. At 25%, roughly one in four measures after the first will be a rest.</p>` +
@@ -256,7 +314,7 @@
     const loopStart = () => loop ? loop.first * M : 0;
     const loopLength = () => (loop.end - loop.first) * M;
     const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000;
-    const page = () => v('mode') === 'page', verticalMode = () => ['vertical', 'shuffle'].includes(v('mode')), shuffleMode = () => v('mode') === 'shuffle', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => n('barsper') * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
+    const page = () => v('mode') === 'page', verticalMode = () => ['vertical', 'shuffle'].includes(v('mode')), shuffleMode = () => v('mode') === 'shuffle', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => measuresPerSystem() * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
     function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
     function writtenAccidental(d, a, accidentals) { const before = accidentals.has(d) ? accidentals.get(d) : (ghostKeyEnabled() ? 0 : keyAcc(d)); accidentals.set(d, a); return a === before ? '' : sym(a); }
@@ -293,6 +351,7 @@
     }
     function buildPool() {
         positionCursor.clear();
+        chordQueue.length = 0;
         pool = [];
         const [lo, hi] = guitar() ? [22, 46] : v('range').split(',').map(Number);
         const min = n('minFret'), max = fretCeiling();
@@ -316,10 +375,13 @@
     function makeBar() {
         if (chordPractice()) {
             const number = generated++;
-            const chord = v('chordChoice') === 'all' ? chordNames[number % chordNames.length] : v('chordChoice');
-            const event = chordEvent(chord, number);
-            events.push(event);
-            bars.set(number, { number, notes: [event] });
+            const notes = [], duration = chordLength(v('chordDuration'), M);
+            for (let local = 0; local < M; local += duration) {
+                const event = chordEvent(nextChord(), number, local, Math.min(duration, M - local));
+                events.push(event);
+                notes.push(event);
+            }
+            bars.set(number, { number, notes });
             return;
         }
         const number = generated++, notes = [], acc = new Map();
@@ -396,7 +458,7 @@
                 cancelVerticalShuffleAnimation();
                 smartFollow = null;
                 verticalShuffleTarget = null;
-                const first = Math.floor(loop.first / n('barsper'));
+                const first = Math.floor(loop.first / measuresPerSystem());
                 if (first < verticalStartSystem) {
                     verticalStartSystem = first;
                     draw(true);
@@ -671,7 +733,7 @@
     function weights(bar) { return bar.notes.map(e => Math.sqrt(e.d) * 34 + 13 + (e.accidental ? 14 : 0)); }
     function naturalWidth(bar) { return 28 + weights(bar).reduce((a, b) => a + b, 0); }
     function propWidth(bar) { let scale = 40; for (let j = 0; j < bar.notes.length; j++)scale = Math.max(scale, (bar.notes[j + 1]?.accidental ? 44 : 27) / bar.notes[j].d); return 48 + M * scale; }
-    function needed(bar) { return bar.notes[0].chord ? 166 : v('spacing') === 'proportional' ? propWidth(bar) : naturalWidth(bar); }
+    function needed(bar) { return bar.notes[0].chord ? 166 * bar.notes.length : v('spacing') === 'proportional' ? propWidth(bar) : naturalWidth(bar); }
     function rhythmCount(e) {
         const beat = Math.floor(e.local) + 1;
         const subdivision = Math.round((e.local % 1) * 4);
@@ -713,7 +775,8 @@
     }
     function layout(bar, x, w) {
         const first = bar.notes[0];
-        if (first.rest || first.chord) return [{ e: first, x: x + w / 2 }];
+        if (first.chord) return bar.notes.map((e, i) => ({ e, x: x + w * (i + .5) / bar.notes.length }));
+        if (first.rest) return [{ e: first, x: x + w / 2 }];
         // Keep the rest centered and reserve space for inward-facing repeat dots.
         if (bar.number === loop?.first) { x += 14; w -= 14; }
         if (bar.number + 1 === loop?.end) w -= 14;
@@ -725,7 +788,7 @@
             if (inset <= slot - 14) return bar.notes.map((e, j) => ({ e, x: x + inset + j * slot }));
         }
         const prop = v('spacing') === 'proportional', ws = weights(bar), total = ws.reduce((a, b) => a + b, 0); let used = 0; return bar.notes.map((e, j) => { const px = prop ? x + 24 + (w - 48) * e.local / M : x + 14 + (w - 28) * (used + ws[j] * .5) / total; used += ws[j]; return { e, x: px }; }); }
-    function scrollWidth(bar) { return bar.notes[0].chord ? 166 : v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
+    function scrollWidth(bar) { return bar.notes[0].chord ? 166 * bar.notes.length : v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
     function slurPath(group, B, stems) {
         const first = group[0], last = group.at(-1);
         const down = group.filter(it => stems.get(it.e.i)?.down ?? (it.e.p.d - bottom(it.e) >= 4)).length >= group.length / 2;
@@ -766,14 +829,14 @@
                 s += `<circle cx="${at}" cy="${y}" r="9" fill="currentColor"/>` + text(at, y + 4.5, fingers[i], 13, 'white');
             }
         }
-        if (v('scoreLabels') === 'counts') s += text(0, 96, Array.from({length: M}, (_, i) => i + 1).join('  '), 14, 'currentColor');
+        if (v('scoreLabels') === 'counts') s += text(0, 96, Array.from({length: e.d}, (_, i) => e.local + i + 1).join('  '), 14, 'currentColor');
         if (v('scoreLabels') === 'names') for (const p of e.pitches) {
             s += text(70 - p.string * 20, 96, 'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[p.m % 12], 12, 'currentColor');
         }
         return s + '</g>';
     }
     function drawBar(items, B, labelY) {
-        if (items[0].e.chord) return chordDiagram(items[0], B);
+        if (items[0].e.chord) return items.map(item => chordDiagram(item, B)).join('');
         const mode = tabMode();
         if (mode === 'standard') return standardBar(items, B, labelY);
         const combined = mode === 'both';
@@ -826,6 +889,13 @@
         return { B, H };
     }
     const enlargement = 1.2;
+    function measuresPerSystem() {
+        const limit = n('barsper');
+        if (!chordPractice()) return limit;
+        const changes = Math.ceil(M / chordLength(v('chordDuration'), M));
+        const fit = Math.floor((paper.clientWidth || 360) / (changes * 138));
+        return Math.max(1, Math.min(limit, fit));
+    }
     const adaptivePage = () => c('zoom') || v('systems') === 'fill';
     // Keep one copy of each generated event. Pages reference the original bars, not SVG snapshots.
     let pageKey = '', pageIndex = 0;
@@ -853,7 +923,7 @@
     }
     function packPage(first, index) {
         const initialRows = systemsPerPage();
-        const sets = [], limit = n('barsper');
+        const sets = [], limit = measuresPerSystem();
         const barLimit = loadedSection ? loadedSection.bars.length : Infinity;
         let rows = loadedSection ? Math.min(initialRows, Math.max(0, barLimit - first)) : initialRows;
         let next = first;
@@ -895,7 +965,7 @@
     }
     function pageSystems(p) {
         if (adaptivePage()) return packedAt(p).sets;
-        const bpr = n('barsper'), rows = systemsPerPage(), first = p * bpr * rows;
+        const bpr = measuresPerSystem(), rows = systemsPerPage(), first = p * bpr * rows;
         if (loadedSection) {
             const groups = [];
             for (let r = 0; r < rows && first + r * bpr < loadedSection.bars.length; r++) {
@@ -911,7 +981,7 @@
             Array.from({ length: bpr }, (_, j) => barAt(first + r * bpr + j)));
     }
     function verticalSystems() {
-        const bpr = n('barsper'), first = verticalStartSystem * bpr;
+        const bpr = measuresPerSystem(), first = verticalStartSystem * bpr;
         const end = loadedSection ? loadedSection.bars.length : Infinity, sets = [];
         for (let r = 0; r < verticalWindowSystems && first + r * bpr < end; r++) {
             const group = [];
@@ -1015,7 +1085,7 @@
         return verticalRenderedRows ? svg.getBoundingClientRect().height / verticalRenderedRows : 0;
     }
     function maximumVerticalStart() {
-        return loadedSection ? Math.max(0, Math.ceil(loadedSection.bars.length / n('barsper')) - verticalWindowSystems) : Infinity;
+        return loadedSection ? Math.max(0, Math.ceil(loadedSection.bars.length / measuresPerSystem()) - verticalWindowSystems) : Infinity;
     }
     let smartFollow = null;
     let verticalFollowStart = null, verticalFollowTop = 0;
@@ -1091,7 +1161,7 @@
         return row ? Math.floor((paper.scrollTop + row - 1) / row) : 0;
     }
     function beginVerticalFollow() {
-        verticalFollowStart = pos / (M * n('barsper'));
+        verticalFollowStart = pos / (M * measuresPerSystem());
         const row = verticalRowHeight();
         verticalFollowTop = row ? paper.scrollTop / row : 0;
     }
@@ -1122,7 +1192,7 @@
     }
     function alignVerticalPlayhead() {
         if (!verticalMode() || countIn) return;
-        const topSystem = topVisibleVerticalSystem(), firstBar = topSystem * n('barsper');
+        const topSystem = topVisibleVerticalSystem(), firstBar = topSystem * measuresPerSystem();
         const note = active >= 0 ? svg.querySelector(`[data-note="${active}"]`) : null;
         const noteAboveView = note && note.getBoundingClientRect().bottom < paper.getBoundingClientRect().top;
         const playheadAboveSystem = active >= 0 ? events[active]?.measure < topSystem : measure() < firstBar;
@@ -1130,6 +1200,7 @@
         seekVerticalToBar(firstBar);
     }
     function smartScrollProgress(note, position) {
+        if (note.chord && note.local + note.d < M) return null;
         if (!note.rest && !note.chord && note.d !== 4) return null;
         // Finish before the next attack. Musical time keeps the motion in sync with tempo changes.
         const t = Math.max(0, Math.min(1, (position - note.b) / (note.d * 0.9)));
@@ -1148,7 +1219,7 @@
             // Decide once at the onset so a long shuffle cannot trigger a second move mid-hold.
             const start = paper.scrollTop / row;
             // A mid-system hold must leave the rest of that system visible.
-            const nextSystem = Math.floor((note.measure + 1) / n('barsper'));
+            const nextSystem = Math.floor((note.measure + 1) / measuresPerSystem());
             const target = Math.min(start + 1, nextSystem);
             const skip = !!verticalShuffleAnimation || (target - start) * row < 1;
             smartFollow = { note, skip, start, target, lastTop: paper.scrollTop };
@@ -1177,7 +1248,7 @@
         }
         const row = verticalRowHeight();
         if (!row) return;
-        const systemPosition = pos / (M * n('barsper'));
+        const systemPosition = pos / (M * measuresPerSystem());
         if (verticalFollowStart === null) beginVerticalFollow();
         if (systemPosition < verticalFollowStart) {
             beginVerticalFollow();
@@ -1208,7 +1279,7 @@
         const row = verticalRowHeight();
         if (!row) return;
         if (c('smartScroll') && followSmartScroll(row)) return;
-        const currentSystem = Math.floor(measure() / n('barsper'));
+        const currentSystem = Math.floor(measure() / measuresPerSystem());
         const lastVisible = Math.floor((paper.scrollTop + paper.clientHeight - 1) / row);
         const secondLastVisible = Math.max(0, lastVisible - 1);
         if (currentSystem < secondLastVisible) {
@@ -1246,12 +1317,26 @@
     function updateHeading() {
         const displayMode = page() ? 'Page' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
         const audioMode = $('audio').selectedOptions[0].textContent;
-        const exercise = chordPractice() ? 'Chords' : $('key').selectedOptions[0].textContent + (isPentatonic() ? ' pentatonic' : '');
+        const exercise = chordPractice() ? (v('chordChoice') === 'key' ? v('chordKey') + ' chords' : 'Chords') : $('key').selectedOptions[0].textContent + (isPentatonic() ? ' pentatonic' : '');
         $('heading').textContent = instrumentLabel() + ' · ' + exercise + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
         $('heading').title = $('heading').textContent;
     }
     function describe() {
         const chords = chordPractice();
+        if (chords) {
+            const choice = v('chordChoice');
+            $('chordKey').parentElement.hidden = $('chordLevel').parentElement.hidden = choice !== 'key';
+            $('progression').parentElement.hidden = choice !== 'progression';
+            $('customChords').hidden = choice !== 'custom';
+            $('chordOrder').parentElement.hidden = !['all','key','custom'].includes(choice);
+            const selected = selectedChords();
+            for (const symbol of chordNames) {
+                const box = $('useChord' + symbol);
+                box.disabled = choice === 'custom' && selected.length === 1 && box.checked;
+            }
+            $('chordPreview').textContent = selected.join(' · ') +
+                (M === 3 && v('chordDuration') === 'two' ? ' — In 3/4, change on beats 1 and 3.' : '');
+        }
         for (const id of ['singleSettings', 'notePractice', 'noteRhythm']) $(id).hidden = chords;
         for (const id of ['chordSettings', 'chordPracticeHelp']) $(id).hidden = !chords;
         $('spacing').closest('section').hidden = chords;
@@ -1617,7 +1702,7 @@
         else if (nearBottom) shiftVerticalWindow(verticalWindowStep);
         if (!verticalShufflePreviewing) {
             if (scrolledBack && performance.now() < verticalUserScrollUntil && !countIn) {
-                const firstBar = topVisibleVerticalSystem() * n('barsper');
+                const firstBar = topVisibleVerticalSystem() * measuresPerSystem();
                 verticalSelectedBar = started && !running ? firstBar : null;
                 seekVerticalToBar(firstBar, true);
             } else alignVerticalPlayhead();
@@ -1734,12 +1819,19 @@
             !['normal', 'major', 'minor'].includes(s.guitarScale ?? 'normal') ||
             !fretOptions.includes(s.minFret) || !fretOptions.includes(s.maxFret) || s.minFret > s.maxFret)) return false;
         if (s.guitarPractice === 'chords') {
-            if (!isGuitar || !(s.chordChoice === 'all' || chordNames.includes(s.chordChoice))) return false;
+            if (!isGuitar || !chordModes.includes(s.chordChoice)) return false;
+            const { chordKey = 'G', chordLevel = '1', progression = 'pop', customChords = defaultChords,
+                chordOrder = 'cycle', chordDuration = 'bar' } = s;
+            if (!Object.hasOwn(chordKeys, chordKey) || !['1','2','3'].includes(chordLevel) ||
+                !Object.hasOwn(progressions, progression) || !['cycle','random'].includes(chordOrder) ||
+                !['bar','two','beat'].includes(chordDuration) || !Array.isArray(customChords) || !customChords.length ||
+                !customChords.every(symbol => chordNames.includes(symbol))) return false;
+            const allowed = chordSet(s.chordChoice, chordKey, chordLevel, progression, customChords);
+            const duration = chordLength(chordDuration, s.meter), count = Math.ceil(s.meter / duration);
             return item.bars.every((bar, index) => {
-                const note = bar?.notes?.[0];
-                return bar?.number === index && Array.isArray(bar.notes) && bar.notes.length === 1 &&
-                    note?.i === index && note.local === 0 && note.d === s.meter && !note.rest &&
-                    chordNames.includes(note.chord) && (s.chordChoice === 'all' || s.chordChoice === note.chord);
+                return bar?.number === index && Array.isArray(bar.notes) && bar.notes.length === count &&
+                    bar.notes.every((note, i) => note?.i === index * count + i && note.local === i * duration &&
+                        note.d === Math.min(duration, s.meter - note.local) && !note.rest && allowed.includes(note.chord));
             });
         }
         function validPosition(p) {
@@ -1821,6 +1913,7 @@
                 notation: v('notation'), minFret: n('minFret'), maxFret: n('maxFret'),
                 fingering: v('fingering'), guitarScale: v('guitarScale'),
                 guitarPractice: chordPractice() ? 'chords' : 'notes', chordChoice: v('chordChoice'),
+                ...chordOptions(),
                 durations: checks.filter(el => el.checked && !el.disabled).map(el => Number(el.dataset.d))
             },
             bars: result
@@ -1854,6 +1947,12 @@
             $('notation').value = s.notation;
             $('guitarPractice').value = s.guitarPractice || 'notes';
             $('chordChoice').value = s.chordChoice || 'all';
+            if (chordPractice()) {
+                for (const [id, fallback] of Object.entries({ chordKey: 'G', chordLevel: '1', progression: 'pop', chordOrder: 'cycle', chordDuration: 'bar' })) {
+                    $(id).value = s[id] ?? fallback;
+                }
+                for (const symbol of chordNames) $('useChord' + symbol).checked = (s.customChords ?? defaultChords).includes(symbol);
+            }
             $('fingering').value = s.fingering || 'full';
             $('guitarScale').value = s.guitarScale || 'normal';
             $('minFret').value = s.minFret;
@@ -1885,7 +1984,7 @@
             const measureAccidentals = new Map();
             const notes = bar.notes.map(note => {
                 if (note.chord) {
-                    const chord = chordEvent(note.chord, bar.number);
+                    const chord = chordEvent(note.chord, bar.number, note.local, note.d);
                     events.push(chord);
                     return chord;
                 }
@@ -2152,6 +2251,9 @@
     }
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
+    for (const id of ['chordKey','chordLevel','chordOrder','chordDuration','progression','customChords']) {
+        $(id).addEventListener('change', () => { reset(); save(); });
+    }
     $('guitarScale').addEventListener('change', () => {
         if (v('guitarScale') !== 'normal' && v('key') === 'Chromatic') $('key').value = 'C';
         reset(); save();
