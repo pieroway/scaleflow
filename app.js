@@ -49,7 +49,7 @@
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
             select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
             `<div id="guitarSettings" hidden><p>Standard tuning · E2 A2 D3 G3 B3 E4<br>0 is an open string. Guitar sounds one octave below written pitch.</p>` +
-            select('notation', 'Guitar notation', [['both', 'Standard + TAB'], ['standard', 'Standard'], ['tab', 'TAB']], 'both') +
+            select('notation', 'Guitar notation', [['both', 'TAB with standard notation'], ['standard', 'Standard'], ['tab', 'TAB only']], 'both') +
             grid(select('minFret', 'Minimum fret', fretOptions, 0), select('maxFret', 'Maximum fret', fretOptions, 4)) +
             `<p id="guitarRange"></p></div><div id="writtenSettings">` + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
@@ -555,13 +555,13 @@
         const grand = grandStaff(), step = grand ? 9 : 6;
         const keyX = grand ? 76 : 63;
         const meterX = keyX + (grand ? 14 : 10) + (showKey ? Math.abs(sigs[v('key')]) * step : 0);
-        return { clefOffset: grand ? 10 : 0, keyX, step, meterX, width: meterX + (grand ? 23 : 17) };
+        return { clefOffset: grand ? 10 : tabMode() === 'both' ? 6 : 0, keyX, step, meterX, width: meterX + (grand ? 23 : 17) };
     }
     const prefixWidth = (showKey = true) => tabMode() === 'tab' ? 85 : braceSpacing() + staffOpening(showKey).width;
     function prefix(B, meter, showKey, ghost, bass) {
         const { clefOffset, keyX, step, meterX } = staffOpening(showKey);
         let s = `<g transform='translate(${braceSpacing()} ${B - 154})'>`;
-        s += glyph(clefOffset + (bass ? 30 : 28), bass ? 118 : 142, bass ? '\uE062' : '\uE050', grandStaff() ? 60 : 72);
+        s += glyph(clefOffset + (bass ? 30 : 28), bass ? 118 : 142, bass ? '\uE062' : '\uE050', grandStaff() || tabMode() === 'both' ? 60 : 72);
         const k = sigs[v('key')], ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]);
         if (showKey) {
             s += ghost ? "<g opacity='.28'>" : '<g>';
@@ -574,15 +574,21 @@
     function tabStaff(right, B, meter) {
         const top = B + tabTop();
         let s = '<g class="tabStaff">';
-        for (let i = 0; i < 6; i++) s += line(10, top + i * stringGap, right, top + i * stringGap, '#777');
-        s += `<rect x="17" y="${top + 7}" width="${meter && tabMode() === 'tab' ? 54 : 24}" height="62" fill="white"/>`;
-        for (let i = 0; i < 3; i++) s += text(29, top + 24 + i * 20, 'TAB'[i], 19);
+        const base = top + 5 * stringGap;
+        s += line(2, B - 48, 2, base, '#111', 4) + line(10, B - 48, 10, base);
+        for (let i = 0; i < 6; i++) s += line(2, top + i * stringGap, right, top + i * stringGap);
+        s += `<rect x="21" y="${top + 1}" width="${meter && tabMode() === 'tab' ? 50 : 26}" height="73" fill="white"/>`;
+        for (let i = 0; i < 3; i++) s += text(34, top + 22 + i * 24, 'TAB'[i], 26);
         if (meter && tabMode() === 'tab') s += text(57, top + 34, M, 22) + text(57, top + 57, 4, 22);
         return s + '</g>';
     }
+    function barline(x, B) {
+        if (tabMode() !== 'both') return line(x, B - 48, x, B + staffGap(), '#222', 1.6);
+        return line(x, B - 48, x, B, '#222', 1.6) + line(x, B + tabTop(), x, B + staffGap(), '#222', 1.6);
+    }
     function drawStaves(right, B, meter, showKey, ghost) {
         if (tabMode() === 'tab') return tabStaff(right, B, meter);
-        const left = 10 + braceSpacing();
+        const left = tabMode() === 'both' ? 2 : 10 + braceSpacing();
         const row = (y, bass) => staff(left, right, y) + prefix(y, meter, showKey, ghost, bass);
         if (!grandStaff()) return row(B, v('clef') === 'bass') + (tabMode() === 'both' ? tabStaff(right, B, false) : '');
         const brace = `<path transform='translate(0 ${B - 48})' fill='currentColor'
@@ -855,7 +861,7 @@
                 if (c('numbers')) s += text(x + 3, y - 72, bar.number + 1, 11, '#69727a', 'start');
                 s += drawBar(layout(bar, x, w), y, y - B + H - 12);
                 x += w;
-                if (c('bars')) s += line(x, y - 48, x, y + staffGap(), '#222', 1.6);
+                if (c('bars')) s += barline(x, y);
             }
             if (scale < 1) s += '</g>';
         }
@@ -894,7 +900,7 @@
                 s += repeatMark(br, x, w, B + 12);
                 if (c('numbers')) s += text(x + 5, B - 60, k + 1, 11, '#69727a', 'start');
                 s += drawBar(layout(br, x, w), B + 12, h - 10);
-                if (c('bars')) s += line(x + w, B - 36, x + w, B + 12 + staffGap(), '#222', 1.6);
+                if (c('bars')) s += barline(x + w, B + 12);
             }
             origin += w;
         }
@@ -1794,6 +1800,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.101', 'Guitar TAB now pairs a bold six-string staff with aligned standard notation. Choose TAB only for a single staff.'],
         ['1.1.100', 'Guitar exercises cycle through alternate strings and frets for each pitch. Choose Chromatic to practice every position in your fret range.'],
         ['1.1.99', 'Practice single notes on acoustic, classical or clean electric guitar. Choose standard notation, TAB or both and set your fret range.'],
         ['1.1.98', 'Grayscale buttons now take up less space. Both themes highlight the current note or rest in red.'],

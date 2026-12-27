@@ -16,10 +16,10 @@ const { positionsFor, buildPool, makeBar, sigs, midi } = vm.runInNewContext(
     '({positionsFor, buildPool, makeBar, sigs, midi})', state);
 const open = [64, 59, 55, 50, 45, 40];
 Object.assign(state, { active: 0, manual: new Map(), performance });
-const { drawStaves, drawBar, validSavedSection } = vm.runInNewContext(
+const { drawStaves, drawBar, barline, validSavedSection } = vm.runInNewContext(
     part('const grandStaff =', 'let ctx =') + part('function name(', 'function rangeName(') +
     part('const glyph =', 'function metrics()') + part('function validSavedSection(', 'function refreshSavedSections(') +
-    '({drawStaves, drawBar, validSavedSection})', Object.assign(state, { presets: { acoustic: true } }));
+    '({drawStaves, drawBar, barline, validSavedSection})', Object.assign(state, { presets: { acoustic: true } }));
 Object.assign(settings, { clef: 'treble', key: 'C', scoreLabels: 'none' });
 const note = { i: 0, d: 1, local: 0, slurEnd: null, p: { d: 30, a: 0, m: 64, string: 6, fret: 12 } };
 for (const notation of ['both', 'standard', 'tab']) {
@@ -27,6 +27,11 @@ for (const notation of ['both', 'standard', 'tab']) {
     const staff = drawStaves(500, 100, true, true, false);
     const bar = drawBar([{ e: note, x: 120 }], 100, 290);
     assert.equal(staff.includes('tabStaff'), notation !== 'standard');
+    if (notation === 'both') {
+        assert.match(staff, /M2 52L2 247/);
+        assert.match(staff, /M10 52L10 247/);
+        assert.match(barline(250, 100), /M250 52L250 100.*M250 172L250 247/);
+    }
     assert.equal(bar.includes('string 6, fret 12'), notation !== 'standard');
     assert.equal(bar.includes('<ellipse'), notation !== 'tab');
     assert.equal(bar.match(/data-note=/g).length, notation === 'both' ? 2 : 1);

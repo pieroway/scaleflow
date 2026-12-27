@@ -3,6 +3,7 @@
 
 #writtenSettings,#guitarSettings{display:contents}
 .tabStaff,.tabNote{font-weight:650;font-variant-numeric:tabular-nums}
+.tabStaff{font-weight:900;fill:#111}
 .tabNote [font-family="Bravura"]{font-weight:normal}
 #edge,#grip{display:none}
 @media (max-width:767px), (hover:none) and (pointer:coarse), (orientation:landscape) and (max-height:500px) and (max-width:960px){
