@@ -837,7 +837,9 @@
         const meterX = keyX + (grand ? 14 : 10) + (showKey ? Math.abs(sigs[v('key')]) * step : 0);
         return { clefOffset: grand ? 10 : tabMode() === 'both' ? 6 : 0, keyX, step, meterX, width: meterX + (grand ? 23 : 17) };
     }
-    const prefixWidth = (showKey = true) => tabMode() === 'chords' ? 10 : tabMode() === 'tab' ? 85 : braceSpacing() + staffOpening(showKey).width;
+    // Single staves already start at x=10. TAB and the grand-staff brace start at the edge.
+    const openingInset = () => grandStaff() || ['tab', 'both'].includes(tabMode()) ? 10 : 0;
+    const prefixWidth = (showKey = true) => openingInset() + (tabMode() === 'chords' ? 10 : tabMode() === 'tab' ? 85 : braceSpacing() + staffOpening(showKey).width);
     function prefix(B, meter, showKey, ghost, bass) {
         const { clefOffset, keyX, step, meterX } = staffOpening(showKey);
         let s = `<g transform='translate(${braceSpacing()} ${B - 154})'>`;
@@ -868,6 +870,11 @@
         return line(x, B - 48, x, B, '#222', 1.6) + line(x, B + tabTop(), x, B + staffGap(), '#222', 1.6);
     }
     function drawStaves(right, B, meter, showKey, ghost) {
+        const inset = openingInset();
+        const staves = staffContent(right - inset, B, meter, showKey, ghost);
+        return inset ? `<g transform="translate(${inset} 0)">${staves}</g>` : staves;
+    }
+    function staffContent(right, B, meter, showKey, ghost) {
         if (tabMode() === 'chords') return '';
         if (tabMode() === 'tab') return tabStaff(right, B, meter);
         const left = tabMode() === 'both' ? 2 : 10 + braceSpacing();
@@ -2480,6 +2487,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.29.1', 'TAB and grand staff systems now have a small left margin matching the right margin.'],
         ['1.29.0', 'Mixed chords last at least one beat while melodies can use sixteenth notes. Try sixteenth-note down-up strumming in Chords or Mixed mode.'],
         ['1.28.1', 'At 30% horizontal spacing, measures are another third narrower. Closely spaced chord diagrams alternate between two rows.'],
         ['1.28.0', 'Choose up to four chords per selected measure in Mixed notes and chords. Place them at the start, at the end or in random positions.'],

@@ -27,6 +27,8 @@ for (const notation of ['both', 'standard', 'tab']) {
     const staff = drawStaves(500, 100, true, true, false);
     const bar = drawBar([{ e: note, x: 120 }], 100, 290);
     assert.equal(staff.includes('tabStaff'), notation !== 'standard');
+    assert.equal(staff.startsWith('<g transform="translate(10 0)">'), notation !== 'standard');
+    if (notation !== 'standard') assert.match(staff, /L490 /);
     if (notation === 'both') {
         assert.match(staff, /M2 52L2 247/);
         assert.match(staff, /M10 52L10 247/);

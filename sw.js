@@ -1,4 +1,4 @@
-const APP_VERSION='1.29.0';
+const APP_VERSION='1.29.1';
 const CACHE=`scaleflow-v${APP_VERSION}`;
 const FILES=['./','./index.html','./docs/full-fretboard.html','./docs/full-fretboard.pdf','./docs/full-fretboard-tab.pdf',`./style.css?v=${APP_VERSION}`,`./app.js?v=${APP_VERSION}`,'./samples/manifest.json','./manifest.webmanifest','./fonts/Bravura.woff2','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);const response=await fetch('./samples/manifest.json',{cache:'reload'});if(!response.ok)throw Error('Sample list unavailable');const manifest=await response.json();const files=[...new Set(Object.values(manifest).flat().map(item=>'./samples/'+item.file))];const assets=[...FILES,...files].map(url=>new Request(url,{cache:'reload'}));await cache.addAll(assets);await self.skipWaiting();})()));

@@ -26,8 +26,9 @@ assert.ok(metrics().H > y(18));
 settings.key = 'D';
 assert.match(staff(), /M16 52L16 208/);
 assert.equal(staff().split("translate(6 ").length - 1, 2);
-assert.equal(prefixWidth(false), 119);
-assert.equal(prefixWidth(), 137);
+assert.match(staff(), /^<g transform="translate\(10 0\)">/);
+assert.equal(prefixWidth(false), 129);
+assert.equal(prefixWidth(), 147);
 for (const x of [76, 85, 108]) {
     assert.equal(staff().split(`<text x='${x}'`).length - 1, x === 108 ? 4 : 2);
 }
