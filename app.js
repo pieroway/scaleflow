@@ -907,7 +907,10 @@
     }
     function layout(bar, x, w, scrolling = false) {
         const first = bar.notes[0];
-        if (first.chord && !first.mixed) return bar.notes.map((e, i) => ({ e, x: x + w * (i + .5) / bar.notes.length }));
+        if (first.chord && !first.mixed) {
+            if (scrolling) return bar.notes.map(e => ({ e, x: x + 83 + w * e.local / M }));
+            return bar.notes.map((e, i) => ({ e, x: x + w * (i + .5) / bar.notes.length }));
+        }
         if (scrolling && v('spacing') === 'proportional') {
             // A fixed lead-in keeps beat one clear of the barline without shortening the last beat.
             const inset = mixedPractice() ? 52 : 30;
@@ -937,7 +940,12 @@
         }
         const prop = v('spacing') === 'proportional', ws = weights(bar), total = ws.reduce((a, b) => a + b, 0); let used = 0; return bar.notes.map((e, j) => { const px = prop ? x + 24 + (w - 48) * e.local / M : x + 14 + (w - 28) * (used + ws[j] * .5) / total; used += ws[j]; return { e, x: px }; }); }
     function scrollWidth(bar) {
-        if (v('spacing') === 'proportional' && !chordPractice()) {
+        if (chordPractice()) {
+            // The final chord can be shorter, e.g. beats 1 and 3 in 3/4.
+            const duration = chordLength(v('chordDuration'), M);
+            return 166 * M / (M % duration || duration);
+        }
+        if (v('spacing') === 'proportional') {
             // Reserve room for the shortest possible slot, even in bars without a chord.
             return M * (mixedPractice() ? (v('mixLength') === 'rhythm' ? 384 : 272) : 192);
         }
@@ -2386,6 +2394,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.26.2', 'Horizontal guitar chord diagrams follow the beat in 3/4 when chords change on beats 1 and 3.'],
         ['1.26.1', 'Horizontal scrolling with Proportional spacing keeps measures equally wide and positions notes and mixed chords by beat, including across barlines.'],
         ['1.26.0', 'Choose Sampled instrument for steel-string acoustic, nylon-string classical and clean electric guitar. The samples work for single notes, chords, strumming and picking.'],
         ['1.25.4', 'Measure numbers now sit above the opening barline in both full fretboard views and their printable PDFs.'],

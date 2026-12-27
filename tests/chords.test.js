@@ -92,6 +92,10 @@ shuffled.forEach((event, i) => {
 });
 const items = layout(state.bars.get(0), 0, 332);
 assert.deepEqual(Array.from(items, item => item.x), [83, 249]);
+const scrollingWidth = state.scrollWidth(state.bars.get(0));
+const diagrams = [0, 1].flatMap(i => Array.from(
+    layout(state.bars.get(i), i * scrollingWidth, scrollingWidth, true), item => item.x));
+assert.deepEqual(diagrams, [83, 415, 581, 913]);
 assert.equal(drawBar(items, 90, 190).match(/chordDiagram/g).length, 2);
 Object.assign(saved.settings, { chordChoice: 'custom', chordDuration: 'two', customChords });
 saved.bars = [state.bars.get(0)];

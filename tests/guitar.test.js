@@ -116,7 +116,7 @@ mixedSection.settings.chordChoice = 'D';
 assert.ok(!validSavedSection(mixedSection));
 
 // Check measure boundaries, chord-only progression order, and all notation views.
-Object.assign(settings, { mixFrequency: '100', chordChoice: 'progression', progression: 'pop' });
+Object.assign(settings, { mixFrequency: '100', chordChoice: 'progression', progression: 'pop', spacing: 'proportional' });
 state.c = id => ['ties','slurs','beams','mixDiagrams'].includes(id);
 state.durs = [1, .5, .25];
 for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
@@ -138,6 +138,21 @@ for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
                 const svg = drawBar(layout(bar, 0, 900), 220, 410);
                 assert.match(svg, /chordDiagram/);
                 assert.doesNotMatch(svg, /NaN|undefined/);
+                const width = state.scrollWidth(bar);
+                const scrolling = layout(bar, 0, width, true);
+                const rendered = drawBar(scrolling, 220, 410);
+                for (const { e, x } of scrolling) {
+                    assert.equal(x - scrolling[0].x, width * e.local / meter);
+                    if (e.mixed) {
+                        assert.ok(x >= 42 && x <= width - 42);
+                        assert.ok(rendered.includes('translate(' + x + ' '));
+                    }
+                    if (notation !== 'standard') {
+                        for (const p of e.pitches || [e.p]) {
+                            assert.match(rendered, new RegExp(`<text x=['"]${x}['"][^>]*>${p.fret}</text>`));
+                        }
+                    }
+                }
             }
         }
     }
