@@ -86,7 +86,8 @@ for (const mixed of [false, true]) {
             state.n = id => id === 'mixCount' ? 1 : percent;
             const adjusted = state.scrollWidth(state.barAt(1));
             assert.equal(adjusted, width * percent / 100);
-            assert.ok(adjusted * shortest / state.M >= (mixed ? 96 : 48));
+            assert.ok(adjusted * shortest / state.M >= (mixed ? 66 : 48));
+            if (mixed) assert.ok(adjusted / state.M >= 96);
         }
     }
 }

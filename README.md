@@ -44,14 +44,14 @@ The diagram runs from low E on the left to high E on the right. The thick top li
 
 Choose **Playing pattern** under Instrument. Try Am in 4/4 at 60 BPM with one chord per measure. Tap the diagram or press **Start** and follow the highlighted beat. Switching patterns keeps your current chord sequence. Saved sections include the pattern, and older sections use **All strings together**.
 
-- **Strumming** offers downstrokes, alternating strokes and a syncopated rhythm. Count *1 & 2 & 3 & 4 &*. A downstroke (↓) sweeps from low to high, an upstroke (↑) reverses direction and a dash lets the strings ring. A chord change on a dash adds a downstroke.
+- **Strumming** includes sixteenth notes (↓ ↑ ↓ ↑ per beat, counted *1 e & a*). For downstrokes, eighth-note alternating strokes and the syncopated pattern, use eighth-note counts. Count *1 & 2 & 3 & 4 &*. A downstroke (↓) sweeps from low to high, an upstroke (↑) reverses direction and a dash lets the strings ring. A chord change on a dash adds a downstroke.
 - **Arpeggios** pick one string per eighth note, moving low to high, high to low, or up and back. Follow the string numbers under the diagram. String 6 is low E and string 1 is high E. The pattern skips muted strings and restarts on each chord.
 
 ### Mixed notes and chords
 
-Choose **Mixed notes and chords** under **Settings → Instrument → Guitar practice**. Set the percentage of measures that contain a chord (10%, 25%, 50%, 75% or every measure). Set **Chords per selected measure** from one up to the number of beats in the measure. Start and End group the chords together. Random chooses distinct positions. If the duration cannot fit the selected count, it switches to one beat. **Follow rhythm** replaces a melody note with a chord of the same duration. You can also reserve one beat, two beats or the whole measure.
+Choose **Mixed notes and chords** under **Settings → Instrument → Guitar practice**. Set the percentage of measures that contain a chord (10%, 25%, 50%, 75% or every measure). Set **Chords per selected measure** from one up to the number of beats in the measure. Start and End group the chords together. Random chooses distinct positions. If the duration cannot fit the selected count, it switches to one beat. **Follow rhythm** groups short notes into whole beats for chord changes. Melody notes can still be as short as a sixteenth. You can also reserve one beat, two beats or the whole measure.
 
-The melody uses your practice key, pattern and fret limits. Chords use the selected open shapes, with all sounding strings played together. The chord sequence advances independently of the melody. Read stacked pitches and fret numbers at the same horizontal position. Turn on **Show chord diagrams** to see fingerings above the music.
+The melody uses your practice key, pattern and fret limits. Chords use the selected open shapes, with simultaneous notes or sixteenth-note strumming under **Chord playback**. The chord sequence advances independently of the melody. Read stacked pitches and fret numbers at the same horizontal position. Turn on **Show chord diagrams** to see fingerings above the music.
 
 For three measures of ascending A minor pentatonic and a fourth measure of Am, use the single-note setup below, select **Am**, set **Measures with a chord** to **25%** and choose **Whole measure**. Set four measures per system.
 

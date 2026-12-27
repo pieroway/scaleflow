@@ -110,6 +110,9 @@ function attacks(style, remaining = null) {
 }
 const frequencies = voices => voices.map(o => Math.round(o.frequency.value));
 const alternating = attacks('alternate');
+const fast = attacks('sixteenth');
+assert.equal(fast.length, 80);
+assert.ok(Math.abs(fast[5].startAt - fast[0].startAt - state.beat / 4) < 1e-6);
 assert.equal(alternating.length, 40);
 assert.deepEqual(frequencies(alternating.slice(0, 10)), [110,165,220,262,330,330,262,220,165,110]);
 assert.ok(alternating.every((node, i) => !i || node.startAt > alternating[i-1].startAt));
@@ -143,4 +146,8 @@ for (const inst of ['acoustic', 'classical', 'electric']) {
         assert.ok(played.every(n => n.buffer && n.stopAt > n.startAt));
         assert.equal(new Set(played.map(n => n.startAt)).size, style === 'together' ? 1 : count);
     }
+    settings.mixStrum = 'sixteenth';
+    const beforeMixed = nodes.length;
+    playAlong({ ...am, mixed: true, d: 1 }, .1);
+    assert.equal(nodes.length - beforeMixed, 20);
 }

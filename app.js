@@ -28,20 +28,22 @@
         together: 'All strings together',
         down: 'Strum · down on each beat',
         alternate: 'Strum · down and up',
+        sixteenth: 'Strum · sixteenth notes',
         folk: 'Strum · syncopated',
         rising: 'Arpeggio · low to high',
         falling: 'Arpeggio · high to low',
         bounce: 'Arpeggio · up and back'
     };
-    // One slot per eighth note. Strums follow the measure, picking starts on each new chord.
+    // Strums follow the measure, picking starts on each new chord.
     function chordSteps(e, style) {
         const strings = e.pitches;
-        const pattern = { down: 'D-', alternate: 'DU', folk: 'D-DU-UDU' }[style];
+        const pattern = { down: 'D-', alternate: 'DU', sixteenth: 'DU', folk: 'D-DU-UDU' }[style];
+        const subdivisions = patternSlots(style);
         const steps = [];
-        for (let slot = 0; slot < e.d * 2; slot++) {
-            const at = slot / 2;
+        for (let slot = 0; slot < e.d * subdivisions; slot++) {
+            const at = slot / subdivisions;
             if (pattern) {
-                let action = pattern[(e.local * 2 + slot) % pattern.length];
+                let action = pattern[(e.local * subdivisions + slot) % pattern.length];
                 if (!slot && action === '-') action = 'D';
                 const pitches = action === '-' ? [] : action === 'U' ? [...strings].reverse() : strings;
                 steps.push({ at, action, pitches });
@@ -55,6 +57,7 @@
         }
         return steps;
     }
+    function patternSlots(style) { return style === 'sixteenth' ? 4 : 2; }
     // Each row adds to the previous level. Only use shapes in the open chord library.
     const chordKeys = {
         C:  [['C','G','Am'], ['Em','Dm'], ['G7','Am7','Dm7','Em7']],
@@ -188,8 +191,9 @@
             select('mixCount', 'Chords per selected measure', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], 1) +
             select('mixPlacement', 'Chord placement', [['end','End of measure'],['start','Start of measure'],['random','Random']], 'end') +
             select('mixLength', 'Chord duration', [['rhythm','Follow rhythm'],['1','One beat'],['2','Two beats'],['bar','Whole measure']], 'rhythm') +
+            select('mixStrum', 'Chord playback', [['together','All strings together'],['sixteenth',chordStyles.sixteenth]], 'together') +
             check('mixDiagrams', 'Show chord diagrams') +
-            '<p>Fret limits apply to single notes. Chords use open shapes and sound together. Set the melody key under Practice.</p></div>' +
+            '<p>Chords last at least one beat. Sixteenth-note strumming plays four strokes per beat on the same shape. Fret limits apply to single notes.</p></div>' +
             '<div id="chordSettings" hidden>' +
             select('chordChoice', 'Chord exercise', [['all', 'All 17 chords'], ['key', 'By key'], ['custom', 'Choose chords'], ['progression', 'Progression'], ...chordNames], 'all') +
             select('chordKey', 'Chord key', [['G','G major'], ['C','C major'], ['D','D major'], ['Am','A minor'], ['Em','E minor']], 'G') +
@@ -448,14 +452,24 @@
         }
         const slots = [];
         if (v('mixLength') === 'rhythm') {
-            const shortest = Math.min(...durs);
+            // Reserve whole beats for changes. Subdivide unselected beats for the melody.
+            const shortest = Math.max(1, Math.min(...durs));
+            const groups = [];
             for (let b = 0; b < M;) {
-                const reserve = Math.max(0, count - slots.length - 1) * shortest;
-                const d = chooseDuration(b, M - reserve);
-                slots.push({ b, d });
+                const reserve = Math.max(0, count - groups.length - 1) * shortest;
+                const d = Math.max(1, chooseDuration(b, M - reserve));
+                groups.push({ b, d });
                 b += d;
             }
-            for (const i of pickSlots(slots.length)) slots[i].chord = true;
+            const chosen = pickSlots(groups.length);
+            for (const [i, group] of groups.entries()) {
+                if (chosen.includes(i)) slots.push({ ...group, chord: true });
+                else for (let b = group.b; b < group.b + group.d;) {
+                    const d = chooseDuration(b, group.b + group.d);
+                    slots.push({ b, d });
+                    b += d;
+                }
+            }
         } else {
             const length = v('mixLength') === 'bar' ? M : n('mixLength');
             // Choose distinct beats, then expand each chord to its requested length.
@@ -678,7 +692,7 @@
         if (!ctx || ctx.state !== 'running' || !n('vol') || (!click && (!e || e.rest))) return false;
         if (!click && e.pitches) {
             const start = ctx.currentTime + Math.max(.004, delay);
-            const style = e.mixed ? 'together' : v('chordStyle') || 'together';
+            const style = v(e.mixed ? 'mixStrum' : 'chordStyle') || 'together';
             if (style !== 'together') {
                 const elapsed = playback && remaining !== null ? held(e) * beat - remaining : 0;
                 playPattern(e, style, start, elapsed);
@@ -918,8 +932,7 @@
     }
     function staggerDiagrams(w) {
         if (!mixedPractice() || !c('mixDiagrams')) return false;
-        const duration = v('mixLength') === 'rhythm' ? Math.min(1, ...durs) : 1;
-        return w < 102 || (n('mixCount') > 1 && w * duration / M < 102);
+        return w < 102 || (n('mixCount') > 1 && w / M < 102);
     }
     function layout(bar, x, w, scrolling = false, measureIndex = bar.number) {
         const first = bar.notes[0];
@@ -941,7 +954,7 @@
             return bar.notes.map(e => {
                 const onset = x + inset + w * e.local / M;
                 // Shift fixed-duration chords together so the first diagram cannot crowd the next.
-                const anchor = v('mixLength') === 'rhythm' ? onset : onset + Math.max(0, margin - inset);
+                const anchor = onset + Math.max(0, margin - inset);
                 const diagramX = diagrams && e.mixed ? Math.max(x + margin, Math.min(anchor, x + w - margin)) : undefined;
                 const upper = stagger && e.mixed && chordIndex++ % 2 === 1;
                 return { e, x: onset, diagramX, upper, tabSize };
@@ -982,11 +995,10 @@
             const shortest = Math.min(...durs, mixed ? 1 : M);
             const chordSlot = diagrams ? 96 : 72;
             const noteSlot = diagrams ? 66 : mixed ? 54 : 48;
-            const chordDuration = v('mixLength') === 'rhythm' ? shortest : 1;
-            const preferred = Math.max(72, 1.25 * noteSlot / shortest, mixed ? 1.25 * chordSlot / chordDuration : 0);
+            const preferred = Math.max(72, 1.25 * noteSlot / shortest, mixed ? 1.25 * chordSlot : 0);
             const percent = n('scrollSpacing');
             const multiple = mixed && n('mixCount') > 1;
-            const required = multiple ? M * (diagrams ? 102 : 64) / chordDuration : diagrams ? 102 : 0;
+            const required = multiple ? M * (diagrams ? 102 : 64) : diagrams ? 102 : 0;
             if (percent >= 80) return Math.max(required, M * preferred * percent / 100);
             // Below the original range, interpolate toward a legible compact layout.
             // TAB needs room for two digits, standard notation also needs accidentals.
@@ -1019,16 +1031,17 @@
     }
     function patternRow(e, style) {
         const steps = chordSteps(e, style);
-        const width = Math.min(24, 144 / steps.length);
+        const columns = Math.min(8, steps.length);
+        const width = Math.min(24, 144 / columns);
         const y = v('scoreLabels') === 'names' ? 119 : 101;
         return steps.map(({ at, action }, i) => {
-            const x = (i - (steps.length - 1) / 2) * width;
-            const count = i % 2 ? '&amp;' : e.local + at + 1;
+            const x = (i % columns - (columns - 1) / 2) * width;
+            const count = ['','e','&amp;','a'][(at % 1) * 4] || e.local + at + 1;
             const icon = action === 'D' || action === 'U'
                 ? `<path d="M0 -6V6 M-4 2L0 6L4 2" transform="translate(0 -6) scale(1 ${action === 'U' ? -1 : 1})"
                     fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
                 : text(0, 1, action === '-' ? '–' : action, 16, 'currentColor');
-            return `<g class="patternStep" data-slot="${i}" transform="translate(${x} ${y})">
+            return `<g class="patternStep" data-slot="${i}" transform="translate(${x} ${y + 40 * Math.floor(i / columns)})">
                 <rect x="-8.5" y="-15" width="17" height="36" rx="4"/>
                 ${icon}
                 ${text(0, 17, count, 12, 'currentColor')}</g>`;
@@ -1173,7 +1186,8 @@
         if (tabMode() === 'chords') {
             const pattern = v('chordStyle') !== 'together';
             const labels = v('scoreLabels');
-            return { B: 90, H: pattern ? (labels === 'names' ? 254 : 236) : (labels === 'none' ? 184 : 204) };
+            const extraRow = v('chordStyle') === 'sixteenth' && chordLength(v('chordDuration'), M) > 2 ? 40 : 0;
+            return { B: 90, H: pattern ? (labels === 'names' ? 254 : 236) + extraRow : (labels === 'none' ? 184 : 204) };
         }
         const [lo, hi] = v('range').split(',').map(Number);
         const mixed = v('guitarPractice') === 'mixed' && guitar();
@@ -1600,7 +1614,7 @@
         svg.innerHTML = data.s;
     }
     function highlightPattern(index, elapsedBeats) {
-        const slot = Math.floor(elapsedBeats * 2);
+        const slot = Math.floor(elapsedBeats * patternSlots(v('chordStyle')));
         const selector = `[data-note="${index}"] .patternStep[data-slot="${slot}"]`;
         if (svg.querySelector(selector + '.current')) return;
         for (const step of svg.querySelectorAll('.patternStep.current')) step.classList.remove('current');
@@ -1641,7 +1655,8 @@
             $('chordOrder').parentElement.hidden = !['all','key','custom'].includes(choice);
             const style = v('chordStyle');
             $('patternHelp').hidden = mixed || style === 'together';
-            $('patternHelp').textContent = ['down','alternate','folk'].includes(style)
+            $('patternHelp').textContent = style === 'sixteenth' ? 'Count 1 e & a. Strum ↓ ↑ ↓ ↑ on each beat without changing the chord.'
+                : ['down','alternate','folk'].includes(style)
                 ? '↓ Downstroke · ↑ Upstroke · – Let ring. Count each beat and its “&”.'
                 : 'Pick the numbered strings on each beat and “&”. String 6 is low E. String 1 is high E.';
             const selected = selectedChords();
@@ -2153,18 +2168,19 @@
         const e = get(i), g = version;
         if (countIn || !e || e.rest || v('audio') === 'silent') return;
         if (!await enableAudio() || g !== version || countIn) return;
-        const pattern = e.chord && !e.mixed && v('chordStyle') !== 'together';
+        const pattern = e.chord && v(e.mixed ? 'mixStrum' : 'chordStyle') !== 'together';
         if (pattern && !running) stopSounds();
         const seconds = beat, dur = pattern ? e.d * seconds : Math.min(1.5, e.d * seconds * .92);
         if (!sound(e, false, 0, false, dur)) return;
         const start = performance.now(), until = start + dur * 1000;
         manual.set(i, until);
         draw(true);
-        if (pattern && !running) {
-            for (let slot = 0; slot < e.d * 2; slot++) {
+        if (pattern && !e.mixed && !running) {
+            const subdivisions = patternSlots(v('chordStyle'));
+            for (let slot = 0; slot < e.d * subdivisions; slot++) {
                 setTimeout(() => {
-                    if (manual.get(i) === until && !running) highlightPattern(i, slot / 2);
-                }, slot * seconds * 500);
+                    if (manual.get(i) === until && !running) highlightPattern(i, slot / subdivisions);
+                }, slot * seconds * 1000 / subdivisions);
             }
         }
         setTimeout(() => {
@@ -2220,6 +2236,7 @@
         if (s.guitarPractice === 'mixed') {
             if (!['10','25','50','75','100'].includes(s.mixFrequency) ||
                 !['1','2','3','4'].includes(s.mixCount ?? '1') || Number(s.mixCount ?? 1) > s.meter ||
+                !['together','sixteenth'].includes(s.mixStrum ?? 'together') ||
                 !['start','end','random'].includes(s.mixPlacement) ||
                 !['rhythm','1','2','bar'].includes(s.mixLength) || typeof s.mixDiagrams !== 'boolean') return false;
             let next = 0;
@@ -2312,7 +2329,7 @@
                 notation: v('notation'), minFret: n('minFret'), maxFret: n('maxFret'),
                 fingering: v('fingering'), guitarScale: v('guitarScale'),
                 guitarPractice: guitar() ? v('guitarPractice') : 'notes', chordChoice: v('chordChoice'),
-                mixFrequency: v('mixFrequency'), mixCount: v('mixCount'), mixPlacement: v('mixPlacement'), mixLength: v('mixLength'), mixDiagrams: c('mixDiagrams'),
+                mixFrequency: v('mixFrequency'), mixCount: v('mixCount'), mixPlacement: v('mixPlacement'), mixLength: v('mixLength'), mixStrum: v('mixStrum'), mixDiagrams: c('mixDiagrams'),
                 ...chordOptions(),
                 durations: checks.filter(el => el.checked && !el.disabled).map(el => Number(el.dataset.d))
             },
@@ -2349,6 +2366,7 @@
             $('chordChoice').value = s.chordChoice || 'all';
             if (mixedPractice()) {
                 $('mixCount').value = s.mixCount ?? '1';
+                $('mixStrum').value = s.mixStrum ?? 'together';
                 for (const id of ['mixFrequency', 'mixPlacement', 'mixLength']) $(id).value = s[id];
                 $('mixDiagrams').checked = s.mixDiagrams;
             }
@@ -2462,6 +2480,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.29.0', 'Mixed chords last at least one beat while melodies can use sixteenth notes. Try sixteenth-note down-up strumming in Chords or Mixed mode.'],
         ['1.28.1', 'At 30% horizontal spacing, measures are another third narrower. Closely spaced chord diagrams alternate between two rows.'],
         ['1.28.0', 'Choose up to four chords per selected measure in Mixed notes and chords. Place them at the start, at the end or in random positions.'],
         ['1.27.3', 'Horizontal scrolling keeps chord diagrams large and the same size at every spacing setting.'],
@@ -2591,6 +2610,7 @@
         '1.26': 'Sampled guitars',
         '1.27': 'Adjustable horizontal spacing',
         '1.28': 'Multiple chords in mixed guitar practice',
+        '1.29': 'Sixteenth-note strumming',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
     // Each row lists the original patch numbers in new patch order, starting at .0.
@@ -2781,7 +2801,7 @@
     }
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
-    $('chordStyle').addEventListener('change', () => {
+    for (const id of ['chordStyle', 'mixStrum']) $(id).addEventListener('change', () => {
         // Keep the generated chord sequence when trying a different picking pattern.
         stopSounds();
         pageKey = '';

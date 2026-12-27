@@ -176,6 +176,7 @@ for (const meter of [2,3,4]) for (let count = 2; count <= meter; count++) {
                 assert.equal(e.local, beat);
                 beat += e.d;
                 if (e.mixed) {
+                    assert.ok(e.d >= 1 && Number.isInteger(e.local));
                     assert.equal(e.chord, ['G','D','Em','C'][index++ % 4]);
                     if (length !== 'rhythm') assert.equal(e.d, Number(length));
                 }
@@ -190,6 +191,12 @@ for (const meter of [2,3,4]) for (let count = 2; count <= meter; count++) {
         }
     }
 }
+Object.assign(settings, { mixLength: 'rhythm', mixCount: '2', mixPlacement: 'end' });
+Object.assign(state, { M: 4, generated: 0, events: [], idx: 0, durs: [.25] });
+buildPool();
+makeBar();
+assert.deepEqual(Array.from(state.events, e => e.d), [...Array(8).fill(.25), 1, 1]);
+assert.deepEqual(Array.from(state.events.slice(-2), e => e.chord), ['G', 'D']);
 Object.assign(settings, { guitarPractice: 'notes', guitarScale: 'normal' });
 Object.assign(state, { M: 4, durs: [1] });
 settings.fingering = 'full';
