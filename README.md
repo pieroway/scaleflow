@@ -25,7 +25,13 @@ Choose **Acoustic guitar**, **Classical guitar** or **Electric guitar (clean)** 
 
 Start with **TAB with standard notation** to follow both views together. The top line is high E and the bottom line is low E. A zero means an open string. **TAB only** shows rhythm symbols above the strings. You can switch to **Standard** at any time without changing the exercise.
 
-The default fret range is 0–4. Set the limits anywhere from 0 to 19. Each pitch starts at a random playable position and cycles through all its positions before repeating one. Tied notes stay on the same string. Choose **Practice → Key → Chromatic** and an ascending pattern to cover every string and fret over successive passes. Frets 0–10 offer 66 positions in Chromatic or 42 in C major. If a single fret has no pitches in the chosen key, ScaleFlow shows a notice and uses the chromatic pitches on that fret.
+The default fret range is 0–4. Set the limits anywhere from 0 to 19. Tied notes stay on the same string. If a single fret has no pitches in the chosen scale, ScaleFlow shows a notice and uses the chromatic pitches on that fret.
+
+- **Full fretboard** rotates through all positions for each pitch. Choose **Chromatic** and **Ascending scales** to cover all 66 positions on frets 0–10 over successive passes.
+- **Position-based** uses the minimum fret and up to four frets above it, within your limits.
+- **Lowest fret** always uses the lowest available fret for the pitch.
+
+For a two-note-per-string exercise, choose **Position-based** and frets **5–8**. Under **Practice**, select **Minor pentatonic**, **A minor** and **Ascending scales**. Use 4/4, quarter notes, and three measures per system. Turn off ties, rests and added accidentals. From low E to high E, the fret pairs are 5–8, 5–7, 5–7, 5–7, 5–8 and 5–8. Switch to **Major pentatonic** to practice the relative major.
 
 <table border="0" frame="void" rules="none" style="border: 0">
   <tr style="border: 0">

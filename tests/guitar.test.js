@@ -16,10 +16,10 @@ const { positionsFor, buildPool, makeBar, sigs, midi } = vm.runInNewContext(
     '({positionsFor, buildPool, makeBar, sigs, midi})', state);
 const open = [64, 59, 55, 50, 45, 40];
 Object.assign(state, { active: 0, manual: new Map(), performance });
-const { drawStaves, drawBar, barline, validSavedSection } = vm.runInNewContext(
+const { drawStaves, drawBar, layout, barline, validSavedSection } = vm.runInNewContext(
     part('const grandStaff =', 'let ctx =') + part('function name(', 'function rangeName(') +
     part('const glyph =', 'function metrics()') + part('function validSavedSection(', 'function refreshSavedSections(') +
-    '({drawStaves, drawBar, barline, validSavedSection})', Object.assign(state, { presets: { acoustic: true } }));
+    '({drawStaves, drawBar, layout, barline, validSavedSection})', Object.assign(state, { loop: null, presets: { acoustic: true } }));
 Object.assign(settings, { clef: 'treble', key: 'C', scoreLabels: 'none' });
 const note = { i: 0, d: 1, local: 0, slurEnd: null, p: { d: 30, a: 0, m: 64, string: 6, fret: 12 } };
 for (const notation of ['both', 'standard', 'tab']) {
@@ -77,6 +77,17 @@ function exercise(options, count) {
 const box = exercise({ key: 'C', guitarScale: 'minor', fingering: 'position', minFret: 5, maxFret: 8 }, 12);
 assert.deepEqual(box.map(p => p.string), [6,6,5,5,4,4,3,3,2,2,1,1]);
 assert.deepEqual(box.map(p => p.fret), [5,8,5,7,5,7,5,7,5,8,5,8]);
+settings.notation = 'both';
+const centers = [];
+for (let i = 0; i < 3; i++) {
+    const items = layout({ number: i, notes: state.events.slice(i * 4, i * 4 + 4) }, 90 + i * 200, 200);
+    const svg = drawBar(items, 100, 270);
+    const heads = [...svg.matchAll(/<ellipse [^>]*cx='([\d.]+)'/g)].map(m => Number(m[1]));
+    const frets = [...svg.matchAll(/<text x='([\d.]+)' [^>]*font-size='18'/g)].map(m => Number(m[1]));
+    assert.deepEqual(heads, frets);
+    centers.push(...heads);
+}
+assert.deepEqual(centers, Array.from({ length: 12 }, (_, i) => 115 + 50 * i));
 const major = exercise({ key: 'G', guitarScale: 'major', maxFret: 19 }, 30);
 assert.ok(major.every(p => [7,9,11,2,4].includes(p.m % 12) && p.fret >= 5 && p.fret <= 9));
 const low = exercise({ fingering: 'lowest', key: 'Chromatic', guitarScale: 'normal', minFret: 0 }, 44);

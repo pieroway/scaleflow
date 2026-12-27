@@ -561,7 +561,12 @@
         } else if (running) { const now = clock(); pos = (now - anchor) / beat; updateActive(); stopSounds(); beat = nb; anchor = now - pos * beat; requeue(); } else { beat = nb; if (!started) pos = loopStart(); } } status(); draw(true); save(); }
     const glyph = (x, y, char, size = 48, anchor = 'middle') => `<text x='${x}' y='${y}' font-family='Bravura' font-size='${size}' text-anchor='${anchor}' fill='currentColor'>${char}</text>`;
     const line = (x, y, X, Y, col = '#303030', w = 1) => `<path d='M${x} ${y}L${X} ${Y}' stroke='${col}' stroke-width='${w}' fill='none'/>`, text = (x, y, t, s = 12, col = '#222', a = 'middle') => `<text x='${x}' y='${y}' font-size='${s}' text-anchor='${a}' fill='${col}'>${t}</text>`;
-    function staff(x, X, B) { let s = ''; for (let j = 0; j < 5; j++)s += line(x, B - j * 12, X, B - j * 12); return s; }
+    function staff(x, X, B) {
+        const weight = tabMode() === 'both' ? .8 : 1;
+        let s = '';
+        for (let j = 0; j < 5; j++) s += line(x, B - j * 12, X, B - j * 12, '#303030', weight);
+        return s;
+    }
     const accidentalSize = 48 * 0.62;
     const braceSpacing = () => grandStaff() ? 6 : 0;
     function staffOpening(showKey) {
@@ -589,7 +594,7 @@
         let s = '<g class="tabStaff">';
         const base = top + 5 * stringGap;
         s += line(2, B - 48, 2, base, '#111', 4) + line(10, B - 48, 10, base);
-        for (let i = 0; i < 6; i++) s += line(2, top + i * stringGap, right, top + i * stringGap);
+        for (let i = 0; i < 6; i++) s += line(2, top + i * stringGap, right, top + i * stringGap, '#303030', .8);
         s += `<rect x="21" y="${top + 1}" width="${meter && tabMode() === 'tab' ? 50 : 26}" height="73" fill="white"/>`;
         for (let i = 0; i < 3; i++) s += text(34, top + 22 + i * 24, 'TAB'[i], 26);
         if (meter && tabMode() === 'tab') s += text(57, top + 34, M, 22) + text(57, top + 57, 4, 22);
@@ -662,6 +667,12 @@
         if (bar.number === loop?.first) { x += 14; w -= 14; }
         if (bar.number + 1 === loop?.end) w -= 14;
         if (first.d === 4) return [{ e: first, x: x + (first.accidental ? 34 : 24) }];
+        // Center equal durations in their beat slots so spacing continues across barlines.
+        if (tabMode() !== 'standard' && bar.notes.every(e => e.d === first.d)) {
+            const slot = w / bar.notes.length;
+            const inset = Math.max(slot / 2, first.accidental ? 26 : 16);
+            if (inset <= slot - 14) return bar.notes.map((e, j) => ({ e, x: x + inset + j * slot }));
+        }
         const prop = v('spacing') === 'proportional', ws = weights(bar), total = ws.reduce((a, b) => a + b, 0); let used = 0; return bar.notes.map((e, j) => { const px = prop ? x + 24 + (w - 48) * e.local / M : x + 14 + (w - 28) * (used + ws[j] * .5) / total; used += ws[j]; return { e, x: px }; }); }
     function scrollWidth(bar) { return v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
     function slurPath(group, B, stems) {
@@ -695,7 +706,7 @@
             if (e.rest) {
                 s += `<rect x="${x - 8}" y="${y}" width="16" height="6" fill="currentColor"/>`;
             } else {
-                const size = enlarged(e) ? 19 : 15;
+                const size = enlarged(e) ? 22 : 18;
                 const width = e.p.fret >= 10 ? size * 1.35 : size * .85;
                 s += `<rect x="${x - width / 2}" y="${y - 7}" width="${width}" height="14" fill="white"/>`;
                 s += text(x, y + size * .35, e.p.fret, size, 'currentColor');
@@ -1838,6 +1849,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.102', 'Choose position-based, full fretboard or lowest-fret fingering. Practice major and minor pentatonic scales with larger TAB numbers and evenly spaced beats.'],
         ['1.1.101', 'Guitar TAB now pairs a bold six-string staff with aligned standard notation. Choose TAB only for a single staff.'],
         ['1.1.100', 'Guitar exercises cycle through alternate strings and frets for each pitch. Choose Chromatic to practice every position in your fret range.'],
         ['1.1.99', 'Practice single notes on acoustic, classical or clean electric guitar. Choose standard notation, TAB or both and set your fret range.'],
