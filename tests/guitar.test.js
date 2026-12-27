@@ -54,18 +54,18 @@ assert.ok(!validSavedSection(section));
 assert.equal(positionsFor(76, 0, 19)[0].string, 1);
 assert.equal(positionsFor(76, 5, 19)[0].string, 2);
 assert.equal(positionsFor(51, 0, 19).length, 0);
-// Three ascending passes reach all positions, including fret 10 on every string.
+// Each pitch has at most six possible string positions.
 const originalCheck = state.c;
 state.c = () => false;
-for (const [key, pitches, positions] of [['C', 21, 42], ['Chromatic', 35, 66]]) {
-    Object.assign(settings, { key, minFret: 0, maxFret: 10 });
+for (const [key, pitches, positions, maxFret] of [['C', 21, 42, 10], ['Chromatic', 35, 66, 10], ['Chromatic', 44, 120, 19]]) {
+    Object.assign(settings, { key, minFret: 0, maxFret });
     Object.assign(state, { idx: 0, events: [] });
     buildPool();
     assert.equal(state.pool.length, pitches);
-    while (state.events.length < pitches * 3) makeBar();
+    while (state.events.length < pitches * 6) makeBar();
     const seen = new Set(state.events.map(({p}) => p.string + ':' + p.fret));
     assert.equal(seen.size, positions);
-    for (let string = 1; string <= 6; string++) assert.ok(seen.has(string + ':10'));
+    for (let string = 1; string <= 6; string++) assert.ok(seen.has(string + ':' + maxFret));
 }
 function exercise(options, count) {
     Object.assign(settings, options);

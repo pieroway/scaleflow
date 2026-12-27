@@ -409,7 +409,8 @@
         melodyStarted = false;
         chordQueue.length = 0;
         pool = [];
-        const [lo, hi] = guitar() ? [22, 46] : v('range').split(',').map(Number);
+        // Include written B6 (high E, fret 19) and its C-flat spelling.
+        const [lo, hi] = guitar() ? [22, 49] : v('range').split(',').map(Number);
         const min = n('minFret'), max = fretCeiling();
         function add(d, a) {
             if (!guitar() || positionsFor(midi(d) + a, min, max).length) pool.push({ d, a });
@@ -2367,6 +2368,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.25.2', 'Practice frets 0–19 with a printable guitar study in Help → Chords. Guitar practice now reaches fret 19 on the high E string.'],
         ['1.25.1', 'Open Help → Chords for a beat-by-beat guide to chord placement, frequency and duration, plus diagrams and playing patterns.'],
         ['1.25.0',
             'Practice single notes and chords together in guitar exercises. Read chord symbols, stacked notes and TAB numbers, with optional finger diagrams.',

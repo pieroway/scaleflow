@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Full fretboard · ScaleFlow guitar studies</title>
+<style>
+@font-face{font-family:Bravura;src:url(../fonts/Bravura.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#e7eeee;color:#17272b;font:16px system-ui,sans-serif}
+nav{display:flex;align-items:center;justify-content:space-between;gap:1em;max-width:920px;margin:auto;padding:16px}
+button{background:#125e61;color:white;border:0;border-radius:6px;font:inherit;font-weight:600;padding:10px 16px;cursor:pointer}
+main{overflow:auto}
+svg{display:block;background:white;width:clamp(780px,100%,920px);margin:0 auto 24px;fill:#14252a}
+.music{font-family:Bravura}
+.label{font-weight:700;letter-spacing:2px;fill:#16686a}
+.tab{font-weight:700;font-variant-numeric:tabular-nums}
+@page{size:letter portrait;margin:0}
+@media print{nav{display:none}main{overflow:visible}svg{width:100%;height:100vh;margin:0;break-inside:avoid}svg+svg{break-before:page}}
+</style>
+<nav><b>ScaleFlow · Guitar studies</b><button onclick="print()">Print / Save PDF</button></nav>
+<main></main>
+<script>
+// Each study climbs four frets per measure, then answers with a movable triad.
+const tuning = [40,45,50,55,59,64], names = ['Low E','A','D','G','B','High E'];
+const stops = [0,5,7,12,17,19];
+const minor = ['Em','Am','Bm','Em','Am','Bm'];
+const major = ['G/D','C/G','D/A','G/D','C/G','D/A'];
+const line = (x,y,X,Y,w=1,color='#15282d') =>
+    `<path d="M${x} ${y}L${X} ${Y}" stroke="${color}" stroke-width="${w}"/>`;
+const text = (x,y,value,size,cls='',anchor='middle') =>
+    `<text x="${x}" y="${y}" class="${cls}" font-size="${size}" text-anchor="${anchor}">${value}</text>`;
+const tabY = 103;
+function pitch(string, fret) {
+    const m = tuning[string] + fret + 12, pc = m % 12;
+    const d = (Math.floor(m/12)-1)*7 + [0,0,1,1,2,3,3,4,4,5,5,6][pc];
+    return { string, fret, y: 48 - 6*(d-30), sharp: [1,3,6,8,10].includes(pc) };
+}
+function notes(group, x, type, acc) {
+    const low = group[0].y, high = group.at(-1).y;
+    let s = '';
+    for (let y = 60; y <= low; y += 12) s += line(x-12,y,x+12,y,1.6);
+    for (let y = -12; y >= high; y -= 12) s += line(x-12,y,x+12,y,1.6);
+    for (const p of group) {
+        if ((acc.get(p.y) || false) !== p.sharp)
+            s += text(x-18,p.y,p.sharp ? '\uE262' : '\uE261',36,'music');
+        acc.set(p.y,p.sharp);
+        const whole = type === 'whole';
+        s += `<ellipse cx="${x}" cy="${p.y}" rx="${whole?8:7}" ry="4.6" transform="rotate(${whole?0:-18} ${x} ${p.y})" fill="${type==='eighth'?'#14252a':'white'}" stroke="#14252a" stroke-width="1.9"/>`;
+        const y = tabY + (5-p.string)*15;
+        s += `<rect x="${x-13}" y="${y-7}" width="26" height="14" fill="white"/>`;
+        s += text(x,y+5.5,p.fret,16,'tab');
+    }
+    if (type === 'half') s += low+high<48 ? line(x-6, high, x-6, low+34,1.8) : line(x+6,low,x+6,high-34,1.8);
+    return s;
+}
+function system(string, row, y) {
+    const first = string*6 + row*3 + 1;
+    let s = `<g transform="translate(0 ${y})">`;
+    const bottom = tabY+75;
+    for(let i=0;i<5;i++) s += line(54,i*12,1024,i*12);
+    for(let i=0;i<6;i++) s += line(54,tabY+i*15,1024,tabY+i*15);
+    s += line(54,0,54,bottom,4)+line(62,0,62,bottom,1.3);
+    s += text(88,36,'\uE050',50,'music');
+    if (row===0) s += text(122,12,'\uE084',48,'music') + text(122,36,'\uE084',48,'music');
+    s += `<rect x="75" y="104" width="28" height="73" fill="white"/>`;
+    for(let i=0;i<3;i++) s += text(89,126+22*i,'TAB'[i],25,'tab');
+    for(let bar=0;bar<3;bar++) {
+        const n = row*3+bar, left = 139+295*bar, right = left+295, acc = new Map();
+        s += text(left+1,-12,first+bar,13,'label','end');
+        if(n<5) {
+            const run = [0,1,2,3].map(i=>pitch(string,4*n+i));
+            for(let i=0;i<4;i+=2) {
+                const a=run[i], b=run[i+1], down=a.y+b.y<=48;
+                const x=left+37+i*49, stemX=x+(down?-6:6);
+                const beamY=(down?Math.max(a.y,b.y)+34:Math.min(a.y,b.y)-34);
+                s += notes([a],x,'eighth',acc)+notes([b],x+49,'eighth',acc);
+                s += line(stemX,a.y,stemX,beamY,1.7)+line(stemX+49,b.y,stemX+49,beamY,1.7);
+                s += line(stemX-1,beamY,stemX+50,beamY,5);
+            }
+        }
+        const x = left + (n===5 ? 148 : 246);
+        const triad = (string%2 ? [2,3,4] : [3,4,5]).map(i=>pitch(i,stops[n]));
+        s += text(x,Math.min(-35,triad[2].y-25),(string%2 ? major : minor)[n],23,'tab');
+        s += notes(triad,x,n===5?'whole':'half',acc);
+        s += line(right,0,right,48,n===5?4:1.5)+line(right,tabY,right,bottom,n===5?4:1.5);
+        if(n===5) s += line(right-7,0,right-7,48)+line(right-7,tabY,right-7,bottom);
+    }
+    return s+'</g>';
+}
+function page(index) {
+    let s = text(54,57,'SCALEFLOW   /   GUITAR STUDIES',16,'label','start');
+    s += text(1025,57,'0' + (index+1) + '   /   03',16,'label','end');
+    s += text(54,113,'Full fretboard',46,'tab','start') + text(1025,107,'Frets 0–19   ·   4/4   ·   60 BPM',22,'','end');
+    s += line(54,137,1025,137,2,'#16686a');
+    for(let half=0;half<2;half++) {
+        const string = index*2+half, top=half*582;
+        s += text(54,top+175,'STRING ' + (6-string) + '   /   ' + names[string].toUpperCase(),18,'label','start');
+        s += text(1025,top+175,half?'Major triads on strings 4–3–2':'Minor triads on strings 3–2–1',18,'','end');
+        s += system(string,0,top+252) + system(string,1,top+549);
+    }
+    s += line(54,1334,1025,1334,1,'#16686a');
+    s += text(54,1364,'Play four eighth notes, then hold the chord for two beats. Hold the final chord for four beats.',18,'','start');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1398" role="img" aria-label="Full fretboard study, strings ${6-index*2} and ${5-index*2}">${s}</svg>`;
+}
+document.querySelector('main').innerHTML = [0,1,2].map(page).join('');
+</script>
+</html>
