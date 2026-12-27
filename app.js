@@ -7,7 +7,20 @@
     const v = id => $(id).value, n = id => Number(v(id)), c = id => $(id).checked;
     const letters = 'CDEFGAB', semi = [0, 2, 4, 5, 7, 9, 11], sh = 'FCGDAEB', fl = 'BEADGCF', sigs = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7, Chromatic: 0 };
     const tr = [[28, 35], [28, 42], [35, 42], [42, 49], [28, 49], [26, 40], [30, 40], [30, 44], [26, 44], [28, 45]], br = [[14, 21], [16, 23], [16, 30], [18, 25], [18, 32], [21, 28], [21, 35], [13, 28], [13, 32], [14, 28], [10, 24], [7, 21]];
+    const guitarNames = { acoustic: 'Acoustic guitar', classical: 'Classical guitar', electric: 'Electric guitar (clean)' };
+    const guitar = () => Object.hasOwn(guitarNames, v('inst'));
+    const tuning = [64, 59, 55, 50, 45, 40]; // Sounding MIDI, string 1 through 6.
+    const fretOptions = Array.from({ length: 20 }, (_, i) => i);
+    function positionFor(written, min, max) {
+        // Prefer the lowest available fret, including open strings.
+        for (const [index, open] of tuning.entries()) {
+            const fret = written - 12 - open;
+            if (fret >= min && fret <= max) return { string: index + 1, fret };
+        }
+        return null;
+    }
     const presets = { piano: ['Piano', 'treble', '28,35', 0, 'pure'], flute: ['Flute', 'treble', '28,35', 0, 'flute'], piccolo: ['Piccolo', 'treble', '28,42', 12, 'flute'], trombone: ['Tenor trombone', 'bass', '16,30', 0, 'brass'], basstrombone: ['Bass trombone', 'bass', '13,28', 0, 'brass'], euphonium: ['Euphonium', 'bass', '16,30', 0, 'brass'], tuba: ['Tuba', 'bass', '10,24', 0, 'brass'], bassoon: ['Bassoon', 'bass', '13,32', 0, 'pure'], oboe: ['Oboe', 'treble', '26,40', 0, 'pure'], trumpet: ['B♭ trumpet', 'treble', '30,44', -2, 'brass'], clarinet: ['B♭ clarinet', 'treble', '26,44', -2, 'pure'], alto: ['E♭ alto sax', 'treble', '28,45', -9, 'pure'], tenor: ['B♭ tenor sax', 'treble', '28,45', -14, 'pure'], horn: ['F French horn', 'treble', '26,40', -7, 'brass'] };
+    for (const [id, label] of Object.entries(guitarNames)) presets[id] = [label, 'treble', '23,40', -12, 'pure'];
     const opts = (arr, selected) => arr.map(q => { const [a, b] = Array.isArray(q) ? q : [q, q]; return `<option value='${a}'${String(a) === String(selected) ? ' selected' : ''}>${b}</option>`; }).join('');
     const select = (id, label, arr, def) => `<div><label for='${id}'>${label}</label><select id='${id}'>${opts(arr, def)}</select></div>`;
     const check = (id, label, on = false) => `<label class='check'><input type='checkbox' id='${id}'${on ? ' checked' : ''}> ${label}</label>`;
@@ -26,9 +39,12 @@
             `<p>Choose <strong>Note names</strong> for pitches or <strong>Rhythm counts</strong> for beats. Count eighths as 1 &amp; 2 &amp; and sixteenths as 1 e &amp; a. A dash joins beats held on one note. Barlines and measure numbers help you find your place.</p>` +
             grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('largeHighlight', 'Enlarge highlighted notes')) + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
-            select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
+            select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
+            `<div id="guitarSettings" hidden><p>Standard tuning · E2 A2 D3 G3 B3 E4<br>0 is an open string. Guitar sounds one octave below written pitch.</p>` +
+            grid(select('minFret', 'Minimum fret', fretOptions, 0), select('maxFret', 'Maximum fret', fretOptions, 4)) +
+            `<p id="guitarRange"></p></div><div id="writtenSettings">` + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
-            select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0)],
+            select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0) + '</div>'],
         ['Practice', `<p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
             select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + check('ghostKey', 'Ghost key signature') + `<p>Shows the key pattern faintly; key-related accidentals are written in each measure.</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
             check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') +
@@ -40,6 +56,7 @@
         ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
             select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
         ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
+            '<p id="guitarAudio" hidden>Guitar presets use synthesized plucked strings. Choose a guitar under Instrument to change its sound.</p>' +
             select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume count you in for one measure at your tempo. Choose clicks, a visible countdown or both. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
             select('countInMode', 'Count-in', [['sound', 'Sound only'], ['visual', 'Visible countdown only'], ['both', 'Sound and visible countdown']], 'both') + grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>Use <strong>Hear next</strong> to check the upcoming pitch without moving forward. Sampled instruments use CC0 recordings from VSCO 2 Community Edition and VCSL. They are available offline after Offline ready appears.</p>`],
         ['Sync', `<p>In <strong>Play along</strong>, each note should sound as it becomes highlighted.</p>
@@ -197,6 +214,11 @@
         bubble.style.left = `calc(9px + ${fraction} * (100% - 18px))`;
     }
     function ranges(wanted, preset = false) {
+        if (guitar()) {
+            $('clef').value = 'treble';
+            $('trans').value = '-12';
+            return;
+        }
         const available = v('clef') === 'bass' ? br : tr;
         const min = Math.min(...available.map(p => p[0])), max = Math.max(...available.map(p => p[1]));
         let lo = wanted ? Number(wanted.split(',')[0]) : Number($('range').value.split(',')[0]);
@@ -210,7 +232,26 @@
         positionRangeBubble('lowerRange'); positionRangeBubble('upperRange');
         $('range').value = lo + ',' + hi;
     }
-    function buildPool() { pool = []; const [lo, hi] = v('range').split(',').map(Number); for (let d = lo; d <= hi; d++) { pool.push({ d, a: keyAcc(d) }); if (v('key') === 'Chromatic' && d < hi && [0, 1, 3, 4, 5].includes(d % 7)) pool.push({ d, a: 1 }); } }
+    function buildPool() {
+        pool = [];
+        const [lo, hi] = guitar() ? [22, 46] : v('range').split(',').map(Number);
+        const min = n('minFret'), max = n('maxFret');
+        function add(d, a) {
+            if (!guitar() || positionFor(midi(d) + a, min, max)) pool.push({ d, a });
+        }
+        for (let d = lo; d <= hi; d++) {
+            add(d, keyAcc(d));
+            if (v('key') === 'Chromatic' && d < hi && [0, 1, 3, 4, 5].includes(d % 7)) add(d, 1);
+        }
+        if (guitar()) {
+            // A single fret can have no pitches in the selected key.
+            if (!pool.length) for (let d = lo; d <= hi; d++) {
+                add(d, 0);
+                if ([0, 1, 3, 4, 5].includes(d % 7)) add(d, 1);
+            }
+            $('range').value = pool[0].d + ',' + pool.at(-1).d;
+        }
+    }
     function nextPitch() { const k = pool.length; if (k < 2) return pool[0]; if (v('pattern') === 'random') { let j = rand(k - 1); if (j >= idx) j++; idx = j; } else if (v('pattern') === 'up') idx = (idx + 1) % k; else if (v('pattern') === 'down') idx = (idx + k - 1) % k; else { if (idx === k - 1) { dir = -1; steps = 0; } else if (idx === 0) { dir = 1; steps = 0; } else if (v('pattern') === 'walk' && steps >= limit) { dir = -dir; steps = 0; limit = 2 + rand(6); } idx += dir; steps++; } return pool[idx]; }
     function makeBar() {
         const number = generated++, notes = [], acc = new Map();
@@ -231,7 +272,9 @@
             const p = tie ? prev.p : i === 0 ? pool[idx] : nextPitch();
             let a = p.a;
             if (!tie && v('key') !== 'Chromatic' && c('accidentals') && Math.random() < n('chance') / 100) a = a ? 0 : Math.random() < .5 ? 1 : -1;
+            if (guitar() && !positionFor(midi(p.d) + a, n('minFret'), n('maxFret'))) a = p.a;
             const pitch = { d: p.d, a, m: midi(p.d) + a };
+            if (guitar()) Object.assign(pitch, positionFor(pitch.m, n('minFret'), n('maxFret')));
             if (prev && prev.d === .25 && d === .25 && prev.p.m === pitch.m) {
                 prev.d = .5;
                 prev.tieTo = false;
@@ -308,6 +351,7 @@
     async function enableAudio() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw Error(); if (!ctx || ctx.state === 'closed') ctx = new AC(); if (ctx.state !== 'running') await ctx.resume(); if (v('source') === 'sample') await loadSamples(); return ctx.state === 'running'; } catch { return false; } }
     function stopSounds() { for (const o of voices) { try { o.stop(); } catch { } } voices.clear(); manual.clear(); }
     function audioSlur(note) {
+        if (note?.p?.string) return false; // Re-pluck each guitar note except tied continuations.
         if (!note?.legato || v('inst') === 'piano') return false;
         const sampled = v('source') === 'sample' && sampleBank.has(sampleInstrument());
         return sampled || v('tone') !== 'piano';
@@ -316,6 +360,7 @@
     const sampleInstrument = () => ({ euphonium: 'trombone', alto: 'sax', tenor: 'sax', custom: 'flute' }[v('inst')] || v('inst'));
     const unavailableSamples = new Set();
     async function loadSamples() {
+        if (guitar()) return;
         if (!ctx) return;
         const key = sampleInstrument();
         try {
@@ -370,12 +415,19 @@
     }
     function sound(e, click = false, delay = 0, accent = false, remaining = null, playback = false) {
         if (!ctx || ctx.state !== 'running' || !n('vol') || (!click && (!e || e.rest))) return false;
-        if (!click && v('source') === 'sample' && sampledSound(e, delay, remaining, playback)) return true;
+        const pluck = !click && e.p.string;
+        if (!click && !pluck && v('source') === 'sample' && sampledSound(e, delay, remaining, playback)) return true;
         const t = ctx.currentTime + Math.max(.004, delay);
         const frequency = note => 440 * 2 ** ((note.p.m + n('trans') - 69) / 12);
         const hz = click ? (accent ? 1600 : 1000) : frequency(e);
         const level = n('vol') / 100 * (click ? (accent ? .16 : .08) : .19);
-        const kind = v('tone'), hs = click || kind === 'pure' ? [1] : kind === 'flute' ? [1, .14, .05] : kind === 'brass' ? [1, .52, .32, .17, .1] : [1, .35, .16, .08];
+        // Relative partial strengths and decay times for steel, nylon and clean pickup tones.
+        const profile = pluck && {
+            acoustic: { decay: 1.1, partials: [1, .62, .38, .19, .08, .13, .08, .04] },
+            classical: { decay: .85, partials: [1, .37, .16, .09, .035] },
+            electric: { decay: 1.9, partials: [1, .25, .5, .18, .12, .03] }
+        }[v('inst')];
+        const kind = v('tone'), hs = profile ? profile.partials : click || kind === 'pure' ? [1] : kind === 'flute' ? [1, .14, .05] : kind === 'brass' ? [1, .52, .32, .17, .1] : [1, .35, .16, .08];
         const sum = hs.reduce((a, b) => a + b, 0), env = ctx.createGain();
         // One oscillator per harmonic for the entire slur, including a restart mid-phrase.
         const changes = [];
@@ -390,10 +442,10 @@
         const finalDuration = click ? .045 : (changes.length ? held(last) * beat : remaining ?? held(e) * beat);
         const dur = Math.max(.025, elapsed + finalDuration);
         const release = changes.length ? dur - Math.min(.045, (dur - elapsed) * .2) : dur * (e?.tenuto ? .95 : .85);
-        const sustain = kind === 'piano' && !changes.length ? .25 : .8;
+        const sustain = profile ? Math.exp(-release / profile.decay) : kind === 'piano' && !changes.length ? .25 : .8;
         env.connect(ctx.destination);
         env.gain.setValueAtTime(.0001, t);
-        env.gain.exponentialRampToValueAtTime(Math.max(.0002, level), t + Math.min(.008, dur * .2));
+        env.gain.exponentialRampToValueAtTime(Math.max(.0002, level), t + Math.min(profile ? .003 : .008, dur * .2));
         env.gain.exponentialRampToValueAtTime(Math.max(.0001, level * sustain), t + release);
         env.gain.exponentialRampToValueAtTime(.0001, t + dur);
         let left = hs.length;
@@ -402,6 +454,10 @@
             o.frequency.value = hz * (j + 1);
             for (const change of changes) o.frequency.setValueAtTime(change.hz * (j + 1), change.at);
             g.gain.value = a / sum;
+            if (profile && j) {
+                g.gain.setValueAtTime(a / sum, t);
+                g.gain.exponentialRampToValueAtTime(.0001, t + 6 * profile.decay / j);
+            }
             o.connect(g); g.connect(env); voices.add(o);
             o.onended = () => { voices.delete(o); o.disconnect(); g.disconnect(); if (--left === 0) env.disconnect(); };
             o.start(t); o.stop(t + dur + .005);
@@ -1006,6 +1062,7 @@
     function draw(force = false) { const p = section(), sig = [v('mode'), p, c('largeHighlight') ? active : '', paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), v('scoreLabels'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } } }
     function instrumentLabel() {
         const instrument = presets[v('inst')]?.[0];
+        if (guitar()) return instrument + ' (synthesized)';
         const sample = sampleInstrument();
         if (v('source') === 'sample' && !unavailableSamples.has(sample)) {
             return (instrument || presets[sample][0]) + ' (sampled)';
@@ -1020,6 +1077,14 @@
         $('heading').title = $('heading').textContent;
     }
     function describe() {
+        $('guitarSettings').hidden = !guitar();
+        for (const id of ['source', 'tone', 'pianoPedal']) $(id).parentElement.hidden = guitar();
+        $('guitarAudio').hidden = !guitar();
+        $('writtenSettings').hidden = guitar();
+        if (guitar()) {
+            const [lo, hi] = v('range').split(',').map(Number);
+            $('guitarRange').textContent = 'Written range · ' + rangeName(lo) + ' – ' + rangeName(hi);
+        }
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
         updateHeading();
@@ -1530,6 +1595,7 @@
             settings: {
                 meter: M, key: v('key'), clef: v('clef'), instrument: v('inst'),
                 trans: n('trans'), range: v('range'), tempo: n('tempo'),
+                minFret: n('minFret'), maxFret: n('maxFret'),
                 durations: checks.filter(el => el.checked && !el.disabled).map(el => Number(el.dataset.d))
             },
             bars: result
@@ -1559,6 +1625,11 @@
         halt();
         const s = entry.settings;
         $('inst').value = s.instrument;
+        if (guitar()) {
+            $('minFret').value = s.minFret;
+            $('maxFret').value = s.maxFret;
+            $('range').value = s.range;
+        }
         $('clef').value = s.clef;
         $('key').value = s.key;
         $('meter').value = String(s.meter);
@@ -1824,6 +1895,10 @@
     $('inst').addEventListener('change', () => { const p = presets[v('inst')]; if (p) { $('clef').value = p[1]; ranges(p[2], true); $('trans').value = String(p[3]); $('tone').value = v('source') === 'synth' ? 'pure' : p[4]; } else { ranges('', false); } if (v('source') === 'sample') loadSamples(); reset(); save(); }); $('clef').addEventListener('change', () => {
         const expandPiano = grandStaff() && v('inst') === 'piano' && v('range') === '28,35';
         ranges(expandPiano ? '21,35' : v('range'));
+        reset(); save();
+    });
+    for (const id of ['minFret', 'maxFret']) $(id).addEventListener('change', () => {
+        if (n('minFret') > n('maxFret')) $(id === 'minFret' ? 'maxFret' : 'minFret').value = v(id);
         reset(); save();
     });
     function writtenRangeChanged(changed) {
