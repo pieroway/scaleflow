@@ -2368,6 +2368,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.25.4', 'Measure numbers now sit above the opening barline in both full fretboard views and their printable PDFs.'],
         ['1.25.3', 'Switch the full fretboard study to TAB only for larger fret numbers, beat counts and a printable TAB sheet in Help → Chords.'],
         ['1.25.2', 'Practice frets 0–19 with a printable guitar study in Help → Chords. Guitar practice now reaches fret 19 on the high E string.'],
         ['1.25.1', 'Open Help → Chords for a beat-by-beat guide to chord placement, frequency and duration, plus diagrams and playing patterns.'],

@@ -85,7 +85,8 @@ function system(string, row, y) {
     }
     for(let bar=0;bar<3;bar++) {
         const n = row*3+bar, left = 139+295*bar, right = left+295, acc = new Map();
-        s += text(left+1,tabOnly?-30:-12,first+bar,13,'label','end');
+        const barStart = bar === 0 ? 54 : left;
+        s += text(barStart,tabOnly?-26:-12,first+bar,14,'label');
         const x = left + (n===5 ? 148 : 246);
         const triad = (string%2 ? [2,3,4] : [3,4,5]).map(i=>pitch(i,stops[n]));
         const chord = (string%2 ? major : minor)[n];
