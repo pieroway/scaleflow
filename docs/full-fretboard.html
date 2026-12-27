@@ -17,7 +17,7 @@ svg{display:block;background:white;width:clamp(780px,100%,920px);margin:0 auto 2
 @page{size:letter portrait;margin:0}
 @media print{nav{display:none}main{overflow:visible}svg{width:100%;height:100vh;margin:0;break-inside:avoid}svg+svg{break-before:page}}
 </style>
-<nav><b>ScaleFlow · Guitar studies</b><button onclick="print()">Print / Save PDF</button></nav>
+<nav><label>View <select id="view"><option value="">Notation + TAB</option><option value="tab">TAB only</option></select></label><button onclick="print()">Print / Save PDF</button></nav>
 <main></main>
 <script>
 // Each study climbs four frets per measure, then answers with a movable triad.
@@ -53,22 +53,51 @@ function notes(group, x, type, acc) {
     if (type === 'half') s += low+high<48 ? line(x-6, high, x-6, low+34,1.8) : line(x+6,low,x+6,high-34,1.8);
     return s;
 }
+function tabColumn(group,x,count) {
+    let s = text(x,188,count,17,'label');
+    for (const p of group) {
+        const y = (5-p.string)*29;
+        s += `<rect x="${x-19}" y="${y-13}" width="38" height="26" fill="white"/>`;
+        s += text(x,y+8,p.fret,23,'tab');
+    }
+    return s;
+}
+function tabStaff() {
+    let s = line(54,0,54,145,4)+line(62,0,62,145);
+        for(let i=0;i<6;i++) s += line(54,i*29,1024,i*29);
+    s += '<rect x="76" y="10" width="35" height="125" fill="white"/>';
+    for(let i=0;i<3;i++) s += text(93,46+36*i,'TAB'[i],32,'tab');
+    return s+text(94,188,'BEAT',15,'label');
+}
 function system(string, row, y) {
     const first = string*6 + row*3 + 1;
     let s = `<g transform="translate(0 ${y})">`;
     const bottom = tabY+75;
-    for(let i=0;i<5;i++) s += line(54,i*12,1024,i*12);
-    for(let i=0;i<6;i++) s += line(54,tabY+i*15,1024,tabY+i*15);
-    s += line(54,0,54,bottom,4)+line(62,0,62,bottom,1.3);
-    s += text(88,36,'\uE050',50,'music');
-    if (row===0) s += text(122,12,'\uE084',48,'music') + text(122,36,'\uE084',48,'music');
-    s += `<rect x="75" y="104" width="28" height="73" fill="white"/>`;
-    for(let i=0;i<3;i++) s += text(89,126+22*i,'TAB'[i],25,'tab');
+    if (tabOnly) s += tabStaff();
+    else {
+        for(let i=0;i<5;i++) s += line(54,i*12,1024,i*12);
+        for(let i=0;i<6;i++) s += line(54,tabY+i*15,1024,tabY+i*15);
+        s += line(54,0,54,bottom,4)+line(62,0,62,bottom,1.3);
+        s += text(88,36,'\uE050',50,'music');
+        if (row===0) s += text(122,12,'\uE084',48,'music') + text(122,36,'\uE084',48,'music');
+        s += `<rect x="75" y="104" width="28" height="73" fill="white"/>`;
+        for(let i=0;i<3;i++) s += text(89,126+22*i,'TAB'[i],25,'tab');
+    }
     for(let bar=0;bar<3;bar++) {
         const n = row*3+bar, left = 139+295*bar, right = left+295, acc = new Map();
-        s += text(left+1,-12,first+bar,13,'label','end');
+        s += text(left+1,tabOnly?-30:-12,first+bar,13,'label','end');
+        const x = left + (n===5 ? 148 : 246);
+        const triad = (string%2 ? [2,3,4] : [3,4,5]).map(i=>pitch(i,stops[n]));
+        const chord = (string%2 ? major : minor)[n];
+        const run = n<5 ? [0,1,2,3].map(i=>pitch(string,4*n+i)) : [];
+        if(tabOnly) {
+            run.forEach((p,i)=>s+=tabColumn([p],left+37+i*49,['1','&amp;','2','&amp;'][i]));
+            s += text(x,-26,chord,28,'tab') + tabColumn(triad,x,n===5?'1–4':'3–4');
+            s += line(right,0,right,145,n===5?4:1.5);
+            if(n===5) s += line(right-7,0,right-7,145);
+            continue;
+        }
         if(n<5) {
-            const run = [0,1,2,3].map(i=>pitch(string,4*n+i));
             for(let i=0;i<4;i+=2) {
                 const a=run[i], b=run[i+1], down=a.y+b.y<=48;
                 const x=left+37+i*49, stemX=x+(down?-6:6);
@@ -78,9 +107,7 @@ function system(string, row, y) {
                 s += line(stemX-1,beamY,stemX+50,beamY,5);
             }
         }
-        const x = left + (n===5 ? 148 : 246);
-        const triad = (string%2 ? [2,3,4] : [3,4,5]).map(i=>pitch(i,stops[n]));
-        s += text(x,Math.min(-35,triad[2].y-25),(string%2 ? major : minor)[n],23,'tab');
+        s += text(x,Math.min(-35,triad[2].y-25),chord,23,'tab');
         s += notes(triad,x,n===5?'whole':'half',acc);
         s += line(right,0,right,48,n===5?4:1.5)+line(right,tabY,right,bottom,n===5?4:1.5);
         if(n===5) s += line(right-7,0,right-7,48)+line(right-7,tabY,right-7,bottom);
@@ -90,18 +117,27 @@ function system(string, row, y) {
 function page(index) {
     let s = text(54,57,'SCALEFLOW   /   GUITAR STUDIES',16,'label','start');
     s += text(1025,57,'0' + (index+1) + '   /   03',16,'label','end');
-    s += text(54,113,'Full fretboard',46,'tab','start') + text(1025,107,'Frets 0–19   ·   4/4   ·   60 BPM',22,'','end');
+    s += text(54,113,tabOnly?'Full fretboard · TAB':'Full fretboard',46,'tab','start') + text(1025,107,'Frets 0–19   ·   4/4   ·   60 BPM',22,'','end');
     s += line(54,137,1025,137,2,'#16686a');
     for(let half=0;half<2;half++) {
         const string = index*2+half, top=half*582;
         s += text(54,top+175,'STRING ' + (6-string) + '   /   ' + names[string].toUpperCase(),18,'label','start');
         s += text(1025,top+175,half?'Major triads on strings 4–3–2':'Minor triads on strings 3–2–1',18,'','end');
-        s += system(string,0,top+252) + system(string,1,top+549);
+        s += system(string,0,top+252) + system(string,1,top+(tabOnly?522:549));
     }
     s += line(54,1334,1025,1334,1,'#16686a');
     s += text(54,1364,'Play four eighth notes, then hold the chord for two beats. Hold the final chord for four beats.',18,'','start');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1398" role="img" aria-label="Full fretboard study, strings ${6-index*2} and ${5-index*2}">${s}</svg>`;
 }
-document.querySelector('main').innerHTML = [0,1,2].map(page).join('');
+let tabOnly;
+const view = document.querySelector('#view');
+function render() {
+    tabOnly = location.hash === '#tab';
+    view.value = tabOnly ? 'tab' : '';
+    document.querySelector('main').innerHTML = [0,1,2].map(page).join('');
+}
+view.onchange = () => location.hash = view.value;
+addEventListener('hashchange', render);
+render();
 </script>
 </html>
