@@ -1053,7 +1053,12 @@
         $('shufflePreview').disabled = !shuffleMode() || running || !!countIn;
         $('prevPage').disabled = starting || !page() || section() === 0;
         $('nextPage').disabled = starting || (!!loadedSection && page() && !pageSystems(section() + 1).length);
-        $('slower').disabled = n('tempo') <= 40; $('faster').disabled = n('tempo') >= 180; }
+        const slider = $('tempo');
+        const fraction = (slider.valueAsNumber - slider.min) / (slider.max - slider.min);
+        slider.style.setProperty('--tempo-fill', fraction * 100 + '%');
+        $('slower').disabled = fraction <= 0;
+        $('faster').disabled = fraction >= 1;
+    }
     // Keep the cue outside the SVG, which horizontal scroll mode rebuilds every frame.
     const playbackCue = $('playbackCue');
     let countIn = null;

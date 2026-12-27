@@ -138,7 +138,7 @@
     --accent:#292929;--border:#aaa;--surface:#f6f6f6;
     background:#ededed;color:#222
 }
-[data-theme="grayscale"] :where(button,select,input,dialog,output,.paper,.grip i,#drawer,.settingSection,
+[data-theme="grayscale"] :where(button:not(#zoomHelp),select,input,dialog,output,.paper,.grip i,#drawer,.settingSection,
     #fitHint,.guideBody dl,#playbackCue,#countdown,.orientationPhone,.orientationPhone span){
     border-radius:0!important;box-shadow:none!important
 }
@@ -160,6 +160,11 @@
 [data-theme="grayscale"] #score rect{rx:0}
 [data-theme="grayscale"] input[type=range]{appearance:none;background:transparent;height:22px}
 [data-theme="grayscale"] input[type=range]::-webkit-slider-runnable-track{height:4px;background:#999}
-[data-theme="grayscale"] input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:18px;margin-top:-7px;background:var(--accent)}
+[data-theme="grayscale"] input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-7px;background:var(--accent)}
 [data-theme="grayscale"] input[type=range]::-moz-range-track{height:4px;background:#999}
-[data-theme="grayscale"] input[type=range]::-moz-range-thumb{width:14px;height:18px;border:0;border-radius:0;background:var(--accent)}
+[data-theme="grayscale"] input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--accent)}
+[data-theme="grayscale"] #tempo::-webkit-slider-runnable-track{
+    background:linear-gradient(to right,#555 var(--tempo-fill),white var(--tempo-fill))
+}
+[data-theme="grayscale"] #tempo::-moz-range-track{background:white}
+[data-theme="grayscale"] #tempo::-moz-range-progress{height:4px;background:#555}
