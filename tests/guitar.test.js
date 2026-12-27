@@ -159,6 +159,37 @@ for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
         }
     }
 }
+for (const meter of [2,3,4]) for (let count = 2; count <= meter; count++) {
+    for (const placement of ['start','random','end']) for (const length of ['1','2','rhythm']) {
+        if (Number(length) * count > meter) continue;
+        Object.assign(settings, { mixPlacement: placement, mixLength: length, mixCount: String(count), notation: 'both' });
+        Object.assign(state, { M: meter, generated: 0, events: [], idx: 0, durs: [2,1,.5,.25] });
+        buildPool();
+        let index = 0;
+        for (let i = 0; i < 4; i++) {
+            makeBar();
+            const bar = state.bars.get(i);
+            const chords = bar.notes.filter(e => e.mixed);
+            assert.equal(chords.length, count);
+            let beat = 0;
+            for (const e of bar.notes) {
+                assert.equal(e.local, beat);
+                beat += e.d;
+                if (e.mixed) {
+                    assert.equal(e.chord, ['G','D','Em','C'][index++ % 4]);
+                    if (length !== 'rhythm') assert.equal(e.d, Number(length));
+                }
+            }
+            assert.equal(beat, meter);
+            if (placement === 'start') assert.ok(bar.notes.slice(0,count).every(e => e.mixed));
+            if (placement === 'end') assert.ok(bar.notes.slice(-count).every(e => e.mixed));
+            const items = layout(bar, 0, state.scrollWidth(bar), true);
+            const diagrams = items.filter(item => item.e.mixed);
+            assert.ok(diagrams.every((item,j) => !j || item.diagramX - diagrams[j-1].diagramX >= 96));
+            assert.equal(drawBar(items, 220, 410).match(/chordDiagram/g).length, count);
+        }
+    }
+}
 Object.assign(settings, { guitarPractice: 'notes', guitarScale: 'normal' });
 Object.assign(state, { M: 4, durs: [1] });
 settings.fingering = 'full';

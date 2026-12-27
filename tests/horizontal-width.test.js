@@ -43,7 +43,7 @@ for (const mixed of [false, true]) {
     const starts = [], onsets = [];
     Object.assign(state, {
         pos: 3.5, measure: () => 0, mixedPractice: () => mixed, chordPractice: () => false,
-        durs: [1, .5, .25], n: () => 100,
+        durs: [1, .5, .25], n: id => id === 'mixCount' ? 1 : 100,
         v: id => id === 'spacing' ? 'proportional' : 'rhythm',
         barAt: number => ({ number, notes: measures[number % measures.length] }),
         repeatMark: (_, x) => { starts.push(x); return ''; },
@@ -68,12 +68,12 @@ for (const mixed of [false, true]) {
     let previous = 0;
     for (const shortest of [1, .5, .25]) {
         state.durs = [4, 2, shortest];
-        state.n = () => 100;
+        state.n = id => id === 'mixCount' ? 1 : 100;
         const width = state.scrollWidth(state.barAt(0));
         assert.ok(width > previous);
         if (shortest === 1) assert.ok(width <= 480);
         previous = width;
-        state.n = () => 30;
+        state.n = id => id === 'mixCount' ? 1 : 30;
         state.tabMode = () => 'tab';
         const compact = state.scrollWidth(state.barAt(0));
         assert.equal(compact, state.scrollWidth(state.barAt(1)));
@@ -83,7 +83,7 @@ for (const mixed of [false, true]) {
         const clearance = first.tabSize * 1.35 / 2;
         assert.ok(first.x >= clearance && compact - last.x >= clearance);
         for (const percent of [80, 100, 160]) {
-            state.n = () => percent;
+            state.n = id => id === 'mixCount' ? 1 : percent;
             const adjusted = state.scrollWidth(state.barAt(1));
             assert.equal(adjusted, width * percent / 100);
             assert.ok(adjusted * shortest / state.M >= (mixed ? 96 : 48));

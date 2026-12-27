@@ -49,7 +49,7 @@ Choose **Playing pattern** under Instrument. Try Am in 4/4 at 60 BPM with one ch
 
 ### Mixed notes and chords
 
-Choose **Mixed notes and chords** under **Settings → Instrument → Guitar practice**. Set the percentage of measures that contain a chord (10%, 25%, 50%, 75% or every measure). Each selected measure gets one chord at the start, end or a random position. **Follow rhythm** replaces a melody note with a chord of the same duration. You can also reserve one beat, two beats or the whole measure.
+Choose **Mixed notes and chords** under **Settings → Instrument → Guitar practice**. Set the percentage of measures that contain a chord (10%, 25%, 50%, 75% or every measure). Set **Chords per selected measure** from one up to the number of beats in the measure. Start and End group the chords together. Random chooses distinct positions. If the duration cannot fit the selected count, it switches to one beat. **Follow rhythm** replaces a melody note with a chord of the same duration. You can also reserve one beat, two beats or the whole measure.
 
 The melody uses your practice key, pattern and fret limits. Chords use the selected open shapes, with all sounding strings played together. The chord sequence advances independently of the melody. Read stacked pitches and fret numbers at the same horizontal position. Turn on **Show chord diagrams** to see fingerings above the music.
 

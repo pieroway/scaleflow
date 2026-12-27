@@ -185,6 +185,7 @@
             select('guitarPractice', 'Guitar practice', [['notes', 'Single notes'], ['mixed', 'Mixed notes and chords'], ['chords', 'Chords']], 'notes') +
             '<div id="mixedSettings" hidden>' +
             select('mixFrequency', 'Measures with a chord', [[10,'10%'],[25,'25%'],[50,'50%'],[75,'75%'],[100,'Every measure']], 50) +
+            select('mixCount', 'Chords per selected measure', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], 1) +
             select('mixPlacement', 'Chord placement', [['end','End of measure'],['start','Start of measure'],['random','Random']], 'end') +
             select('mixLength', 'Chord duration', [['rhythm','Follow rhythm'],['1','One beat'],['2','Two beats'],['bar','Whole measure']], 'rhythm') +
             check('mixDiagrams', 'Show chord diagrams') +
@@ -438,21 +439,30 @@
         const rate = n('mixFrequency');
         if (Math.floor((number + 1) * rate / 100) === Math.floor(number * rate / 100)) return null;
         const placement = v('mixPlacement');
-        const pick = length => placement === 'start' ? 0 : placement === 'end' ? length - 1 : rand(length);
+        const count = n('mixCount') || 1;
+        function pickSlots(length) {
+            const available = Array.from({ length }, (_, i) => i);
+            if (placement === 'start') return available.slice(0, count);
+            if (placement === 'end') return available.slice(-count);
+            return Array.from({ length: count }, () => available.splice(rand(available.length), 1)[0]).sort((a,b) => a-b);
+        }
         const slots = [];
         if (v('mixLength') === 'rhythm') {
+            const shortest = Math.min(...durs);
             for (let b = 0; b < M;) {
-                const d = chooseDuration(b, M);
+                const reserve = Math.max(0, count - slots.length - 1) * shortest;
+                const d = chooseDuration(b, M - reserve);
                 slots.push({ b, d });
                 b += d;
             }
-            slots[pick(slots.length)].chord = true;
+            for (const i of pickSlots(slots.length)) slots[i].chord = true;
         } else {
             const length = v('mixLength') === 'bar' ? M : n('mixLength');
-            const start = pick(M - length + 1);
+            // Choose distinct beats, then expand each chord to its requested length.
+            const starts = pickSlots(M - count * (length - 1)).map((start, i) => start + i * (length - 1));
             for (let b = 0; b < M;) {
-                const chord = b === start;
-                const d = chord ? length : chooseDuration(b, b < start ? start : M);
+                const chord = starts.includes(b);
+                const d = chord ? length : chooseDuration(b, starts.find(start => start > b) ?? M);
                 slots.push({ b, d, chord });
                 b += d;
             }
@@ -965,13 +975,15 @@
             const chordDuration = v('mixLength') === 'rhythm' ? shortest : 1;
             const preferred = Math.max(72, 1.25 * noteSlot / shortest, mixed ? 1.25 * chordSlot / chordDuration : 0);
             const percent = n('scrollSpacing');
-            if (percent >= 80) return M * preferred * percent / 100;
+            const multiple = mixed && n('mixCount') > 1;
+            const required = multiple ? M * (diagrams ? 102 : 64) / chordDuration : diagrams ? 102 : 0;
+            if (percent >= 80) return Math.max(required, M * preferred * percent / 100);
             // Below the original range, interpolate toward a legible compact layout.
             // TAB needs room for two digits, standard notation also needs accidentals.
             const compactSlot = diagrams ? 64 : mixed ? 44 : tabMode() === 'tab' ? 32 : 42;
             const compact = Math.max(32, compactSlot / shortest) * 2 / 3;
             const width = M * (compact + (.8 * preferred - compact) * (percent - 30) / 50);
-            return diagrams ? Math.max(102, width) : width;
+            return Math.max(required, width);
         }
         if (bar.notes.some(e => e.chord)) return needed(bar);
         return v('spacing') === 'traditional' ? naturalWidth(bar) : 28 + M * 4 * 44;
@@ -2027,7 +2039,19 @@
         if (verticalMode() && e.deltaY < 0) verticalUserScrollUntil = performance.now() + 300;
     }, { passive: true });
     paper.addEventListener('pointercancel', () => { pageSwipe = null; });
+    function syncMixedOptions() {
+        if (!mixedPractice()) return;
+        for (const option of $('mixCount').options) option.disabled = Number(option.value) > M;
+        if (n('mixCount') > M) $('mixCount').value = String(M);
+        const count = n('mixCount');
+        for (const option of $('mixLength').options) {
+            const length = option.value === 'rhythm' ? Math.min(...durs) : option.value === 'bar' ? M : Number(option.value);
+            option.disabled = count * length > M;
+        }
+        if ($('mixLength').selectedOptions[0].disabled) $('mixLength').value = '1';
+    }
     function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = loopStart(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; smartFollow = null; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1;
+        syncMixedOptions();
         buildPool();
         idx = v('pattern') === 'down' ? pool.length - 1 : 0;
         if (isPentatonic() && ['up', 'down', 'scale'].includes(v('pattern'))) {
@@ -2183,6 +2207,7 @@
         }
         if (s.guitarPractice === 'mixed') {
             if (!['10','25','50','75','100'].includes(s.mixFrequency) ||
+                !['1','2','3','4'].includes(s.mixCount ?? '1') || Number(s.mixCount ?? 1) > s.meter ||
                 !['start','end','random'].includes(s.mixPlacement) ||
                 !['rhythm','1','2','bar'].includes(s.mixLength) || typeof s.mixDiagrams !== 'boolean') return false;
             let next = 0;
@@ -2275,7 +2300,7 @@
                 notation: v('notation'), minFret: n('minFret'), maxFret: n('maxFret'),
                 fingering: v('fingering'), guitarScale: v('guitarScale'),
                 guitarPractice: guitar() ? v('guitarPractice') : 'notes', chordChoice: v('chordChoice'),
-                mixFrequency: v('mixFrequency'), mixPlacement: v('mixPlacement'), mixLength: v('mixLength'), mixDiagrams: c('mixDiagrams'),
+                mixFrequency: v('mixFrequency'), mixCount: v('mixCount'), mixPlacement: v('mixPlacement'), mixLength: v('mixLength'), mixDiagrams: c('mixDiagrams'),
                 ...chordOptions(),
                 durations: checks.filter(el => el.checked && !el.disabled).map(el => Number(el.dataset.d))
             },
@@ -2311,6 +2336,7 @@
             $('guitarPractice').value = s.guitarPractice || 'notes';
             $('chordChoice').value = s.chordChoice || 'all';
             if (mixedPractice()) {
+                $('mixCount').value = s.mixCount ?? '1';
                 for (const id of ['mixFrequency', 'mixPlacement', 'mixLength']) $(id).value = s[id];
                 $('mixDiagrams').checked = s.mixDiagrams;
             }
@@ -2344,6 +2370,7 @@
         durs = checks.filter(el => el.checked).map(el => Number(el.dataset.d));
         if (presets[s.instrument]) $('tone').value = v('source') === 'synth' ? 'pure' : presets[s.instrument][4];
         ranges(s.range, !!presets[s.instrument]);
+        syncMixedOptions();
         loadedSection = entry;
         events = [];
         bars.clear();
@@ -2423,6 +2450,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.28.0', 'Choose up to four chords per selected measure in Mixed notes and chords. Place them at the start, at the end or in random positions.'],
         ['1.27.3', 'Horizontal scrolling keeps chord diagrams large and the same size at every spacing setting.'],
         ['1.27.2', 'At 30% horizontal spacing, proportional measures are one-third narrower.'],
         ['1.27.1', 'Horizontal spacing now goes down to 30% for more compact proportional measures, with smaller chord diagrams at tight spacing.'],
@@ -2549,6 +2577,7 @@
         '1.25': 'Mixed guitar notes and chords',
         '1.26': 'Sampled guitars',
         '1.27': 'Adjustable horizontal spacing',
+        '1.28': 'Multiple chords in mixed guitar practice',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
     // Each row lists the original patch numbers in new patch order, starting at .0.
@@ -2752,7 +2781,7 @@
         draw(true);
         save();
     });
-    for (const id of ['mixFrequency','mixPlacement','mixLength','chordKey','chordLevel','chordOrder','chordDuration','progression','customChords']) {
+    for (const id of ['mixFrequency','mixCount','mixPlacement','mixLength','chordKey','chordLevel','chordOrder','chordDuration','progression','customChords']) {
         $(id).addEventListener('change', () => { reset(); save(); });
     }
     $('guitarScale').addEventListener('change', () => {
