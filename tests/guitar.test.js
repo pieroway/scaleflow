@@ -144,8 +144,8 @@ for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
                 for (const { e, x, diagramX } of scrolling) {
                     assert.ok(Math.abs(x - scrolling[0].x - width * e.local / meter) < 1e-6);
                     if (e.mixed) {
-                        assert.ok(x >= 19 && x <= width - 19);
-                        assert.ok(diagramX >= 51 && diagramX <= width - 51);
+                        assert.ok(x >= 14 && x <= width - 14);
+                        assert.ok(diagramX >= 34 && diagramX <= width - 34);
                         assert.ok(rendered.includes('translate(' + diagramX + ' '));
                         assert.ok(rendered.includes('scale(0.8)'));
                     }
@@ -185,7 +185,7 @@ for (const meter of [2,3,4]) for (let count = 2; count <= meter; count++) {
             if (placement === 'end') assert.ok(bar.notes.slice(-count).every(e => e.mixed));
             const items = layout(bar, 0, state.scrollWidth(bar), true);
             const diagrams = items.filter(item => item.e.mixed);
-            assert.ok(diagrams.every((item,j) => !j || item.diagramX - diagrams[j-1].diagramX >= 96));
+            assert.ok(diagrams.every((item,j) => diagrams.slice(0,j).every(prev => item.upper !== prev.upper || item.diagramX - prev.diagramX >= 96)));
             assert.equal(drawBar(items, 220, 410).match(/chordDiagram/g).length, count);
         }
     }

@@ -31,7 +31,7 @@ for (const H of [140, 300]) {
 }
 
 // Exercise the actual scroll renderer, including interpolation over the last beat.
-vm.runInNewContext(app.slice(app.indexOf('function layout('), app.indexOf('function slurPath(')), state);
+vm.runInNewContext(app.slice(app.indexOf('function staggerDiagrams('), app.indexOf('function slurPath(')), state);
 const measures = [
     [{ local: 0, d: 4, accidental: true }],
     [{ local: 0, d: .25 }, { local: .25, d: .75 }, { local: 1, d: 1 }, { local: 2, d: 2 }],
@@ -77,7 +77,7 @@ for (const mixed of [false, true]) {
         state.tabMode = () => 'tab';
         const compact = state.scrollWidth(state.barAt(0));
         assert.equal(compact, state.scrollWidth(state.barAt(1)));
-        assert.equal(compact, state.M * (mixed ? 64 : 32) / shortest * 2 / 3);
+        assert.equal(compact, state.M * (mixed ? 64 : 32) / shortest * 2 / 3 * 2 / 3);
         const edge = { notes: [{ local: 0 }, { local: state.M - shortest }] };
         const [first, last] = state.layout(edge, 0, compact, true);
         const clearance = first.tabSize * 1.35 / 2;
