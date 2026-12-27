@@ -121,3 +121,26 @@ assert.deepEqual(frequencies(attacks('falling')), [330,262,220,165,110,330,262,2
 assert.deepEqual(frequencies(attacks('bounce')), [110,165,220,262,330,262,220,165]);
 // Resume after two beats without replaying the first half.
 assert.deepEqual(frequencies(attacks('bounce', am.d * state.beat * .92 - 1)), [330,262,220,165]);
+
+const banks = JSON.parse(fs.readFileSync('samples/manifest.json', 'utf8'));
+for (const inst of ['acoustic', 'classical', 'electric']) {
+    settings.inst = inst;
+    state.sampleBank.set(inst, banks[inst].map(entry => {
+        assert.ok(fs.statSync('samples/' + entry.file).size > 0);
+        return { ...entry, buffer: { duration: 3, midi: entry.midi } };
+    }));
+    for (const midi of [40, 59, 83]) {
+        playAlong({ ...events[0], p: { m: midi + 12, string: 1 } }, .1);
+        const node = nodes.at(-1);
+        assert.equal(node.buffer.midi + 12 * Math.log2(node.playbackRate.value), midi);
+    }
+    for (const [style, count] of [['together', 5], ['alternate', 40], ['bounce', 8]]) {
+        const begin = nodes.length;
+        settings.chordStyle = style;
+        playAlong(am, .1);
+        const played = nodes.slice(begin);
+        assert.equal(played.length, count);
+        assert.ok(played.every(n => n.buffer && n.stopAt > n.startAt));
+        assert.equal(new Set(played.map(n => n.startAt)).size, style === 'together' ? 1 : count);
+    }
+}

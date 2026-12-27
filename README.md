@@ -57,7 +57,7 @@ For three measures of ascending A minor pentatonic and a fourth measure of Am, u
 
 ### Single notes
 
-Choose **Acoustic guitar**, **Classical guitar** or **Electric guitar (clean)** for single-note exercises with distinct synthesized plucked sounds. Standard tuning is E2, A2, D3, G3, B3, E4 from low to high. Written treble notes sound one octave lower.
+Choose **Acoustic guitar**, **Classical guitar** or **Electric guitar (clean)** and select **Sampled instrument** for steel-string, nylon-string or clean electric samples. **Synthesized** remains available and takes over if samples cannot load. Standard tuning is E2, A2, D3, G3, B3, E4 from low to high. Written treble notes sound one octave lower.
 
 Start with **TAB with standard notation** to follow both views together. The top line is high E and the bottom line is low E. A zero means an open string. **TAB only** shows rhythm symbols above the strings. You can switch to **Standard** at any time without changing the exercise.
 
@@ -151,4 +151,4 @@ Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen 
 
 [HTML](index.html), [JavaScript](app.js) and [CSS](style.css) implement the app. The [web app manifest](manifest.webmanifest) defines installation settings, and the [service worker](sw.js) handles offline caching.
 
-The Bravura notation font by Steinberg Media Technologies GmbH is distributed under the [SIL Open Font License 1.1](fonts/LICENSE-Bravura.txt). Instrument recordings come from Versilian Studios’ VSCO 2 Community Edition and Versilian Community Sample Library under CC0 1.0. See the [sample credits and instrument substitutions](samples/README.md), [recording manifest](samples/manifest.json) and [sample preparation script](build_samples.py).
+The Bravura notation font by Steinberg Media Technologies GmbH is distributed under the [SIL Open Font License 1.1](fonts/LICENSE-Bravura.txt). Guitar samples come from FluidR3 GM via MIDI.js Soundfonts (CC BY 3.0). Other instrument recordings come from Versilian Studios’ VSCO 2 Community Edition and Versilian Community Sample Library under CC0 1.0. See the [sample credits and instrument substitutions](samples/README.md), [recording manifest](samples/manifest.json) and [sample preparation script](build_samples.py).

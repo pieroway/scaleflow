@@ -442,5 +442,299 @@
       "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E5_vl2_rr1.wav",
       "library": "vcsl"
     }
+  ],
+  "acoustic": [
+    {
+      "midi": 40,
+      "file": "acoustic-40.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#E2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 43,
+      "file": "acoustic-43.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#G2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 46,
+      "file": "acoustic-46.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#Bb2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 49,
+      "file": "acoustic-49.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#Db3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 52,
+      "file": "acoustic-52.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#E3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 55,
+      "file": "acoustic-55.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#G3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 58,
+      "file": "acoustic-58.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#Bb3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 61,
+      "file": "acoustic-61.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#Db4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 64,
+      "file": "acoustic-64.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#E4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 67,
+      "file": "acoustic-67.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#G4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 70,
+      "file": "acoustic-70.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#Bb4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 73,
+      "file": "acoustic-73.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#Db5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 76,
+      "file": "acoustic-76.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#E5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 79,
+      "file": "acoustic-79.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#G5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 82,
+      "file": "acoustic-82.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#Bb5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 83,
+      "file": "acoustic-83.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_steel-mp3.js#B5",
+      "library": "FluidR3_GM"
+    }
+  ],
+  "classical": [
+    {
+      "midi": 40,
+      "file": "classical-40.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#E2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 43,
+      "file": "classical-43.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#G2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 46,
+      "file": "classical-46.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#Bb2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 49,
+      "file": "classical-49.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#Db3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 52,
+      "file": "classical-52.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#E3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 55,
+      "file": "classical-55.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#G3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 58,
+      "file": "classical-58.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#Bb3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 61,
+      "file": "classical-61.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#Db4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 64,
+      "file": "classical-64.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#E4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 67,
+      "file": "classical-67.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#G4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 70,
+      "file": "classical-70.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#Bb4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 73,
+      "file": "classical-73.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#Db5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 76,
+      "file": "classical-76.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#E5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 79,
+      "file": "classical-79.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#G5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 82,
+      "file": "classical-82.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#Bb5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 83,
+      "file": "classical-83.mp3",
+      "source": "FluidR3_GM/acoustic_guitar_nylon-mp3.js#B5",
+      "library": "FluidR3_GM"
+    }
+  ],
+  "electric": [
+    {
+      "midi": 40,
+      "file": "electric-40.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#E2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 43,
+      "file": "electric-43.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#G2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 46,
+      "file": "electric-46.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#Bb2",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 49,
+      "file": "electric-49.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#Db3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 52,
+      "file": "electric-52.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#E3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 55,
+      "file": "electric-55.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#G3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 58,
+      "file": "electric-58.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#Bb3",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 61,
+      "file": "electric-61.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#Db4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 64,
+      "file": "electric-64.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#E4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 67,
+      "file": "electric-67.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#G4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 70,
+      "file": "electric-70.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#Bb4",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 73,
+      "file": "electric-73.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#Db5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 76,
+      "file": "electric-76.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#E5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 79,
+      "file": "electric-79.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#G5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 82,
+      "file": "electric-82.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#Bb5",
+      "library": "FluidR3_GM"
+    },
+    {
+      "midi": 83,
+      "file": "electric-83.mp3",
+      "source": "FluidR3_GM/electric_guitar_clean-mp3.js#B5",
+      "library": "FluidR3_GM"
+    }
   ]
 }

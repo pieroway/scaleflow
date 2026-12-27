@@ -223,7 +223,7 @@
         ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
             select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
         ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
-            '<p id="guitarAudio" hidden>Guitar presets use synthesized plucked strings. Choose a guitar under Instrument to change its sound.</p>' +
+            '<p id="guitarAudio" hidden>Choose Sampled instrument for steel strings on acoustic, nylon strings on classical or clean electric guitar. Synthesized uses a plucked tone for each guitar.</p>' +
             select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume count you in for one measure at your tempo. Choose clicks, a visible countdown or both. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
             select('countInMode', 'Count-in', [['sound', 'Sound only'], ['visual', 'Visible countdown only'], ['both', 'Sound and visible countdown']], 'both') + grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>Use <strong>Hear next</strong> to check the upcoming pitch without moving forward. Sampled instruments use CC0 recordings from VSCO 2 Community Edition and VCSL. They are available offline after Offline ready appears.</p>`],
         ['Sync', `<p>In <strong>Play along</strong>, each note should sound as it becomes highlighted.</p>
@@ -585,13 +585,19 @@
     function held(e) { let last = e; while (last.tieTo) last = get(last.i + 1); return last.b - e.b + last.d * (audioSlur(last) ? 1 : last.tenuto ? .995 : .92); }
     const sampleInstrument = () => ({ euphonium: 'trombone', alto: 'sax', tenor: 'sax', custom: 'flute' }[v('inst')] || v('inst'));
     const unavailableSamples = new Set();
+    const pendingSamples = new Map();
     async function loadSamples() {
-        if (guitar()) return;
         if (!ctx) return;
         const key = sampleInstrument();
+        if (sampleBank.has(key)) return;
+        if (!pendingSamples.has(key)) {
+            pendingSamples.set(key, fetchSampleBank(key).finally(() => pendingSamples.delete(key)));
+        }
+        return pendingSamples.get(key);
+    }
+    async function fetchSampleBank(key) {
         try {
             if (!sampleManifest) { const response = await fetch('./samples/manifest.json'); if (!response.ok) throw Error('Sample list unavailable'); sampleManifest = await response.json(); }
-            if (sampleBank.has(key)) return;
             const entries = await Promise.all(sampleManifest[key].map(async item => {
                 const response = await fetch('./samples/' + item.file);
                 if (!response.ok) throw Error('Sample unavailable');
@@ -604,11 +610,11 @@
         }
         if (sampleInstrument() === key) updateHeading();
     }
-    function sampledSound(e, delay, remaining, playback) {
+    function sampledSound(e, delay, remaining, playback, startTime, strings) {
         const entries = sampleBank.get(sampleInstrument());
         if (!entries || !e || e.rest || !n('vol')) return false;
         const midi = e.p.m + n('trans'), item = entries.reduce((a, b) => Math.abs(b.midi - midi) < Math.abs(a.midi - midi) ? b : a);
-        const t = ctx.currentTime + Math.max(.004, delay), dur = Math.max(.025, remaining === null ? held(e) * beat : remaining);
+        const t = startTime ?? ctx.currentTime + Math.max(.004, delay), dur = Math.max(.025, remaining === null ? held(e) * beat : remaining);
         // Only Play along connects notes. A tap always starts a fresh attack.
         const incoming = playback && remaining === null && audioSlur(events[e.i - 1]);
         const outgoing = playback && audioSlur(e) && events[e.i + 1];
@@ -618,14 +624,14 @@
         source.buffer = item.buffer;
         source.playbackRate.value = 2 ** ((midi - item.midi) / 12);
         source.connect(gain); gain.connect(ctx.destination);
-        const level = Math.max(.0002, n('vol') / 100 * .75);
+        const level = Math.max(.0002, n('vol') / 100 * .75 / Math.sqrt(strings));
         // Enter the sustained part of the sample rather than repeating the tongued attack.
         const skip = incoming ? Math.min(.12, item.buffer.duration * .2) : 0;
         const naturalEnd = t + (item.buffer.duration - skip) / source.playbackRate.value - .02;
         const sustainPedal = v('inst') === 'piano' && v('pianoPedal') === 'sustain';
         const boundary = t + (outgoing && remaining === null ? e.d * beat : dur);
         const end = Math.min(sustainPedal ? naturalEnd : boundary + overlap, naturalEnd);
-        const attackEnd = t + Math.min(incoming ? fade : .025, (end - t) * .45);
+        const attackEnd = t + Math.min(incoming ? fade : e.p.string ? .004 : .025, (end - t) * .45);
         const releaseStart = outgoing && !sustainPedal ? Math.max(attackEnd, end - overlap) : Math.max(attackEnd, end - (e.tenuto ? Math.min(.04, dur * .1) : Math.max(.06, dur * .2)));
         gain.gain.setValueAtTime(0, t);
         // Approximate an equal-power crossfade to reduce the dip between different pitches.
@@ -673,7 +679,7 @@
             return true;
         }
         const pluck = !click && e.p.string;
-        if (!click && !pluck && v('source') === 'sample' && sampledSound(e, delay, remaining, playback)) return true;
+        if (!click && v('source') === 'sample' && sampledSound(e, delay, remaining, playback, startTime, strings)) return true;
         const t = startTime ?? ctx.currentTime + Math.max(.004, delay);
         const frequency = note => 440 * 2 ** ((note.p.m + n('trans') - 69) / 12);
         const hz = click ? (accent ? 1600 : 1000) : frequency(e);
@@ -1536,11 +1542,11 @@
     }
     function instrumentLabel() {
         const instrument = presets[v('inst')]?.[0];
-        if (guitar()) return instrument + ' (synthesized)';
         const sample = sampleInstrument();
         if (v('source') === 'sample' && !unavailableSamples.has(sample)) {
             return (instrument || presets[sample][0]) + ' (sampled)';
         }
+        if (guitar()) return instrument + ' (synthesized)';
         const tone = $('tone').selectedOptions[0].textContent;
         return instrument ? instrument + ' (synthesized, ' + tone + ')' : tone + ' (synthesized)';
     }
@@ -1593,7 +1599,7 @@
             option.textContent = root.replace('#', '♯').replace('b', '♭') + (minor ? ' minor' : ' major');
         }
         $('guitarSettings').hidden = !guitar();
-        for (const id of ['source', 'tone', 'pianoPedal']) $(id).parentElement.hidden = guitar();
+        for (const id of ['tone', 'pianoPedal']) $(id).parentElement.hidden = guitar();
         $('guitarAudio').hidden = !guitar();
         $('writtenSettings').hidden = guitar();
         if (guitar()) {
@@ -2368,6 +2374,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.26.0', 'Choose Sampled instrument for steel-string acoustic, nylon-string classical and clean electric guitar. The samples work for single notes, chords, strumming and picking.'],
         ['1.25.4', 'Measure numbers now sit above the opening barline in both full fretboard views and their printable PDFs.'],
         ['1.25.3', 'Switch the full fretboard study to TAB only for larger fret numbers, beat counts and a printable TAB sheet in Help → Chords.'],
         ['1.25.2', 'Practice frets 0–19 with a printable guitar study in Help → Chords. Guitar practice now reaches fret 19 on the high E string.'],
@@ -2485,6 +2492,7 @@
         '1.23': 'Grouped release notes',
         '1.24': 'Strumming and arpeggios',
         '1.25': 'Mixed guitar notes and chords',
+        '1.26': 'Sampled guitars',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
     // Each row lists the original patch numbers in new patch order, starting at .0.

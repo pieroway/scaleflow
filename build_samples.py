@@ -1,3 +1,4 @@
+import base64
 import json
 import re
 import urllib.request
@@ -36,14 +37,37 @@ def pitch(path):
         return None
     return 12 * (int(match[3]) + 1) + {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}[match[1]] + bool(match[2])
 
+def guitar_samples(folder):
+    banks = {}
+    names = 'C Db D Eb E F Gb G Ab A Bb B'.split()
+    for key, patch in [('acoustic', 'acoustic_guitar_steel'), ('classical', 'acoustic_guitar_nylon'), ('electric', 'electric_guitar_clean')]:
+        source = f'FluidR3_GM/{patch}-mp3.js'
+        url = 'https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/gh-pages/' + source
+        with urllib.request.urlopen(url) as response:
+            notes = dict(re.findall(r'"([^"]+)":\s*"data:audio/mp3;base64,([^"]+)"', response.read().decode()))
+        banks[key] = []
+        for midi in [*range(40, 83, 3), 83]:
+            note = names[midi % 12] + str(midi // 12 - 1)
+            path = folder / f'{key}-{midi}.mp3'
+            path.write_bytes(base64.b64decode(notes[note]))
+            banks[key].append(dict(midi=midi, file=path.name, source=source + '#' + note, library='FluidR3_GM'))
+    return banks
+
+sample_dir = Path('samples')
+sample_dir.mkdir(exist_ok=True)
+manifest_path = sample_dir / 'manifest.json'
+if '--guitars-only' in sys.argv:
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    manifest.update(guitar_samples(sample_dir))
+    manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    sys.exit()
+
 for name, url in LIBRARIES.items():
     with urllib.request.urlopen(url) as response:
         LIBRARIES[name] = json.load(response)['tree']
 
 RANGES = {'piano': (21, 108), 'flute': (60, 84), 'piccolo': (72, 96), 'trombone': (40, 80), 'basstrombone': (36, 76), 'tuba': (29, 70), 'bassoon': (36, 82), 'oboe': (58, 86), 'trumpet': (56, 88), 'clarinet': (48, 88), 'horn': (43, 84), 'sax': (42, 84)}
 manifest = {}
-sample_dir = Path('samples')
-sample_dir.mkdir(exist_ok=True)
 for key, (library, folder) in FOLDERS.items():
     notes = defaultdict(list)
     for item in LIBRARIES[library]:
@@ -71,5 +95,6 @@ for key, (library, folder) in FOLDERS.items():
         if wav.exists():
             wav.unlink()
         manifest[key].append({'midi': midi, 'file': destination.name, 'source': path, 'library': library})
-(sample_dir / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+manifest.update(guitar_samples(sample_dir))
+manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
 print('Downloaded', sum(len(items) for items in manifest.values()), 'samples')
