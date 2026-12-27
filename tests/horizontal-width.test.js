@@ -29,3 +29,34 @@ for (const H of [140, 300]) {
         assert.ok(marker + (drawn.at(-1) - 39) * 100 >= data.W);
     }
 }
+
+// Exercise the actual scroll renderer, including interpolation over the last beat.
+vm.runInNewContext(app.slice(app.indexOf('function layout('), app.indexOf('function slurPath(')), state);
+const measures = [
+    [{ local: 0, d: 4, accidental: true }],
+    [{ local: 0, d: .25 }, { local: .25, d: .75 }, { local: 1, d: 1 }, { local: 2, d: 2 }],
+    [{ local: 0, d: 4, rest: true }],
+    Array.from({ length: 4 }, (_, local) => ({ local, d: 1 }))
+];
+for (const mixed of [false, true]) {
+    Object.assign(measures[1][3], { mixed, chord: mixed ? 'Am' : null });
+    const starts = [], onsets = [];
+    Object.assign(state, {
+        pos: 3.5, measure: () => 0, mixedPractice: () => mixed, chordPractice: () => false,
+        v: id => id === 'spacing' ? 'proportional' : 'rhythm',
+        barAt: number => ({ number, notes: measures[number % measures.length] }),
+        repeatMark: (_, x) => { starts.push(x); return ''; },
+        drawBar: items => { onsets.push(items); return ''; }
+    });
+    paper.clientWidth = 11000;
+    const { W } = render();
+    const marker = 90 + (W - 90) * .35;
+    const beatWidth = (starts[1] - starts[0]) / 4;
+    assert.ok(starts.length >= 4);
+    onsets.forEach((items, bar) => {
+        assert.ok(Math.abs(starts[bar] - starts[0] - bar * 4 * beatWidth) < 1e-6);
+        for (const { x, e } of items) {
+            assert.ok(Math.abs(x - marker - (bar * 4 + e.local - state.pos) * beatWidth) < 1e-6);
+        }
+    });
+}

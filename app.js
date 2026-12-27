@@ -905,9 +905,14 @@
         if (labels !== 'none') s += text(x, labelY, labels === 'counts' ? rhythmCount(e) : name(e.p), 13, 'currentColor');
         return s + '</g>';
     }
-    function layout(bar, x, w) {
+    function layout(bar, x, w, scrolling = false) {
         const first = bar.notes[0];
         if (first.chord && !first.mixed) return bar.notes.map((e, i) => ({ e, x: x + w * (i + .5) / bar.notes.length }));
+        if (scrolling && v('spacing') === 'proportional') {
+            // A fixed lead-in keeps beat one clear of the barline without shortening the last beat.
+            const inset = mixedPractice() ? 52 : 30;
+            return bar.notes.map(e => ({ e, x: x + inset + w * e.local / M }));
+        }
         if (first.rest) return [{ e: first, x: x + w / 2 }];
         // Keep the rest centered and reserve space for inward-facing repeat dots.
         if (bar.number === loop?.first) { x += 14; w -= 14; }
@@ -931,7 +936,14 @@
             if (inset <= slot - 14) return bar.notes.map((e, j) => ({ e, x: x + inset + j * slot }));
         }
         const prop = v('spacing') === 'proportional', ws = weights(bar), total = ws.reduce((a, b) => a + b, 0); let used = 0; return bar.notes.map((e, j) => { const px = prop ? x + 24 + (w - 48) * e.local / M : x + 14 + (w - 28) * (used + ws[j] * .5) / total; used += ws[j]; return { e, x: px }; }); }
-    function scrollWidth(bar) { return bar.notes.some(e => e.chord) ? needed(bar) : v('spacing') === 'traditional' ? naturalWidth(bar) : v('spacing') === 'proportional' ? 48 + M * 176 : 28 + M * 4 * 44; }
+    function scrollWidth(bar) {
+        if (v('spacing') === 'proportional' && !chordPractice()) {
+            // Reserve room for the shortest possible slot, even in bars without a chord.
+            return M * (mixedPractice() ? (v('mixLength') === 'rhythm' ? 384 : 272) : 192);
+        }
+        if (bar.notes.some(e => e.chord)) return needed(bar);
+        return v('spacing') === 'traditional' ? naturalWidth(bar) : 28 + M * 4 * 44;
+    }
     function slurPath(group, B, stems) {
         const first = group[0], last = group.at(-1);
         const down = group.filter(it => stems.get(it.e.i)?.down ?? (it.e.p.d - bottom(it.e) >= 4)).length >= group.length / 2;
@@ -1280,11 +1292,11 @@
         const W = Math.max(L + 145, width / scale), marker = L + (W - L) * .35;
         const m = measure(), bar = barAt(m), local = pos - m * M;
         const ghost = ghostKeyEnabled(), showKey = showKeySignature();
-        const w0 = scrollWidth(bar), its = layout(bar, 0, w0);
+        const w0 = scrollWidth(bar), its = layout(bar, 0, w0, true);
         let i = 0;
         while (i + 1 < its.length && its[i + 1].e.local <= local) i++;
         const a = its[i], b = its[i + 1];
-        const nextX = b ? b.x : layout(barAt(m + 1), w0, scrollWidth(barAt(m + 1)))[0].x;
+        const nextX = b ? b.x : layout(barAt(m + 1), w0, scrollWidth(barAt(m + 1)), true)[0].x;
         const vx = local < 0 ? a.x + local * 55 : reduced() ? a.x : a.x + (nextX - a.x) * Math.max(0, Math.min(1, (local - a.e.local) / a.e.d));
         let s = `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>`
             + drawStaves(W, B + 12, true, showKey, ghost && showKey)
@@ -1299,7 +1311,7 @@
             if (x + w > L - 30) {
                 s += repeatMark(br, x, w, B + 12);
                 if (c('numbers')) s += text(x + 5, B - 60, k + 1, 11, '#69727a', 'start');
-                s += drawBar(layout(br, x, w), B + 12, h - 10);
+                s += drawBar(layout(br, x, w, true), B + 12, h - 10);
                 if (c('bars')) s += barline(x + w, B + 12);
             }
             origin += w;
@@ -2374,6 +2386,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.26.1', 'Horizontal scrolling with Proportional spacing keeps measures equally wide and positions notes and mixed chords by beat, including across barlines.'],
         ['1.26.0', 'Choose Sampled instrument for steel-string acoustic, nylon-string classical and clean electric guitar. The samples work for single notes, chords, strumming and picking.'],
         ['1.25.4', 'Measure numbers now sit above the opening barline in both full fretboard views and their printable PDFs.'],
         ['1.25.3', 'Switch the full fretboard study to TAB only for larger fret numbers, beat counts and a printable TAB sheet in Help → Chords.'],
