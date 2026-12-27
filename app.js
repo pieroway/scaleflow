@@ -1649,6 +1649,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.1.98', 'Grayscale buttons now take up less space. Both themes highlight the current note or rest in red.'],
         ['1.1.97', 'Choose Classic or Grayscale under Display. Grayscale uses square corners and outlines the current note or rest.'],
         ['1.1.96', 'On mobile, countdown numbers sit slightly lower in the green circle.'],
         ['1.1.95', 'On mobile, highlighted noteheads grow away from the stem so stems and beams stay in place.'],
