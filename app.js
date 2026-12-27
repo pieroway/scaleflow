@@ -481,25 +481,34 @@
     const line = (x, y, X, Y, col = '#303030', w = 1) => `<path d='M${x} ${y}L${X} ${Y}' stroke='${col}' stroke-width='${w}' fill='none'/>`, text = (x, y, t, s = 12, col = '#222', a = 'middle') => `<text x='${x}' y='${y}' font-size='${s}' text-anchor='${a}' fill='${col}'>${t}</text>`;
     function staff(x, X, B) { let s = ''; for (let j = 0; j < 5; j++)s += line(x, B - j * 12, X, B - j * 12); return s; }
     const accidentalSize = 48 * 0.62;
-    const prefixWidth = (showKey = true) => 90 + (showKey ? Math.abs(sigs[v('key')]) * 6 : 0);
+    const braceSpacing = () => grandStaff() ? 6 : 0;
+    function staffOpening(showKey) {
+        const grand = grandStaff(), step = grand ? 9 : 6;
+        const keyX = grand ? 76 : 63;
+        const meterX = keyX + (grand ? 14 : 10) + (showKey ? Math.abs(sigs[v('key')]) * step : 0);
+        return { clefOffset: grand ? 10 : 0, keyX, step, meterX, width: meterX + (grand ? 23 : 17) };
+    }
+    const prefixWidth = (showKey = true) => braceSpacing() + staffOpening(showKey).width;
     function prefix(B, meter, showKey, ghost, bass) {
-        let s = `<g transform='translate(0 ${B - 154})'>`;
-        s += glyph(bass ? 30 : 28, bass ? 118 : 142, bass ? '\uE062' : '\uE050', 72);
+        const { clefOffset, keyX, step, meterX } = staffOpening(showKey);
+        let s = `<g transform='translate(${braceSpacing()} ${B - 154})'>`;
+        s += glyph(clefOffset + (bass ? 30 : 28), bass ? 118 : 142, bass ? '\uE062' : '\uE050', grandStaff() ? 60 : 72);
         const k = sigs[v('key')], ps = k > 0 ? (bass ? [6, 3, 7, 4, 8, 5, 2] : [8, 5, 9, 6, 3, 7, 4]) : (bass ? [2, 5, 1, 4, 0, 3, 6] : [4, 7, 3, 6, 2, 5, 1]);
         if (showKey) {
             s += ghost ? "<g opacity='.28'>" : '<g>';
-            for (let j = 0; j < Math.abs(k); j++) s += `${glyph(63 + j * 6, 154 - ps[j] * 6, k > 0 ? '\uE262' : '\uE260', accidentalSize)}`;
+            for (let j = 0; j < Math.abs(k); j++) s += `${glyph(keyX + j * step, 154 - ps[j] * 6, k > 0 ? '\uE262' : '\uE260', accidentalSize)}`;
             s += '</g>';
         }
-        if (meter) { const x = 73 + (showKey ? Math.abs(k) * 6 : 0); s += `<g font-weight='bold'>${text(x, 128, M, 27)}${text(x, 152, 4, 27)}</g>`; }
+        if (meter) { s += `<g font-weight='bold'>${text(meterX, 128, M, 27)}${text(meterX, 152, 4, 27)}</g>`; }
         return s + '</g>';
     }
     function drawStaves(right, B, meter, showKey, ghost) {
-        const row = (y, bass) => staff(10, right, y) + prefix(y, meter, showKey, ghost, bass);
+        const left = 10 + braceSpacing();
+        const row = (y, bass) => staff(left, right, y) + prefix(y, meter, showKey, ghost, bass);
         if (!grandStaff()) return row(B, v('clef') === 'bass');
         const brace = `<path transform='translate(0 ${B - 48})' fill='currentColor'
             d='M9 0 C-5 18 15 66 1 78 C15 90 -5 138 9 156 C-2 135 19 93 4 78 C19 63 -2 21 9 0Z'/>`;
-        return brace + line(10, B - 48, 10, B + staffGap()) + row(B, false) + row(B + staffGap(), true);
+        return brace + line(left, B - 48, left, B + staffGap()) + row(B, false) + row(B + staffGap(), true);
     }
     function isRed(e) {
         return e.i === active || (manual.get(e.i) || 0) > performance.now();
