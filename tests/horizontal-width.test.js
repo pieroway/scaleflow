@@ -43,6 +43,7 @@ for (const mixed of [false, true]) {
     const starts = [], onsets = [];
     Object.assign(state, {
         pos: 3.5, measure: () => 0, mixedPractice: () => mixed, chordPractice: () => false,
+        durs: [1, .5, .25], n: () => 100,
         v: id => id === 'spacing' ? 'proportional' : 'rhythm',
         barAt: number => ({ number, notes: measures[number % measures.length] }),
         repeatMark: (_, x) => { starts.push(x); return ''; },
@@ -59,4 +60,24 @@ for (const mixed of [false, true]) {
             assert.ok(Math.abs(x - marker - (bar * 4 + e.local - state.pos) * beatWidth) < 1e-6);
         }
     });
+}
+
+for (const mixed of [false, true]) {
+    state.mixedPractice = () => mixed;
+    state.c = id => id === 'mixDiagrams';
+    let previous = 0;
+    for (const shortest of [1, .5, .25]) {
+        state.durs = [4, 2, shortest];
+        state.n = () => 100;
+        const width = state.scrollWidth(state.barAt(0));
+        assert.ok(width > previous);
+        if (shortest === 1) assert.ok(width <= 480);
+        previous = width;
+        for (const percent of [80, 100, 160]) {
+            state.n = () => percent;
+            const adjusted = state.scrollWidth(state.barAt(1));
+            assert.equal(adjusted, width * percent / 100);
+            assert.ok(adjusted * shortest / state.M >= (mixed ? 96 : 48));
+        }
+    }
 }

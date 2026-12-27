@@ -116,7 +116,7 @@ mixedSection.settings.chordChoice = 'D';
 assert.ok(!validSavedSection(mixedSection));
 
 // Check measure boundaries, chord-only progression order, and all notation views.
-Object.assign(settings, { mixFrequency: '100', chordChoice: 'progression', progression: 'pop', spacing: 'proportional' });
+Object.assign(settings, { mixFrequency: '100', chordChoice: 'progression', progression: 'pop', spacing: 'proportional', scrollSpacing: 80 });
 state.c = id => ['ties','slurs','beams','mixDiagrams'].includes(id);
 state.durs = [1, .5, .25];
 for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {

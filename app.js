@@ -221,7 +221,8 @@
             grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 1], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 0], [.25, '𝅘𝅥𝅯 Sixteenth', 0]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) + `<p>A <strong>whole-bar rest</strong> means staying silent for the entire measure. Keep counting so you come back in on time. At 25%, roughly one in four measures after the first will be a rest.</p>` +
             select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0) + '</div>'],
         ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
-            select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
+            select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') +
+            slider('scrollSpacing', 'Horizontal spacing', 80, 160, 5, 100, '100%') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
         ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
             '<p id="guitarAudio" hidden>Choose Sampled instrument for steel strings on acoustic, nylon strings on classical or clean electric guitar. Synthesized uses a plucked tone for each guitar.</p>' +
             select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume count you in for one measure at your tempo. Choose clicks, a visible countdown or both. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
@@ -913,7 +914,7 @@
         }
         if (scrolling && v('spacing') === 'proportional') {
             // A fixed lead-in keeps beat one clear of the barline without shortening the last beat.
-            const inset = mixedPractice() ? 52 : 30;
+            const inset = mixedPractice() ? (c('mixDiagrams') ? 48 : 36) : 30;
             return bar.notes.map(e => ({ e, x: x + inset + w * e.local / M }));
         }
         if (first.rest) return [{ e: first, x: x + w / 2 }];
@@ -946,8 +947,15 @@
             return 166 * M / (M % duration || duration);
         }
         if (v('spacing') === 'proportional') {
-            // Reserve room for the shortest possible slot, even in bars without a chord.
-            return M * (mixedPractice() ? (v('mixLength') === 'rhythm' ? 384 : 272) : 192);
+            // Use one scale for the entire exercise, including bars without a chord.
+            const mixed = mixedPractice(), diagrams = mixed && c('mixDiagrams');
+            const shortest = Math.min(...durs, mixed ? 1 : M);
+            const chordSlot = diagrams ? 96 : 72;
+            const noteSlot = diagrams ? 66 : mixed ? 54 : 48;
+            const chordDuration = v('mixLength') === 'rhythm' ? shortest : 1;
+            const minimum = Math.max(noteSlot / shortest, mixed ? chordSlot / chordDuration : 0);
+            const preferred = Math.max(72, minimum * 1.25);
+            return M * Math.max(minimum, preferred * n('scrollSpacing') / 100);
         }
         if (bar.notes.some(e => e.chord)) return needed(bar);
         return v('spacing') === 'traditional' ? naturalWidth(bar) : 28 + M * 4 * 44;
@@ -1631,6 +1639,8 @@
         }
         const k = sigs[v('key')];
         const horizontal = horizontalScrollMode();
+        $('scrollSpacing').parentElement.hidden = !horizontal || v('spacing') !== 'proportional' || chords;
+        $('scrollSpacingval').textContent = v('scrollSpacing') + '%';
         updateHeading();
         $('sig').textContent = k === 0 ? 'No sharps or flats' : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map(l => l + (k > 0 ? '♯' : '♭')).join(' · ');
         $('systems').disabled = !page();
@@ -2394,6 +2404,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.27.0', 'Proportional horizontal scrolling adapts measure widths to your selected rhythms. Adjust Horizontal spacing to fit more music on screen or spread notes out.'],
         ['1.26.2', 'Horizontal guitar chord diagrams follow the beat in 3/4 when chords change on beats 1 and 3.'],
         ['1.26.1', 'Horizontal scrolling with Proportional spacing keeps measures equally wide and positions notes and mixed chords by beat, including across barlines.'],
         ['1.26.0', 'Choose Sampled instrument for steel-string acoustic, nylon-string classical and clean electric guitar. The samples work for single notes, chords, strumming and picking.'],
@@ -2515,6 +2526,7 @@
         '1.24': 'Strumming and arpeggios',
         '1.25': 'Mixed guitar notes and chords',
         '1.26': 'Sampled guitars',
+        '1.27': 'Adjustable horizontal spacing',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
     // Each row lists the original patch numbers in new patch order, starting at .0.
@@ -2625,6 +2637,11 @@
     }
     $('theme').addEventListener('change', () => {
         applyTheme();
+        save();
+    });
+    $('scrollSpacing').addEventListener('input', () => {
+        $('scrollSpacingval').textContent = v('scrollSpacing') + '%';
+        draw(true);
         save();
     });
     function save() {
