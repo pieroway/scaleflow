@@ -63,7 +63,10 @@ for (const placement of ['start','end','random']) {
     if (placement === 'start') assert.equal(bar.notes[2].accidental, '♮');
     for (const scrolling of [false,true]) {
         const width = scrolling ? state.scrollWidth(bar) : needed(bar);
-        const svg = drawBar(layout(bar, 0, width, scrolling),118,166);
+        const positions = layout(bar, 0, width, scrolling);
+        const melody = layout({notes: [0,1,2,3].map(local => ({local,d:1}))},0,width,scrolling);
+        assert.deepEqual(Array.from(positions, item => item.x), Array.from(melody, item => item.x));
+        const svg = drawBar(positions,118,166);
         assert.equal(svg.match(/chordStack/g).length,2);
         assert.doesNotMatch(svg,/NaN|undefined|chordDiagram|tabNote/);
     }

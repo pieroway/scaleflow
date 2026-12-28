@@ -943,7 +943,19 @@
     }
     function needed(bar) {
         if (bar.notes[0].piano && !bar.notes[0].mixed) return 108 * M / bar.notes.at(-1).d;
-        if (bar.notes.some(e => e.mixed)) return 28 + mixedWidths(bar).reduce((a, b) => a + b, 0);
+        if (bar.notes.some(e => e.mixed)) {
+            const widths = mixedWidths(bar);
+            if (v('spacing') === 'proportional') {
+                const beatWidth = Math.max(...bar.notes.map((e, i) => {
+                    const next = bar.notes[i + 1];
+                    const chordGap = e.piano && v('scoreLabels') !== 'names' ? 68 : widths[i];
+                    const gap = e.mixed ? chordGap : next?.mixed ? 54 : next?.accidental ? 44 : 27;
+                    return gap / e.d;
+                }));
+                return 80 + M * beatWidth;
+            }
+            return 28 + widths.reduce((a, b) => a + b, 0);
+        }
         return bar.notes[0].chord ? 166 * bar.notes.length : v('spacing') === 'proportional' ? propWidth(bar) : naturalWidth(bar);
     }
     function rhythmCount(e) {
@@ -1023,6 +1035,10 @@
             });
         }
         if (first.rest) return [{ e: first, x: x + w / 2 }];
+        if (v('spacing') === 'proportional' && mixedPractice()) {
+            // Use the same beat origins in melody-only bars and bars with stacked chords.
+            return bar.notes.map(e => ({ e, x: x + 54 + (w - 80) * e.local / M }));
+        }
         // Keep the rest centered and reserve space for inward-facing repeat dots.
         if (bar.number === loop?.first) { x += 14; w -= 14; }
         if (bar.number + 1 === loop?.end) w -= 14;
@@ -1300,8 +1316,13 @@
         return v('spacing') === 'traditional' ? widths.reduce((a, b) => a + b, 0)
             : group.length * Math.max(...widths);
     }
-    function pageWidth(sets) {
+    function pageWidth(sets, vertical = false) {
         const base = v('systems') === 'fill' ? sets.slice(0, systemsPerPage()) : sets;
+        if (!vertical && v('spacing') !== 'traditional') {
+            const columns = sets[0]?.length || 1;
+            const widest = Math.max(0, ...base.flat().map(needed));
+            return Math.max(targetWidth(), prefixWidth(showKeySignature()) + 16 + columns * widest);
+        }
         return Math.max(targetWidth(), ...base.map(group => prefixWidth(showKeySignature()) + 16 + systemWidth(group)));
     }
     function packPage(first, index) {
@@ -1310,19 +1331,38 @@
         const barLimit = loadedSection ? loadedSection.bars.length : Infinity;
         let rows = loadedSection ? Math.min(initialRows, Math.max(0, barLimit - first)) : initialRows;
         let next = first;
+        const equal = v('spacing') !== 'traditional';
+        const available = c('zoom') ? targetWidth() - (prefixWidth(showKeySignature()) + 16) : Infinity;
+        let columns = Math.min(limit, barLimit - first);
+        if (equal && c('zoom')) {
+            // A narrower grid changes which measures belong to this page. Check each
+            // candidate against its own bars, without consuming the next page's music.
+            for (; columns > 1; columns--) {
+                const end = Math.min(barLimit, first + rows * columns);
+                let i = first;
+                while (i < end && needed(barAt(i)) * columns <= available) i++;
+                if (i === end) break;
+            }
+        }
+        let extraBarWidth = Infinity;
         for (let r = 0; r < rows && next < barLimit; r++) {
-            const available = c('zoom') ? targetWidth() - (prefixWidth(showKeySignature()) + 16) : Infinity;
             const group = [barAt(next++)];
-            while (group.length < limit && next < barLimit) {
+            while (group.length < columns && next < barLimit) {
                 const bar = barAt(next);
-                if (systemWidth([...group, bar]) > available) break;
+                if (!equal && systemWidth([...group, bar]) > available) break;
                 group.push(bar);
                 next++;
+            }
+            if (r >= initialRows && equal && group.some(bar => needed(bar) > extraBarWidth)) {
+                next -= group.length;
+                break;
             }
             sets.push(group);
             if (v('systems') === 'fill' && sets.length === initialRows) {
                 // Lock the original staff size before using the remaining vertical space.
-                const renderedHeight = metrics().H * (paper.clientWidth || 360) / pageWidth(sets);
+                const width = pageWidth(sets);
+                extraBarWidth = (width - prefixWidth(showKeySignature()) - 16) / columns;
+                const renderedHeight = metrics().H * (paper.clientWidth || 360) / width;
                 rows = Math.max(1, Math.floor(paper.clientHeight / renderedHeight));
             }
         }
@@ -1396,7 +1436,8 @@
         const sets = overrideSets ?? pageSystems(p), rows = sets.length;
         const equal = v('spacing') !== 'traditional';
         const width = paper.clientWidth || 360;
-        const W = pageWidth(sets);
+        const aligned = equal && !vertical;
+        const W = pageWidth(sets, vertical);
         const { B, H } = metrics();
         const step = !vertical && v('systems') === 'fill' ? Math.max(H, paper.clientHeight * W / width / rows) : H;
         let s = '';
@@ -1404,7 +1445,9 @@
             const group = sets[r], total = systemWidth(group);
             const showKey = showKeySignature(), L = prefixWidth(showKey);
             // A wide extra line must not reduce the size of the other systems.
-            const lineWidth = Math.max(W, L + 16 + total), R = lineWidth - 10;
+            const lineWidth = aligned ? W : Math.max(W, L + 16 + total);
+            const columnWidth = (lineWidth - 10 - L) / (aligned ? sets[0].length : group.length);
+            const R = aligned ? L + columnWidth * group.length : lineWidth - 10;
             const scale = W / lineWidth;
             const y = B + r * step + (step - H) / 2;
             if (scale < 1) {
@@ -1414,7 +1457,7 @@
             let x = L;
             s += drawStaves(R, y, r === 0 && (vertical || p === 0), showKey, ghostKeyEnabled() && showKey);
             for (const bar of group) {
-                const w = equal ? (R - L) / group.length : (R - L) * needed(bar) / total;
+                const w = equal ? columnWidth : (R - L) * needed(bar) / total;
                 s += repeatMark(bar, x, w, y);
                 if (c('numbers')) s += text(x + 3, y - 72, bar.number + 1, 11, '#69727a', 'start');
                 s += drawBar(layout(bar, x, w), y, y - B + H - 12);
@@ -2597,6 +2640,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.32.1', 'Page mode aligns barlines across systems in Equal measures and Proportional spacing. Mixed exercises now align beats in Proportional spacing.'],
         ['1.32.0', 'Choose Mixed notes and chords under Piano practice to alternate single notes with major or minor triads. Set how often chords appear, how many to play, their placement and duration.'],
         ['1.31.0', 'Choose Piano → Piano practice → Chords for all 24 major and minor triads in root position. Practice a single chord, a set or a shuffled sequence with stacked notation and sampled playback.'],
         ['1.30.3', 'Open Help → Chords for a printable one-page chart of all 17 guitar chords, with fingerings and note names.'],
