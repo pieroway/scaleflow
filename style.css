@@ -184,6 +184,13 @@
 #app.portrait-mobile .tempo label{grid-area:tempoLabel}
 #app.portrait-mobile .tempo>div{grid-area:tempoControls}
 #app.portrait-mobile .status{grid-area:status}
+#musicPickerLabel{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600;color:var(--accent)}
+#musicPicker{width:clamp(170px,30vw,320px);min-height:32px;padding:4px 8px;font-size:14px;font-weight:500;color:inherit;text-overflow:ellipsis}
+@media(max-width:640px){
+    .status:has(#musicPickerLabel:not([hidden])){flex-wrap:wrap}
+    #musicPickerLabel{order:1;flex:1 0 100%}
+    #musicPicker{flex:1;min-height:36px;font-size:16px}
+}
 
 /* Give control groups more room when the score has vertical space. */
 @media (min-height:501px){

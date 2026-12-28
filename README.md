@@ -14,6 +14,8 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 In **Settings → Music source**, select **Song library**. Choose a melody and written key. Guitar players can select TAB at Intermediate or Expert. Use the main tempo control and press Start. Turn off Repeat for a single playthrough. To loop a shorter passage, select its bars with Repeat on. Choose **Generated exercises** to return to your previous exercise settings.
 
+Use the **Song** or **Passage** dropdown above the score to switch pieces. Use **Save / Load** to manage saved passages.
+
 The ten offline studies use the melody line from Alfred Moffat’s public-domain [Our Old Nursery Rhymes](https://www.gutenberg.org/ebooks/61009) (Augener, 1911). The app shows the original page number for each tune. These historical tunes can differ from familiar versions. The studies double note lengths in 2/4 and 6/8 for 4/4 and paired 3/4 bars, tie dotted values and sustain through short phrase-end rests. They omit the accompaniment and lyrics. Playback uses ScaleFlow’s instruments.
 
 ## Play your first exercise

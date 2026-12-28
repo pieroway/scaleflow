@@ -2060,6 +2060,7 @@
         const piano = pianoChords(), chords = chordPractice() || piano, mixed = mixedPractice();
         const inLibrary = !!loadedSection?.library;
         $('musicSource').value = inLibrary ? 'library' : loadedSection ? 'saved' : 'generated';
+        refreshMusicPicker();
         $('libraryFields').hidden = !inLibrary;
         $('settingsRhythm').hidden = inLibrary;
         $('reset').textContent = inLibrary ? 'Return to generated exercises' : '↻ Start New Session';
@@ -2739,7 +2740,29 @@
             bar.notes.every(note => note && !note.chord && !note.pitches && Number.isFinite(note.i) && Number.isFinite(note.d) && Number.isFinite(note.local) &&
                 note.local >= 0 && note.local < s.meter && (note.rest === true || (note.p && Number.isFinite(note.p.d) && Number.isFinite(note.p.m) && Number.isFinite(note.p.a) && validPosition(note.p)))));
     }
+    function refreshMusicPicker() {
+        const picker = $('musicPicker');
+        $('musicPickerLabel').hidden = !loadedSection;
+        if (!loadedSection) return;
+        const library = !!loadedSection.library;
+        $('musicPickerTitle').textContent = library ? 'Song' : 'Passage';
+        const options = library
+            ? songBook.map(song => new Option(song.title, song.id))
+            : savedSections.map(entry => new Option(entry.name, entry.id));
+        const selected = library ? v('songId') : loadedSection.id;
+        // A deleted passage can still be playing. Keep its score until the
+        // player chooses another one, without offering it for reloading.
+        if (!library && !savedSections.some(entry => entry.id === selected)) {
+            const current = new Option(loadedSection.name + ' (deleted)', selected);
+            current.disabled = true;
+            options.unshift(current);
+        }
+        picker.replaceChildren(...options);
+        picker.value = selected;
+        picker.title = loadedSection.name;
+    }
     function refreshSavedSections() {
+        refreshMusicPicker();
         const selectEl = $('savedSection'), selected = selectEl.value;
         selectEl.replaceChildren(new Option(savedSections.length ? 'Choose a saved section' : 'No saved sections', ''));
         for (const section of savedSections) {
@@ -2871,9 +2894,23 @@
         }
         rhythms();
     }
+    $('musicPicker').addEventListener('change', () => {
+        if (loadedSection?.library) {
+            $('songId').value = v('musicPicker');
+            openSong(true);
+        } else {
+            const entry = savedSections.find(item => item.id === v('musicPicker'));
+            if (entry) loadSavedSection(entry);
+        }
+    });
     $('musicSource').addEventListener('change', () => {
         if (v('musicSource') === 'library') openSong(true);
         else if (v('musicSource') === 'generated') returnToExercises();
+        else if (savedSections.length) {
+            const selected = savedSections.find(entry => entry.id === v('savedSection'));
+            loadSavedSection(selected ?? savedSections.at(-1));
+            panel(false, true);
+        }
         else {
             $('musicSource').value = exerciseDefaults ? 'library' : loadedSection ? 'saved' : 'generated';
             panel(false);
@@ -2995,6 +3032,10 @@
         status();
         draw(true);
         if (v('source') === 'sample') loadSamples();
+        if (!entry.library) {
+            $('savedSection').value = entry.id;
+            refreshSavedSections();
+        }
         save();
         if (entry.library) return;
         savedSectionMessage(`Loaded “${entry.name}” as a standalone score. It will repeat until Repeat is turned off.`);
@@ -3017,6 +3058,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.1', 'Switch songs or saved passages directly above the score using the new Song or Passage dropdown.'],
         ['1.36.0', 'Choose Song library under Music source for ten public-domain melodies. Change the written key, play with TAB on guitar, or repeat a passage.'],
         ['1.35.2', 'In Mixed guitar practice, chord names now sit just above the staff or TAB, aligned with the notes even when diagrams are staggered.'],
         ['1.35.1', 'Continuous and Vertical Shuffle keep the current system and the next one in view, even at fast tempos. Tall systems scale down when needed to fit both.'],
@@ -3303,7 +3345,7 @@
         try {
             if (page() || verticalMode()) pageDisplaySettings = { barsper: v('barsper'), systems: v('systems') };
             const values = {};
-            for (const el of document.querySelectorAll('input[id]:not(#showHints),select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+            for (const el of document.querySelectorAll('input[id]:not(#showHints),select[id]:not(#musicPicker)')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
             if (exerciseDefaults) Object.assign(values, exerciseDefaults.values);
             localStorage.setItem('scaleflow.settings.v1', JSON.stringify({
                 values,
