@@ -6,12 +6,12 @@ const app = fs.readFileSync('app.js', 'utf8');
 const part = (a,b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
 const settings = { inst:'piano', pianoPractice:'chords', pianoChoice:'all', pianoOrder:'cycle',
     pianoDuration:'beat', scoreLabels:'names', key:'C', clef:'treble' };
-const state = { v: id => settings[id], c: () => false, presets: { piano:true }, active:0,
+const state = { v: id => settings[id], n: id => Number(settings[id]), c: () => false, presets: { piano:true }, active:0,
     manual:new Map(), performance, M:4, bars:new Map(), events:[], generated:0 };
 const { makeBar, drawBar, layout, needed, midi, validSavedSection } = vm.runInNewContext(
     part('const letters =','const tr =') + part('const guitarNames =','const presets =') +
-    part('const rand =','let ctx =') + part('function name(', 'function rangeName(') +
-    part('function makeBar()', 'function barAt(') + part('const glyph =','const enlargement =') +
+    part('const rand =','let ctx =') + part('function keyAcc(', 'function rangeName(') +
+    part('function buildPool()', 'function barAt(') + part('const glyph =','const enlargement =') +
     part('function validSavedSection(', 'function refreshSavedSections(') +
     '({makeBar,drawBar,layout,needed,midi,validSavedSection})', state);
 for (const clef of ['treble','bass','grand']) {
@@ -47,3 +47,28 @@ const saved = {id:'test',name:'Piano',settings:{...settings,instrument:'piano',m
 assert.ok(validSavedSection(saved));
 saved.bars[0].notes[1].chord = 'C7';
 assert.ok(!validSavedSection(saved));
+
+Object.assign(settings, { pianoPractice:'mixed', pianoChoice:'minor', pianoOrder:'cycle',
+    mixFrequency:'100', mixLength:'1', mixCount:'2', mixDiagrams:false, pattern:'up',
+    range:'28,35', clef:'treble', spacing:'proportional', scrollSpacing:30 });
+for (const placement of ['start','end','random']) {
+    settings.mixPlacement = placement;
+    Object.assign(state, { M:4, generated:0, events:[], idx:0, durs:[1], loop:null });
+    state.buildPool();
+    makeBar();
+    makeBar();
+    assert.deepEqual(state.events.filter(e=>e.chord).map(e=>e.chord), ['Cm','C♯m','Dm','E♭m']);
+    assert.deepEqual(state.events.filter(e=>e.p).map(e=>e.p.m), [60,62,64,65]);
+    const bar = state.bars.get(0);
+    if (placement === 'start') assert.equal(bar.notes[2].accidental, '♮');
+    for (const scrolling of [false,true]) {
+        const width = scrolling ? state.scrollWidth(bar) : needed(bar);
+        const svg = drawBar(layout(bar, 0, width, scrolling),118,166);
+        assert.equal(svg.match(/chordStack/g).length,2);
+        assert.doesNotMatch(svg,/NaN|undefined|chordDiagram|tabNote/);
+    }
+    const section = { ...saved, settings:{ ...saved.settings,...settings,meter:4 }, bars:[bar] };
+    assert.ok(validSavedSection(section));
+    section.settings.pianoChoice = 'major';
+    assert.ok(!validSavedSection(section));
+}

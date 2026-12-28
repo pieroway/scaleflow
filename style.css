@@ -5,7 +5,7 @@
 #customChords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px;min-width:0;margin:0;padding:6px 10px;border:1px solid var(--border)}
 #customChords legend{font-size:13px;font-weight:600}
 #chordPreview{font-weight:600;color:var(--accent)}
-#mixedSettings{display:contents}
+#mixedSettings,#guitarOptions,#guitarMixOptions{display:contents}
 .chordStack,.chordSymbol{font-weight:650}
 .chordDiagram{font-weight:700}
 .patternStep{color:#303030}

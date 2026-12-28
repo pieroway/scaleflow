@@ -10,6 +10,7 @@
     const guitarNames = { acoustic: 'Acoustic guitar', classical: 'Classical guitar', electric: 'Electric guitar (clean)' };
     const guitar = () => Object.hasOwn(guitarNames, v('inst'));
     const pianoChords = () => v('inst') === 'piano' && v('pianoPractice') === 'chords';
+    const pianoMixed = () => v('inst') === 'piano' && v('pianoPractice') === 'mixed';
     const pianoRoots = {
         major: ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],
         minor: ['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B']
@@ -25,11 +26,13 @@
         // Spell the third and fifth by letter, including flats in minor triads.
         const pitches = [0, quality === 'minor' ? 3 : 4, 7].map((interval, i) => {
             const d = first + i * 2, m = (octave + 1) * 12 + pc + interval;
-            const a = m - midi(d), before = accidentals.get(d) ?? 0;
+            const a = m - midi(d);
+            if (pianoMixed()) return { d, m, a, accidental: writtenAccidental(d, a, accidentals) };
+            const before = accidentals.get(d) ?? 0;
             accidentals.set(d, a);
             return { d, m, a, accidental: before === a ? '' : sym(a) };
         });
-        return { i: events.length, chord: symbol, piano: true, bass, pitches, d, b: measure * M + local, local, measure, slurEnd: null };
+        return { i: events.length, chord: symbol, piano: true, mixed: pianoMixed(), bass, pitches, d, b: measure * M + local, local, measure, slurEnd: null };
     }
     const tuning = [64, 59, 55, 50, 45, 40]; // Sounding MIDI, string 1 through 6.
     const fretOptions = Array.from({ length: 20 }, (_, i) => i);
@@ -123,7 +126,7 @@
     }
     const chordQueue = [];
     function nextChord(index = events.length, previous = events.at(-1)?.chord) {
-        const piano = pianoChords();
+        const piano = pianoChords() || pianoMixed();
         const choice = v(piano ? 'pianoChoice' : 'chordChoice');
         const set = piano ? pianoSet(choice).map(t => t.symbol) : selectedChords();
         if (choice === 'progression' || v(piano ? 'pianoOrder' : 'chordOrder') !== 'random' || set.length === 1) return set[index % set.length];
@@ -139,7 +142,7 @@
         return chordQueue.pop();
     }
     const chordPractice = () => guitar() && v('guitarPractice') === 'chords';
-    const mixedPractice = () => guitar() && v('guitarPractice') === 'mixed';
+    const mixedPractice = () => pianoMixed() || (guitar() && v('guitarPractice') === 'mixed');
     let mixedChordIndex = 0, lastMixedChord = null, melodyStarted = false;
     function chordPitches(symbol) {
         const [frets, fingers] = chordLibrary[symbol];
@@ -215,7 +218,7 @@
         ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
             select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
             '<div id="pianoSettings" hidden>' +
-            select('pianoPractice', 'Piano practice', [['notes','Single notes'],['chords','Chords']], 'notes') +
+            select('pianoPractice', 'Piano practice', [['notes','Single notes'],['mixed','Mixed notes and chords'],['chords','Chords']], 'notes') +
             '<div id="pianoChordSettings" hidden>' +
             select('pianoChoice', 'Chord exercise', [['all','All 24 triads'],['major','Major triads'],['minor','Minor triads'],
                 ...triads.map(t => [t.symbol, t.root + ' ' + t.quality])], 'all') +
@@ -224,15 +227,16 @@
             '<p id="pianoPreview"></p><p>Play all three notes together. Each chord starts on its root. Choose a clef below to change register.</p></div></div>' +
             `<div id="guitarSettings" hidden><p>Standard tuning · E2 A2 D3 G3 B3 E4<br>0 is an open string. Guitar sounds one octave below written pitch.</p>` +
             select('guitarPractice', 'Guitar practice', [['notes', 'Single notes'], ['mixed', 'Mixed notes and chords'], ['chords', 'Chords']], 'notes') +
-            '<div id="mixedSettings" hidden>' +
+            '</div><div id="mixedSettings" hidden>' +
             select('mixFrequency', 'Measures with a chord', [[10,'10%'],[25,'25%'],[50,'50%'],[75,'75%'],[100,'Every measure']], 50) +
             select('mixCount', 'Chords per selected measure', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], 1) +
             select('mixPlacement', 'Chord placement', [['end','End of measure'],['start','Start of measure'],['random','Random']], 'end') +
             select('mixLength', 'Chord duration', [['rhythm','Follow rhythm'],['1','One beat'],['2','Two beats'],['bar','Whole measure']], 'rhythm') +
-            select('mixStrum', 'Chord playback', Object.entries(strumStyles), 'together') +
+            '<p id="pianoMixHelp" hidden>Choose the melody key and pattern under Practice. Range limits apply to single notes. Each chord lasts at least one beat.</p>' +
+            '<div id="guitarMixOptions">' + select('mixStrum', 'Chord playback', Object.entries(strumStyles), 'together') +
             check('mixDiagrams', 'Show chord diagrams') +
             '<p>Chords last at least one beat. Each new chord starts a fresh strum. Fret limits apply to single notes.</p></div>' +
-            '<div id="chordSettings" hidden>' +
+            '</div><div id="guitarOptions" hidden><div id="chordSettings" hidden>' +
             select('chordChoice', 'Chord exercise', [['all', 'All 17 chords'], ['key', 'By key'], ['custom', 'Choose chords'], ['progression', 'Progression'], ...chordNames], 'all') +
             select('chordKey', 'Chord key', [['G','G major'], ['C','C major'], ['D','D major'], ['Am','A minor'], ['Em','E minor']], 'G') +
             select('chordLevel', 'Difficulty', [[1,'Beginner · three chords'], [2,'Intermediate · major and minor'], [3,'Advanced · add sevenths']], 1) +
@@ -548,7 +552,7 @@
             const slot = plan?.find(item => item.b === b);
             if (slot?.chord) {
                 lastMixedChord = nextChord(mixedChordIndex++, lastMixedChord);
-                const chord = mixedChord(lastMixedChord, number, b, slot.d, acc);
+                const chord = (pianoMixed() ? pianoEvent : mixedChord)(lastMixedChord, number, b, slot.d, acc);
                 notes.push(chord);
                 events.push(chord);
                 b += slot.d;
@@ -674,10 +678,14 @@
         }
         if (sampleInstrument() === key) updateHeading();
     }
+    function soundingMidi(e) {
+        const concert = e.piano || (v('inst') === 'piano' && v('pianoPractice') === 'mixed');
+        return e.p.m + (concert ? 0 : n('trans'));
+    }
     function sampledSound(e, delay, remaining, playback, startTime, strings) {
         const entries = sampleBank.get(sampleInstrument());
         if (!entries || !e || e.rest || !n('vol')) return false;
-        const midi = e.p.m + (e.piano ? 0 : n('trans')), item = entries.reduce((a, b) => Math.abs(b.midi - midi) < Math.abs(a.midi - midi) ? b : a);
+        const midi = soundingMidi(e), item = entries.reduce((a, b) => Math.abs(b.midi - midi) < Math.abs(a.midi - midi) ? b : a);
         const t = startTime ?? ctx.currentTime + Math.max(.004, delay), dur = Math.max(.025, remaining === null ? held(e) * beat : remaining);
         // Only Play along connects notes. A tap always starts a fresh attack.
         const incoming = playback && remaining === null && audioSlur(events[e.i - 1]);
@@ -745,7 +753,7 @@
         const pluck = !click && e.p.string;
         if (!click && v('source') === 'sample' && sampledSound(e, delay, remaining, playback, startTime, strings)) return true;
         const t = startTime ?? ctx.currentTime + Math.max(.004, delay);
-        const frequency = note => 440 * 2 ** ((note.p.m + (note.piano ? 0 : n('trans')) - 69) / 12);
+        const frequency = note => 440 * 2 ** ((soundingMidi(note) - 69) / 12);
         const hz = click ? (accent ? 1600 : 1000) : frequency(e);
         const level = n('vol') / 100 * (click ? (accent ? .16 : .08) : .19 / Math.sqrt(strings));
         // Relative partial strengths and decay times for steel, nylon and clean pickup tones.
@@ -931,10 +939,10 @@
     function naturalWidth(bar) { return 28 + weights(bar).reduce((a, b) => a + b, 0); }
     function propWidth(bar) { let scale = 40; for (let j = 0; j < bar.notes.length; j++)scale = Math.max(scale, (bar.notes[j + 1]?.accidental ? 44 : 27) / bar.notes[j].d); return 48 + M * scale; }
     function mixedWidths(bar) {
-        return bar.notes.map(e => e.mixed ? (c('mixDiagrams') ? 96 : 80) : e.accidental ? 50 : 36);
+        return bar.notes.map(e => e.piano ? 108 : e.mixed ? (c('mixDiagrams') ? 96 : 80) : e.accidental ? 50 : 36);
     }
     function needed(bar) {
-        if (bar.notes[0].piano) return 108 * M / bar.notes.at(-1).d;
+        if (bar.notes[0].piano && !bar.notes[0].mixed) return 108 * M / bar.notes.at(-1).d;
         if (bar.notes.some(e => e.mixed)) return 28 + mixedWidths(bar).reduce((a, b) => a + b, 0);
         return bar.notes[0].chord ? 166 * bar.notes.length : v('spacing') === 'proportional' ? propWidth(bar) : naturalWidth(bar);
     }
@@ -978,12 +986,12 @@
         return s + '</g>';
     }
     function staggerDiagrams(w) {
-        if (!mixedPractice() || !c('mixDiagrams')) return false;
+        if (!mixedPractice() || v('inst') === 'piano' || !c('mixDiagrams')) return false;
         return w < 102 || (n('mixCount') > 1 && w / M < 102);
     }
     function layout(bar, x, w, scrolling = false, measureIndex = bar.number) {
         const first = bar.notes[0];
-        if (first.piano) {
+        if (first.piano && !first.mixed) {
             const inset = w * bar.notes.at(-1).d / (2 * M);
             return bar.notes.map(e => ({ e, x: x + inset + w * e.local / M }));
         }
@@ -994,7 +1002,10 @@
         if (scrolling && v('spacing') === 'proportional') {
             // A fixed lead-in keeps beat one clear of the barline without shortening the last beat.
             const slot = w / M * Math.min(...durs, mixedPractice() ? 1 : M);
-            const diagrams = mixedPractice() && c('mixDiagrams');
+            const diagrams = mixedPractice() && v('inst') !== 'piano' && c('mixDiagrams');
+            if (mixedPractice() && v('inst') === 'piano') {
+                return bar.notes.map(e => ({ e, x: x + 44 + w * e.local / M }));
+            }
             const normalInset = diagrams ? 48 : mixedPractice() ? 36 : 30;
             const centerSlot = (diagrams && v('mixLength') === 'rhythm') || (slot < 32 && tabMode() === 'tab');
             const inset = Math.min(normalInset, slot - Math.min(16, slot * .4), centerSlot ? slot / 2 : Infinity);
@@ -1035,7 +1046,7 @@
         }
         const prop = v('spacing') === 'proportional', ws = weights(bar), total = ws.reduce((a, b) => a + b, 0); let used = 0; return bar.notes.map((e, j) => { const px = prop ? x + 24 + (w - 48) * e.local / M : x + 14 + (w - 28) * (used + ws[j] * .5) / total; used += ws[j]; return { e, x: px }; }); }
     function scrollWidth(bar) {
-        if (bar?.notes?.[0]?.piano) return needed(bar);
+        if (bar?.notes?.[0]?.piano && !bar.notes[0].mixed) return needed(bar);
         if (chordPractice()) {
             // The final chord can be shorter, e.g. beats 1 and 3 in 3/4.
             const duration = chordLength(v('chordDuration'), M);
@@ -1043,8 +1054,11 @@
         }
         if (v('spacing') === 'proportional') {
             // Use one scale for the entire exercise, including bars without a chord.
-            const mixed = mixedPractice(), diagrams = mixed && c('mixDiagrams');
+            const mixed = mixedPractice(), diagrams = mixed && v('inst') !== 'piano' && c('mixDiagrams');
             const shortest = Math.min(...durs, mixed ? 1 : M);
+            if (mixed && v('inst') === 'piano') {
+                return M * Math.max(96, 62 / shortest) * (1 + (n('scrollSpacing') - 30) / 160);
+            }
             const chordSlot = diagrams ? 96 : 72;
             const noteSlot = diagrams ? 66 : mixed ? 54 : 48;
             const preferred = Math.max(72, 1.25 * noteSlot / shortest, mixed ? 1.25 * chordSlot : 0);
@@ -1185,7 +1199,7 @@
     }
     const rhythmGlyphs = {4: '\uE1D2', 2: '\uE1D3', 1: '\uE1D5', .5: '\uE1D7', .25: '\uE1D9'};
     function drawBar(items, B, labelY) {
-        if (items[0].e.piano) return items.map(({e, x}) => chordStackSVG(e, x, B, labelY)).join('');
+        if (items[0].e.piano && !items[0].e.mixed) return items.map(({e, x}) => chordStackSVG(e, x, B, labelY)).join('');
         if (items.some(item => item.e.mixed)) {
             // Keep beams, ties and slurs within each uninterrupted melody run.
             let s = '', start = 0;
@@ -1251,7 +1265,7 @@
         const [lo, hi] = v('range').split(',').map(Number);
         const mixed = v('guitarPractice') === 'mixed' && guitar();
         const stagger = mixed && horizontalScrollMode() && v('spacing') === 'proportional' && staggerDiagrams(scrollWidth());
-        const extra = mixed ? (c('mixDiagrams') ? 112 + (stagger ? 132 : 0) : 32) : 0;
+        const extra = v('inst') === 'piano' && pianoMixed() ? 18 : mixed ? (c('mixDiagrams') ? 112 + (stagger ? 132 : 0) : 32) : 0;
         const B = Math.max(extra + (tabMode() === 'tab' ? 108 : 100), tabMode() === 'tab' ? 0 : 60 + (hi - bottom()) * 6);
         const below = tabMode() === 'standard' ? Math.max(52, ((grandStaff() ? 18 : bottom()) - (mixed ? Math.min(lo, 23) : lo)) * 6 + 36) : 32;
         const H = B + staffGap() + below + (v('scoreLabels') !== 'none' ? 18 : 0);
@@ -1697,16 +1711,22 @@
     function updateHeading() {
         const displayMode = page() ? 'Page' : verticalMode() ? shuffleMode() ? 'Vertical Shuffle' : 'Continuous' : 'Horizontal scroll';
         const audioMode = $('audio').selectedOptions[0].textContent;
-        const exercise = pianoChords() ? $('pianoChoice').selectedOptions[0].textContent : mixedPractice() ? 'Mixed · ' + $('key').selectedOptions[0].textContent : chordPractice() ? (v('chordChoice') === 'key' ? v('chordKey') + ' chords' : 'Chords') : $('key').selectedOptions[0].textContent + (isPentatonic() ? ' pentatonic' : '');
+        const exercise = pianoMixed() ? 'Mixed · ' + $('key').selectedOptions[0].textContent + ' · ' + $('pianoChoice').selectedOptions[0].textContent
+            : pianoChords() ? $('pianoChoice').selectedOptions[0].textContent : mixedPractice() ? 'Mixed · ' + $('key').selectedOptions[0].textContent : chordPractice() ? (v('chordChoice') === 'key' ? v('chordKey') + ' chords' : 'Chords') : $('key').selectedOptions[0].textContent + (isPentatonic() ? ' pentatonic' : '');
         $('heading').textContent = instrumentLabel() + ' · ' + exercise + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
         $('heading').title = $('heading').textContent;
     }
     function describe() {
         const piano = pianoChords(), chords = chordPractice() || piano, mixed = mixedPractice();
         $('pianoSettings').hidden = v('inst') !== 'piano';
-        $('pianoChordSettings').hidden = !piano;
+        $('pianoChordSettings').hidden = !piano && !pianoMixed();
+        $('pianoDuration').parentElement.hidden = pianoMixed();
+        $('pianoMixHelp').hidden = !pianoMixed();
+        $('guitarMixOptions').hidden = !guitar();
+        $('guitarOptions').hidden = !guitar();
         $('melodyRange').hidden = piano;
-        if (piano) {
+        $('trans').parentElement.hidden = pianoMixed();
+        if (piano || pianoMixed()) {
             const set = pianoSet(v('pianoChoice'));
             $('pianoOrder').parentElement.hidden = set.length === 1;
             $('pianoPreview').textContent = set.map(t => t.symbol).join(' · ');
@@ -1714,7 +1734,7 @@
         $('mixedSettings').hidden = !mixed;
         $('chordDuration').parentElement.hidden = mixed;
         $('chordStyle').parentElement.hidden = mixed;
-        if (chordPractice() || mixed) {
+        if (chordPractice() || (guitar() && mixed)) {
             const choice = v('chordChoice');
             $('chordKey').parentElement.hidden = $('chordLevel').parentElement.hidden = choice !== 'key';
             $('progression').parentElement.hidden = choice !== 'progression';
@@ -2273,6 +2293,8 @@
             !Number.isFinite(s.trans) || !Number.isFinite(s.tempo) || s.tempo < 40 || s.tempo > 180 || !/^\d+,\d+$/.test(s.range) ||
             !Array.isArray(s.durations) || !s.durations.some(d => [4, 2, 1, .5, .25].includes(d) && d <= s.meter)) return false;
         const isGuitar = Object.hasOwn(guitarNames, s.instrument);
+        if (!['notes','mixed','chords'].includes(s.pianoPractice ?? 'notes')) return false;
+        const isPianoMix = s.pianoPractice === 'mixed';
         if (s.pianoPractice === 'chords') {
             if (s.instrument !== 'piano' || !['cycle','random'].includes(s.pianoOrder) ||
                 !['bar','two','beat'].includes(s.pianoDuration)) return false;
@@ -2290,6 +2312,11 @@
             !['normal', 'major', 'minor'].includes(s.guitarScale ?? 'normal') ||
             !fretOptions.includes(s.minFret) || !fretOptions.includes(s.maxFret) || s.minFret > s.maxFret)) return false;
         let allowed;
+        if (isPianoMix) {
+            if (s.instrument !== 'piano' || !['cycle','random'].includes(s.pianoOrder)) return false;
+            allowed = pianoSet(s.pianoChoice).map(t => t.symbol);
+            if (!allowed.length) return false;
+        }
         if (s.guitarPractice === 'chords' || s.guitarPractice === 'mixed') {
             if (!isGuitar || !chordModes.includes(s.chordChoice)) return false;
             const { chordKey = 'G', chordLevel = '1', progression = 'pop', customChords = defaultChords,
@@ -2311,16 +2338,16 @@
             });
         }
         function validPosition(p) {
-            if (!isGuitar) return true;
+            if (!isGuitar) return !isPianoMix || (Number.isInteger(p.d) && [-1,0,1].includes(p.a) && p.m === midi(p.d) + p.a);
             return p.m === midi(p.d) + p.a && positionsFor(p.m, s.minFret, s.maxFret)
                 .some(pos => pos.string === p.string && pos.fret === p.fret);
         }
-        if (s.guitarPractice === 'mixed') {
+        if (s.guitarPractice === 'mixed' || isPianoMix) {
             if (!['10','25','50','75','100'].includes(s.mixFrequency) ||
                 !['1','2','3','4'].includes(s.mixCount ?? '1') || Number(s.mixCount ?? 1) > s.meter ||
-                !Object.hasOwn(strumStyles, s.mixStrum ?? 'together') ||
+                (!isPianoMix && (!Object.hasOwn(strumStyles, s.mixStrum ?? 'together') || typeof s.mixDiagrams !== 'boolean')) ||
                 !['start','end','random'].includes(s.mixPlacement) ||
-                !['rhythm','1','2','bar'].includes(s.mixLength) || typeof s.mixDiagrams !== 'boolean') return false;
+                !['rhythm','1','2','bar'].includes(s.mixLength)) return false;
             let next = 0;
             return item.bars.every((bar, index) => {
                 if (bar?.number !== index || !Array.isArray(bar.notes)) return false;
@@ -2407,7 +2434,7 @@
             savedAt: new Date().toISOString(),
             settings: {
                 meter: M, key: v('key'), clef: v('clef'), instrument: v('inst'),
-                pianoPractice: pianoChords() ? 'chords' : 'notes', pianoChoice: v('pianoChoice'),
+                pianoPractice: v('inst') === 'piano' ? v('pianoPractice') : 'notes', pianoChoice: v('pianoChoice'),
                 pianoOrder: v('pianoOrder'), pianoDuration: v('pianoDuration'),
                 trans: n('trans'), range: v('range'), tempo: n('tempo'),
                 notation: v('notation'), minFret: n('minFret'), maxFret: n('maxFret'),
@@ -2446,16 +2473,14 @@
         $('inst').value = s.instrument;
         if (s.instrument === 'piano') {
             $('pianoPractice').value = s.pianoPractice || 'notes';
-            if (pianoChords()) for (const id of ['pianoChoice','pianoOrder','pianoDuration']) $(id).value = s[id];
+            if (pianoChords() || pianoMixed()) for (const id of ['pianoChoice','pianoOrder','pianoDuration']) $(id).value = s[id];
         }
         if (guitar()) {
             $('notation').value = s.notation;
             $('guitarPractice').value = s.guitarPractice || 'notes';
             $('chordChoice').value = s.chordChoice || 'all';
             if (mixedPractice()) {
-                $('mixCount').value = s.mixCount ?? '1';
                 $('mixStrum').value = s.mixStrum ?? 'together';
-                for (const id of ['mixFrequency', 'mixPlacement', 'mixLength']) $(id).value = s[id];
                 $('mixDiagrams').checked = s.mixDiagrams;
             }
             if (chordPractice() || mixedPractice()) {
@@ -2470,6 +2495,10 @@
             $('minFret').value = s.minFret;
             $('maxFret').value = s.maxFret;
             $('range').value = s.range;
+        }
+        if (mixedPractice()) {
+            $('mixCount').value = s.mixCount ?? '1';
+            for (const id of ['mixFrequency','mixPlacement','mixLength']) $(id).value = s[id];
         }
         $('clef').value = s.clef;
         $('key').value = s.key;
@@ -2497,7 +2526,7 @@
             const measureAccidentals = new Map();
             const notes = bar.notes.map(note => {
                 if (note.chord) {
-                    const createChord = pianoChords() ? pianoEvent : mixedPractice() ? mixedChord : chordEvent;
+                    const createChord = pianoChords() || pianoMixed() ? pianoEvent : mixedPractice() ? mixedChord : chordEvent;
                     const chord = createChord(note.chord, bar.number, note.local, note.d, measureAccidentals);
                     events.push(chord);
                     return chord;
@@ -2568,6 +2597,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.32.0', 'Choose Mixed notes and chords under Piano practice to alternate single notes with major or minor triads. Set how often chords appear, how many to play, their placement and duration.'],
         ['1.31.0', 'Choose Piano → Piano practice → Chords for all 24 major and minor triads in root position. Practice a single chord, a set or a shuffled sequence with stacked notation and sampled playback.'],
         ['1.30.3', 'Open Help → Chords for a printable one-page chart of all 17 guitar chords, with fingerings and note names.'],
         ['1.30.2', 'Added space between Help text, study links and the section dividers on all three tabs.'],
@@ -2707,6 +2737,7 @@
         '1.29': 'Sixteenth-note strumming',
         '1.30': 'Guitar strumming durations',
         '1.31': 'Piano chords',
+        '1.32': 'Mixed piano practice',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
     // Each row lists the original patch numbers in new patch order, starting at .0.

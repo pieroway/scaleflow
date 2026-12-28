@@ -27,6 +27,12 @@ Choose one triad, all major or minor triads, or all 24 in order or shuffled. Cho
 
 All triads are in root position at concert pitch. Treble places roots from C4 to B4 and bass from G2 to F♯3. On grand staff, roots from C through F♯ use treble and G through B use bass. Switch back to **Single notes** for melody range and key settings.
 
+### Mixed piano practice
+
+Choose **Piano practice → Mixed notes and chords**. Set the melody key and pattern under **Practice** and the note range under **Instrument**. Choose the triads separately. Chords replace melody beats and the melody resumes where it left off.
+
+For a 4/4 exercise, select quarter notes, **Every measure**, **2** chords, **End of measure** and **One beat**. Play two melody notes, then one triad on each of beats 3 and 4. Set **Measures with a chord** to **50%** to alternate melody-only and mixed measures.
+
 ## Guitar practice
 
 ### Chords
