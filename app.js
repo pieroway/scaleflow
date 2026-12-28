@@ -227,7 +227,7 @@
             `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + '</div>' +
             '<div id="guitarOptions" class="fieldGroup"><h4>Fret range</h4>' +
             grid(select('minFret', 'Minimum fret', fretOptions, 0), select('maxFret', 'Maximum fret', fretOptions, 4)) +
-            select('fingering', 'Fingering', [['position', 'Position-based'], ['full', 'Full fretboard'], ['lowest', 'Lowest fret']], 'full') + '<p id="fingeringHint"></p><p id="guitarRange"></p></div>' +
+            select('fingering', 'Fingering', [['position', 'Position-based'], ['full', 'Full fretboard'], ['lowest', 'Lowest fret']], 'full') + '<p class="settingHint" id="fingeringHint"></p><p id="guitarRange"></p></div>' +
             '<div id="outsideKey" class="fieldGroup"><h4>Accidentals</h4>' +
             check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') + '</div>'],
         ['Chords', '<h4>Choose chords</h4><div id="pianoChordSettings" class="fieldGroup">' +
@@ -250,11 +250,11 @@
             select('mixCount', 'Chords per selected measure', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], 1) +
             select('mixPlacement', 'Placement', [['end','End of measure'],['start','Start of measure'],['random','Random']], 'end') +
             select('mixLength', 'Duration', [['rhythm','Follow rhythm'],['1','One beat'],['2','Two beats'],['bar','Whole measure']], 'rhythm') +
-            '<p id="mixedLevelHint">Choose Intermediate to set how often chords appear.</p><p id="mixAdjustment" role="status"></p><p id="mixPreview" aria-live="polite"></p></div>' +
+            '<p class="settingHint" id="mixedLevelHint">Choose Intermediate to set how often chords appear.</p><p id="mixAdjustment" role="status"></p><p id="mixPreview" aria-live="polite"></p></div>' +
             '<div id="guitarMixOptions" class="fieldGroup"><h4>How to play</h4>' +
             select('chordStyle', 'Playing pattern', Object.entries(chordStyles), 'together') +
             select('mixStrum', 'Chord playback', Object.entries(strumStyles), 'together') + check('mixDiagrams', 'Show chord diagrams') +
-            '<p id="patternHelp"></p></div>'],
+            '<p class="settingHint" id="patternHelp"></p></div>'],
         ['Rhythm', select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) +
             '<p id="rhythmmsg"></p>' + button('chordTiming', 'Chords → When to change') +
             '<div id="noteRhythm" class="fieldGroup"><h4>Note lengths</h4>' +
@@ -280,10 +280,10 @@
             select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') +
             select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') +
             select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0) +
-            '<p id="guitarAudio">Sampled guitars use steel strings, nylon strings or clean electric guitar. Synthesized guitars use a plucked tone.</p></div>' +
+            '<p class="settingHint" id="guitarAudio">Sampled guitars use steel strings, nylon strings or clean electric guitar. Synthesized guitars use a plucked tone.</p></div>' +
             '<h4>Keeping time</h4>' + select('countInMode', 'Count-in', [['sound', 'Sound only'], ['visual', 'Visible countdown only'], ['both', 'Sound and visible countdown']], 'both') +
             grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) +
-            '<details id="syncSettings" open><summary>Audio sync</summary><div class="fields"><p>Adjust timing if Bluetooth audio lags behind the highlighted note.</p>' +
+            '<details id="syncSettings" open><summary>Audio sync</summary><div class="fields"><p class="settingHint">Adjust timing if Bluetooth audio lags behind the highlighted note.</p>' +
             slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + '</div></details>']
     ];
     $('fields').innerHTML = setup + groups.map(([title, html]) => `
@@ -295,6 +295,67 @@
         </section>`).join('') +
         '<div class="fields sessionFields"><button type="button" id="moreSettings"></button><p>A new session replaces the exercise and clears repeat selections.</p>' +
         button('reset', '↻ Start New Session') + '</div>';
+    // Keep hints inside the same containers as their controls so instrument,
+    // practice mode and settings level visibility also apply to the hints.
+    function addSettingHint(container, message, level) {
+        const hint = document.createElement('p');
+        hint.className = 'settingHint';
+        if (level) hint.dataset.minimum = level;
+        hint.textContent = message;
+        container.append(hint);
+        return hint;
+    }
+    const controlHints = {
+        inst: 'Choosing an instrument sets its clef, written range, reference pitch and sound. Choose Custom to set them yourself.',
+        pianoPractice: 'Single notes follows a melody. Chords uses three-note shapes. Mixed alternates between the two.',
+        guitarPractice: 'Standard tuning runs from low E to high E (E A D G B E). The guitar sounds one octave below the written notes.',
+        clef: 'On the grand staff, a melody moves between the two staves. Middle C and higher notes use treble, lower notes use bass.',
+        notation: 'TAB numbers tell you which fret to play. The top line is the high E string. A zero means play the open string.',
+        key: 'The key sets the sharps or flats in your scale. Chromatic includes every half step in your range.',
+        pattern: 'Practice scales for stepwise motion or try random notes and intervals for larger jumps.',
+        guitarScale: 'Pentatonic scales use five notes per octave. Try a minor pentatonic scale for a blues sound.',
+        pianoChoice: 'Play all three notes together. The root is the lowest note of each triad.',
+        chordChoice: 'Choose from 17 open shapes. Read diagrams from low E on the left to high E on the right. Tap a diagram to hear it.',
+        mixFrequency: 'At 50%, chords appear every other measure. At 25%, they appear every fourth measure.',
+        mixPlacement: 'Start and End group the chords together. Random can put melody notes between chords.',
+        mixLength: 'Each chord lasts at least one beat. Follow rhythm uses the selected note lengths. Only durations that fit are available.',
+        meter: 'The top number tells you how many beats to count per measure. In 3/4, count 1, 2, 3 and start again. Changing the rhythm generates new music.',
+        restChance: 'Keep counting through the silent measure. Vertical modes may add extra rests to give the score time to scroll.',
+        spacing: 'Traditional gives busy bars more room. Equal measures keeps bars the same width. Proportional uses space to show how long notes last.',
+        scrollSpacing: 'Move left to fit more music on screen or right to spread the beats farther apart.',
+        shuffleDuration: 'Longer times move the score more slowly. Preview closes Settings so you can watch the movement without starting playback.',
+        theme: 'Classic and Grayscale both highlight the current note in red.',
+        scoreLabels: 'Use Note names for pitches or Rhythm counts for beats. Count eighths as 1 & 2 & and sixteenths as 1 e & a. A dash joins beats held on one note.',
+        audio: 'Play along sounds each note as you reach it. On demand lets you tap a note or use Hear next. Silent turns off reference notes.',
+        vol: 'Set volume to zero to mute everything, including the count-in and metronome.',
+        source: 'Sampled instruments use recordings. Synthesized instruments create tones electronically.',
+        pianoPedal: 'Down lets sampled piano notes ring beyond their written lengths. Up fades them at the end of each note.',
+        trans: 'Reference pitch changes the sound without changing the written notes. A written C on a B♭ clarinet sounds like concert B♭.',
+        countInMode: 'Start and Resume give you one measure to count before playing. Choose clicks, a visible countdown or both.',
+        sync: 'If the sound is late, move left. If it comes early, move right. Use the buttons for small adjustments. Zero removes the correction.'
+    };
+    for (const [id, message] of Object.entries(controlHints)) {
+        addSettingHint($(id).parentElement, message);
+    }
+    addSettingHint($('settingsLevels').parentElement, 'Higher levels show more controls. Switching levels keeps your music and all hidden settings.');
+    addSettingHint($('melodyRange'), 'Set the lowest and highest written notes you can play comfortably.');
+    addSettingHint($('outsideKey'), 'Accidentals add notes outside the key. Increase their frequency for more practice.');
+    addSettingHint($('chordSettings'), '× means skip a string. ○ means play it open. Fingers 1 to 4 are index, middle, ring and little finger.');
+    addSettingHint($('mixedSettings'), 'Note and fret limits apply to the melody. Each new chord starts a fresh attack.');
+    const lengthsHint = addSettingHint($('noteRhythm'), 'A quarter note lasts one beat, a half note two and a whole note four. Two eighths or four sixteenths fit in one beat.');
+    $('noteRhythm').querySelector('.grid2').after(lengthsHint);
+    addSettingHint($('articulation'), 'A tie joins two notes of the same pitch. Hold through both without playing the second one again.');
+    addSettingHint($('articulation'), 'A slur connects different pitches smoothly. A tenuto mark asks you to hold a note for its full value with gentle emphasis.', 'Expert');
+    const modeHint = addSettingHint($('mode').parentElement, '');
+    const countsHint = addSettingHint($('pageCounts'), '');
+    $('smartScroll').parentElement.after(addSettingHint($('shuffleSettings'), 'Intelligent scroll uses sustained chords as well as whole notes and rests to move with the tempo.'));
+    $('beams').parentElement.after(addSettingHint($('groupNotation'), 'Beams group short notes by beat so you can see where each beat begins.', 'Intermediate'));
+    $('ghostKey').parentElement.after(addSettingHint($('groupNotation'), 'Ghost key signature fades the key and writes its sharps or flats beside the notes.', 'Expert'));
+    $('hear').after(addSettingHint($('soundSettings'), 'Hear next plays the upcoming note or chord without advancing the music.'));
+    $('metro').closest('.grid2').after(addSettingHint($('groupSound'), 'The metronome keeps clicking during playback, even through rests.'));
+    addSettingHint($('reset').parentElement, 'Use Repeat to practice a difficult passage. A new session returns to measure 1 and keeps your settings and named passages.');
+    $('showHints').addEventListener('change', save);
+
     // Level filtering is independent of instrument and exercise visibility.
     // Keep controls mounted so hidden values still apply to practice and saved music.
     function markSettingsLevel(level, controls, groups) {
@@ -1913,6 +1974,15 @@
         summary('Sound', label('audio'), v('audio') !== 'silent' && label('source'), v('audio') !== 'silent' && v('vol') + '%');
     }
     function describe() {
+        modeHint.textContent = {
+            page: 'Use the page arrows to revisit earlier music or move to the next page.',
+            vertical: 'The score follows your playing smoothly. While paused, double-click or double-tap a measure to start there.',
+            shuffle: 'The score moves upward in steps. Whole notes and whole-bar rests give it time to catch up. Double-click or double-tap a measure while paused to start there.',
+            scroll: 'One continuous line of music moves past the PLAY marker. Close Settings and rotate to landscape if prompted.'
+        }[v('mode')];
+        countsHint.textContent = page()
+            ? 'A system is one line of music. Choose how many bars fit on each line and how many lines fit on a page. Fill available height fits as many complete lines as space allows.'
+            : 'Measures per system sets the number of bars on each line of music.';
         updateChordChoices();
         const piano = pianoChords(), chords = chordPractice() || piano, mixed = mixedPractice();
         $('pianoSettings').hidden = v('inst') !== 'piano';
@@ -2819,6 +2889,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.5', 'Turn on Hints in the Settings header to see explanations beside the controls. ScaleFlow remembers your choice.'],
         ['1.34.4', 'Help and the printable guitar guides explain which 17 open chords you can practice and how they differ from the movable triads in the fretboard studies.'],
         ['1.34.3', 'Start and Resume now position and highlight the current note before the count-in begins.'],
         ['1.34.2', 'Continuous and Vertical Shuffle use enabled whole notes and whole-bar rests to give the score time to scroll and keep the current system near the upper third.'],

@@ -14,6 +14,8 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 Choose a **Settings level** at the top of Settings. Beginner shows the essentials. Intermediate adds clef, guitar notation, fret limits, chord patterns and more rhythm options. Expert reveals every applicable control. Switching levels preserves the exercise, including hidden choices. Use **Show more settings** at the bottom to move up one level. New profiles start at Beginner. Existing profiles start at Expert until you choose a level.
 
+Turn on **Hints** in the Settings header for short explanations beside the controls. ScaleFlow remembers this choice on your device.
+
 1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range under **Melody** using **Lower note** and **Upper note**. For guitar, choose Intermediate or Expert to set fret limits.
 2. Under **Melody**, choose **C major** and **Continuous up and down**.
 3. Under **Rhythm**, choose **4/4** and select just quarter notes. At Intermediate or Expert, turn off **Ties** under **Rhythm** for a new note on every beat. Under **Sound**, select **Play along** and turn on the metronome.
