@@ -1,3 +1,4 @@
+import { createSettingsHints } from './hints.mjs?v=1.36.16';
 import { settingsLevels, defaultPage } from '../state.mjs?v=1.36.13';
 import {
     sigs,
@@ -13,32 +14,6 @@ import { songBook } from '../library/songs.mjs?v=1.36.14';
 
 export function createSettingsForm(api) {
     const { $ } = api;
-    const tr = [
-            [28, 35],
-            [28, 42],
-            [35, 42],
-            [42, 49],
-            [28, 49],
-            [26, 40],
-            [30, 40],
-            [30, 44],
-            [26, 44],
-            [28, 45],
-        ],
-        br = [
-            [14, 21],
-            [16, 23],
-            [16, 30],
-            [18, 25],
-            [18, 32],
-            [21, 28],
-            [21, 35],
-            [13, 28],
-            [13, 32],
-            [14, 28],
-            [10, 24],
-            [7, 21],
-        ];
     const opts = (arr, selected) =>
         arr
             .map((q) => {
@@ -593,5 +568,5 @@ export function createSettingsForm(api) {
         '<div class="fields sessionFields"><button type="button" id="moreSettings"></button><p>A new session replaces the exercise and clears repeat selections.</p>' +
         button('reset', '↻ Start New Session') +
         '</div>';
-    return { tr, br };
+    return createSettingsHints(api);
 }

@@ -1,7 +1,7 @@
 import { letters } from '../music/theory.mjs?v=1.36.10';
 
 export function createRanges(api) {
-    const { $, v, tr, br, guitar, grandStaff } = api;
+    const { $, v, guitar, grandStaff } = api;
     function rangeName(d) {
         return letters[d % 7] + Math.floor(d / 7);
     }
@@ -23,13 +23,10 @@ export function createRanges(api) {
             $('trans').value = '-12';
             return;
         }
-        const available = v('clef') === 'bass' ? br : tr;
-        const min = Math.min(...available.map((p) => p[0])),
-            max = Math.max(...available.map((p) => p[1]));
-        let lo = wanted ? Number(wanted.split(',')[0]) : Number($('range').value.split(',')[0]);
-        let hi = wanted ? Number(wanted.split(',')[1]) : Number($('range').value.split(',')[1]);
-        let [limitMin, limitMax] =
-            v('inst') === 'piano' || grandStaff() ? [5, 56] : preset ? [min, max] : customRange();
+        const presetLimits = v('clef') === 'bass' ? [7, 35] : [26, 49];
+        const [limitMin, limitMax] =
+            v('inst') === 'piano' || grandStaff() ? [5, 56] : preset ? presetLimits : customRange();
+        let [lo, hi] = (wanted || v('range')).split(',').map(Number);
         lo = Math.max(limitMin, Math.min(limitMax, Number.isFinite(lo) ? lo : limitMin));
         hi = Math.max(lo, Math.min(limitMax, Number.isFinite(hi) ? hi : lo));
         $('lowerRange').min = String(limitMin);

@@ -8,10 +8,10 @@ module.exports = function exercise(state, settings) {
     Object.assign(state, require('../app/score/layout.mjs').createLayout(state, state));
     state.isRed = require('../app/score/renderer.mjs').createHighlight(state);
     Object.assign(state, require('../app/score/notation.mjs').createNotation(state, state));
-    let generator;
+    const { barAt } = require('../app/music/exercise.mjs').createExercise({ session: state });
     function startExercise() {
         const piano = settings.inst === 'piano';
-        generator = createGenerator(
+        const generator = createGenerator(
             {
                 range: '28,35',
                 key: 'C',
@@ -32,15 +32,14 @@ module.exports = function exercise(state, settings) {
             },
             { random: state.random }
         );
+        state.generator = generator;
         state.pool = generator.pool;
         state.events = generator.events;
         state.generated = 0;
         state.bars.clear();
     }
     function makeBar() {
-        const bar = generator.nextBar();
-        state.bars.set(bar.number, bar);
-        state.generated++;
+        barAt(state.generated++);
     }
     return { startExercise, makeBar };
 };

@@ -1,5 +1,5 @@
 import { createViewport } from './viewport.mjs?v=1.36.14';
-import { createHolds, createFollow, createDisplay } from './scroll.mjs?v=1.36.16';
+import { createHolds, createFollow, createDisplay } from './scroll.mjs?v=1.36.17';
 
 export function createDisplayModes(api) {
     const {
@@ -31,6 +31,16 @@ export function createDisplayModes(api) {
         requestAnimationFrame: window.requestAnimationFrame.bind(window),
         cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
     };
+    const { scrollHoldsEnabled, needsScrollHold } = createHolds(session, {
+        v,
+        chordPractice,
+        pianoChords,
+        n,
+        measuresPerSystem,
+        metrics,
+        paper,
+        targetWidth,
+    });
     const viewport = createViewport(session, {
         paper,
         svg,
@@ -45,7 +55,7 @@ export function createDisplayModes(api) {
         c,
         ...frames,
         now: () => performance.now(),
-        scrollHoldsEnabled: () => scrollHoldsEnabled(),
+        scrollHoldsEnabled,
         playbackScrollTop: (top, row) => playbackScrollTop(top, row),
         followVerticalShuffle: () => followVerticalShuffle(),
         followSmartScroll: (row, catchUp) => followSmartScroll(row, catchUp),
@@ -61,16 +71,6 @@ export function createDisplayModes(api) {
         followVerticalPlayback,
         scrollVerticalShuffleSystem,
     } = viewport;
-    const { scrollHoldsEnabled, needsScrollHold, makeBar } = createHolds(session, {
-        v,
-        chordPractice,
-        pianoChords,
-        n,
-        measuresPerSystem,
-        metrics,
-        paper,
-        targetWidth,
-    });
     const { readingTop, followSmartScroll, followVerticalShuffle } = createFollow(session, {
         paper,
         shuffleMode,
@@ -118,7 +118,6 @@ export function createDisplayModes(api) {
         beginVerticalFollow,
         followVerticalPlayback,
         needsScrollHold,
-        makeBar,
         keepPlaybackVisible,
         cancelVerticalShuffleForUser,
         reflowDisplay,

@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.36.17', 'Simplified exercise generation and range settings and expanded offline checks.'],
     ['1.36.16', 'Standardized module interfaces and added checks for conflicting controls at startup.'],
     ['1.36.15', 'Separated app startup from settings, navigation, practice and playback controls.'],
     ['1.36.14', 'Organized the app modules by responsibility to simplify future updates.'],

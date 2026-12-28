@@ -22,12 +22,7 @@ export function createHolds(session, api) {
         }
         return true;
     }
-    /** Use barAt() for reads so revisiting a bar never advances the exercise. */
-    function makeBar() {
-        const bar = session.generator.nextBar();
-        session.bars.set(bar.number, bar);
-    }
-    return { scrollHoldsEnabled, needsScrollHold, makeBar };
+    return { scrollHoldsEnabled, needsScrollHold };
 }
 
 export function createFollow(session, api) {

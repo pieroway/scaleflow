@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+const { createExercise } = require('../app/music/exercise.mjs');
 const { createHolds } = require('../app/display/scroll.mjs');
 const { createGenerator } = require('../app/music/generation.mjs');
 
@@ -30,7 +31,7 @@ function generate(mode, whole, rests, M = 4, height = 400) {
         { needsScrollHold: state.needsScrollHold, random: () => 0.8 }
     );
     state.events = state.generator.events;
-    for (let i = 0; i < 12; i++) state.makeBar();
+    createExercise({ session: state }).barAt(11);
     assert.equal(
         state.events.reduce((sum, n) => sum + n.d, 0),
         12 * M

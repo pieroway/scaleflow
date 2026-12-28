@@ -37,6 +37,11 @@ export function createExercise(api) {
         };
     }
 
+    function appendBar() {
+        const bar = session.generator.nextBar();
+        session.bars.set(bar.number, bar);
+    }
+
     /** Bar indices wrap for fixed passages. Generated exercises grow to the requested bar. */
     function barAt(m) {
         if (session.loadedSection)
@@ -44,14 +49,14 @@ export function createExercise(api) {
                 ((m % session.loadedSection.bars.length) + session.loadedSection.bars.length) %
                     session.loadedSection.bars.length
             );
-        while (session.bars.size <= m) api.makeBar();
+        while (session.bars.size <= m) appendBar();
         return session.bars.get(m);
     }
     /** Event indices stay absolute so playback can detect the end of a fixed passage. */
     function eventAt(i) {
         if (i < 0) return null;
         if (session.loadedSection) return session.events[i] || null;
-        while (session.events.length <= i) api.makeBar();
+        while (session.events.length <= i) appendBar();
         return session.events[i];
     }
     function beginScore(entry) {

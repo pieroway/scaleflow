@@ -5,19 +5,21 @@ const { connectModules } = require('../app/modules.mjs');
 const { createSession } = require('../app/state.mjs');
 const { createExercise } = require('../app/music/exercise.mjs');
 
-test('a module can use a later callback to extend an exercise on demand', () => {
+test('layout and playback share generated bars and stop extending fixed passages', () => {
     const session = createSession();
-    const api = connectModules(session, [
-        createExercise,
-        () => ({
-            makeBar() {
-                session.events.push({ i: session.events.length });
-            },
-        }),
-    ]);
+    const api = connectModules(session, [createExercise]);
+    session.generator = {
+        nextBar() {
+            const note = { i: session.events.length };
+            session.events.push(note);
+            return { number: note.i, notes: [note] };
+        },
+    };
     assert.equal(api.eventAt(1), session.events[1]);
     assert.equal(session.events.length, 2);
-    session.loadedSection = { bars: [{}] };
+    assert.equal(api.barAt(1).notes[0], api.eventAt(1));
+    session.loadedSection = { bars: [...session.bars.values()] };
+    assert.equal(api.barAt(-1), api.barAt(1));
     assert.equal(api.eventAt(2), null);
     assert.equal(session.events.length, 2);
 });
