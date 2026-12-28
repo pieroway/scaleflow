@@ -194,12 +194,12 @@ Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen 
 
 ## Project files and credits
 
-[app.js](app.js) connects the controls to the [browser modules](app/). Each practice session shares a [live state object](app/state.mjs) across rendering, playback and scrolling. Module factories receive their dependencies separately so tests can supply a small set of controls, a clock or a mock audio device. Import the relevant module directly in a test to exercise the same code as the browser.
+[app/main.mjs](app/main.mjs) connects the controls to the [browser modules](app/). Each practice session shares a [live state object](app/state.mjs) across rendering, playback and scrolling. Module factories receive their dependencies separately so tests can supply a small set of controls, a clock or a mock audio device. Import the relevant module directly in a test to exercise the same code as the browser.
 
 [Music](app/music/) creates exercises and [library](app/library/) supplies songs and saved passages. [Score](app/score/) draws notation, [display](app/display/) handles pagination and scrolling, and [playback](app/playback/) schedules and plays audio. [Settings](app/settings/) manages preferences and storage. [UI](app/ui/) supplies the release history for Help and update dialogs.
 
 [Music theory](app/music/theory.mjs) defines pitch spelling, fretboard positions and chord shapes. [Exercise generation](app/music/generation.mjs) keeps each exercise’s rhythm, pattern and chord sequence independent of the browser. The app supplies a settings snapshot and can request a scrolling hold. Each generated bar shares its note objects with the playback timeline.
 
-[HTML](index.html), [JavaScript](app.js) and [CSS](style.css) implement the app. The [web app manifest](manifest.webmanifest) defines installation settings, and the [service worker](sw.js) handles offline caching.
+[HTML](index.html), [JavaScript](app/main.mjs) and [CSS](style.css) implement the app. The [web app manifest](manifest.webmanifest) defines installation settings, and the [service worker](sw.js) handles offline caching.
 
 The Bravura notation font by Steinberg Media Technologies GmbH is distributed under the [SIL Open Font License 1.1](fonts/LICENSE-Bravura.txt). Guitar samples come from FluidR3 GM via MIDI.js Soundfonts (CC BY 3.0). Other instrument recordings come from Versilian Studios’ VSCO 2 Community Edition and Versilian Community Sample Library under CC0 1.0. See the [sample credits and instrument substitutions](samples/README.md), [recording manifest](samples/manifest.json) and [sample preparation script](build_samples.py).

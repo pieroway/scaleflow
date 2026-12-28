@@ -9,16 +9,10 @@ export default [
         languageOptions: { sourceType: 'script' },
     },
     {
-        files: ['app.js'],
+        files: ['app/**/*.mjs'],
         languageOptions: {
             sourceType: 'module',
             globals: globals.browser,
-        },
-    },
-    {
-        files: ['app/**/*.mjs'],
-        languageOptions: {
-            globals: { fetch: 'readonly', performance: 'readonly', clearTimeout: 'readonly', console: 'readonly' },
         },
     },
     {

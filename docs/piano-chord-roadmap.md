@@ -29,4 +29,4 @@ Add an optional keyboard diagram that highlights the actual pitches, followed by
 
 ## Where to resume
 
-In `app.js`, start with `triads`, `pianoSet`, `pianoEvent`, `chordStackSVG` and saved-section handling. Extend `tests/piano-chords.test.js` and `tests/slur-audio.test.js`. Keep guitar fingering and strum logic separate. Assign release numbers when changes are implemented.
+In the music, score and library modules, start with `triads`, `pianoSet`, `pianoEvent`, `chordStackSVG` and saved-section handling. Extend `tests/piano-chords.test.js` and `tests/slur-audio.test.js`. Keep guitar fingering and strum logic separate. Assign release numbers when changes are implemented.

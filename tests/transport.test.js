@@ -3,6 +3,23 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { createScheduler } = require('../app/playback/scheduler.mjs');
 const { createPlayhead, createTransport } = require('../app/playback/transport.mjs');
+const { createTimeline } = require('../app/playback/actions.mjs');
+
+test('the timeline follows live loop and meter changes and converts sync milliseconds to seconds', () => {
+    const session = { M: 4, pos: 9, loop: null, ac: true, ctx: { currentTime: 1.25 } };
+    const timeline = createTimeline({ session, n: () => -150 });
+    assert.equal(timeline.measure(), 2);
+    assert.equal(timeline.clock(), 1.25);
+    assert.equal(timeline.offset(), -0.15);
+
+    session.M = 3;
+    session.loop = { first: 4, end: 6 };
+    assert.equal(timeline.loopStart(), 12);
+    assert.equal(timeline.loopLength(), 6);
+    assert.equal(timeline.measure(), 4);
+    session.pos = 15.25;
+    assert.equal(timeline.measure(), 5);
+});
 
 test('non-repeating passages end on the same metronome beat at every tempo', () => {
     for (const bpm of [40, 60, 120, 180]) {
