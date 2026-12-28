@@ -2453,13 +2453,18 @@
             verticalResumeBar = null;
         }
         starting = true;
-        status();
-        const g = version, ok = await enableAudio();
+        const g = version, audioReady = enableAudio();
+        stopSounds();
+        updateActive();
+        positionScore();
+        // Let the browser paint the highlighted note at its final scroll offset
+        // before starting the count-in clock, even when audio is already cached.
+        const painted = new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const [ok] = await Promise.all([audioReady, painted]);
         if (g !== version) return;
         starting = false;
         if (guide.open || document.hidden) { status(); return; }
         ac = ok;
-        stopSounds();
         const mode = v('countInMode');
         countIn = {
             start: clock() + .04, next: 0, remaining: M, resume: started,
@@ -2467,7 +2472,6 @@
         };
         lastFrame = 0;
         status();
-        draw(true);
         updatePlaybackCue(0);
         schedule();
         timer = setInterval(schedule, 25);
@@ -2815,6 +2819,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.3', 'Start and Resume now position and highlight the current note before the count-in begins.'],
         ['1.34.2', 'Continuous and Vertical Shuffle use enabled whole notes and whole-bar rests to give the score time to scroll and keep the current system near the upper third.'],
         ['1.34.1', 'Continuous and Vertical Shuffle now jump directly to the current staff when you change display mode or measures per system, before playback resumes.'],
         ['1.34.0', 'Choose Beginner, Intermediate or Expert at the top of Settings. Each level reveals more controls while keeping your exercise and preferences.'],
@@ -3200,6 +3205,10 @@
         panel(false, true);
     });
     function reflowDisplay() {
+        positionScore();
+        save();
+    }
+    function positionScore() {
         cancelVerticalShuffleAnimation();
         verticalShufflePreviewOrigin = null;
         verticalResumeBar = verticalSelectedBar = null;
@@ -3227,7 +3236,6 @@
             setVerticalScrollTop(top * row);
             beginVerticalFollow();
         }
-        save();
     }
     $('mode').addEventListener('change', () => {
         $('barsper').value = pageDisplaySettings.barsper;

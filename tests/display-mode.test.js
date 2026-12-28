@@ -29,3 +29,32 @@ state.reflowDisplay();
 assert.equal(state.first, 12);
 assert.equal(state.origin, 32 * 125);
 assert.equal(state.pos, 386.5);
+
+// Cached audio must not start the clock in the frame that positions the score.
+const test = require('node:test');
+test('paint the current note before scheduling the count-in', async () => {
+    const frames = [], order = [];
+    const click = app.indexOf("$('start').addEventListener('click', async");
+    const handler = app.slice(click, app.indexOf('async function hear(', click));
+    let startPlayback;
+    const context = {
+        $: () => ({addEventListener: (_, fn) => { startPlayback = fn; }}),
+        verticalShufflePreviewOrigin:null, verticalResumeBar:null, verticalMode:() => true,
+        running:false, starting:false, started:false, version:1, countIn:null,
+        enableAudio:async () => true, stopSounds:noop, guide:{}, document:{},
+        updateActive:() => order.push('highlight'), positionScore:() => order.push('position'),
+        requestAnimationFrame:fn => frames.push(fn), v:() => 'both', M:4,
+        clock:() => { order.push('clock'); return 0; },
+        status:noop, updatePlaybackCue:noop, schedule:() => order.push('schedule'),
+        setInterval:noop, tick:noop
+    };
+    vm.runInNewContext(handler, context);
+    const pending = startPlayback();
+    frames.shift()();
+    await Promise.resolve();
+    assert.deepEqual(order, ['highlight','position']);
+    assert.equal(context.countIn, null);
+    frames.shift()();
+    await pending;
+    assert.deepEqual(order, ['highlight','position','clock','schedule']);
+});
