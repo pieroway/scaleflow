@@ -2783,6 +2783,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.1', 'Continuous and Vertical Shuffle now jump directly to the current staff when you change display mode or measures per system, before playback resumes.'],
         ['1.34.0', 'Choose Beginner, Intermediate or Expert at the top of Settings. Each level reveals more controls while keeping your exercise and preferences.'],
         ['1.33.0', 'Settings now starts with instrument and practice mode. Expand Melody, Chords, Rhythm, Layout, Notation and Sound, or collapse them to see live summaries. Mixed practice previews when chords will play.'],
         ['1.32.1', 'Page mode aligns barlines across systems in Equal measures and Proportional spacing. Mixed exercises now align beats in Proportional spacing.'],
@@ -3165,9 +3166,7 @@
         scrollVerticalShuffleSystem(Math.max(0, lastVisible - 1), true);
         panel(false, true);
     });
-    $('mode').addEventListener('change', () => {
-        $('barsper').value = pageDisplaySettings.barsper;
-        $('systems').value = pageDisplaySettings.systems;
+    function reflowDisplay() {
         cancelVerticalShuffleAnimation();
         verticalShufflePreviewOrigin = null;
         verticalResumeBar = verticalSelectedBar = null;
@@ -3175,28 +3174,32 @@
         suppressVerticalTouchClick = false;
         clearTimeout(verticalTouchClickTimer);
         verticalUserScrollUntil = 0;
-        verticalLastScrollTop = 0;
-        verticalStartSystem = 0;
-        smartFollow = null; verticalFollowStart = null;
+        smartFollow = null;
+        verticalFollowStart = null;
         verticalFollowTop = 0;
         verticalShuffleTarget = null;
-        paper.scrollTop = 0;
-        seen = -1; signature = ''; describe(); status(); draw(true); save();
-    });
-    $('barsper').addEventListener('change', () => {
+
+        // Render around the playhead before measuring the new rows. Scrolling
+        // here must never seek playback or round the position to a barline.
+        const system = verticalMode() ? Math.floor(measure() / measuresPerSystem()) : 0;
+        verticalStartSystem = Math.min(maximumVerticalStart(), Math.max(0, system - verticalWindowStep));
+        seen = -1;
+        signature = '';
+        describe();
+        status();
+        draw(true);
         if (verticalMode()) {
-            verticalResumeBar = verticalSelectedBar = null;
-            cancelVerticalShuffleAnimation();
-            verticalShufflePreviewOrigin = null;
-            verticalUserScrollUntil = 0;
-            verticalLastScrollTop = 0;
-            verticalStartSystem = 0;
-            smartFollow = null; verticalFollowStart = null;
-            verticalFollowTop = 0;
-            verticalShuffleTarget = null;
-            paper.scrollTop = 0;
+            setVerticalScrollTop(system * verticalRowHeight());
+            beginVerticalFollow();
         }
+        save();
+    }
+    $('mode').addEventListener('change', () => {
+        $('barsper').value = pageDisplaySettings.barsper;
+        $('systems').value = pageDisplaySettings.systems;
+        reflowDisplay();
     });
-    for (const id of ['mixDiagrams', 'notation', 'spacing', 'beams', 'largeHighlight', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = $('accent').parentElement.hidden = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
+    $('barsper').addEventListener('change', reflowDisplay);
+    for (const id of ['mixDiagrams', 'notation', 'spacing', 'beams', 'largeHighlight', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = $('accent').parentElement.hidden = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); setSettingsLevel('Beginner'); restore(); applyTheme(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();
