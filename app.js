@@ -1294,11 +1294,20 @@
         }
         return `<path d='M${x0} ${y0} C${x0 + span / 3} ${control} ${x1 - span / 3} ${control} ${x1} ${y1}' fill='none' stroke='#222' stroke-width='1.6'/>`;
     }
+    function mixedPatternHeight() {
+        const style = v('mixStrum');
+        if (!style || style === 'together') return 0;
+        // Eight strokes fit across a diagram. Reserve the same space across
+        // all systems, including melody-only bars and staggered diagram rows.
+        const longest = Number(v('mixLength')) || M - (n('mixCount') - 1);
+        return style === 'sixteenth' && longest > 2 ? 94 : 54;
+    }
     function patternRow(e, style) {
         const steps = chordSteps(e, style);
         const columns = Math.min(8, steps.length);
-        const width = Math.min(24, 144 / columns);
-        const y = v('scoreLabels') === 'names' ? 119 : 101;
+        const width = Math.min(24, (e.mixed ? 120 : 144) / columns);
+        const y = !e.mixed && v('scoreLabels') === 'names' ? 119 : 101;
+        const markerWidth = Math.min(17, width - 1);
         return steps.map(({ at, action }, i) => {
             const x = (i % columns - (columns - 1) / 2) * width;
             const count = ['','e','&amp;','a'][(at % 1) * 4] || e.local + at + 1;
@@ -1307,7 +1316,7 @@
                     fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
                 : text(0, 1, action === '-' ? '–' : action, 16, 'currentColor');
             return `<g class="patternStep" data-slot="${i}" transform="translate(${x} ${y + 40 * Math.floor(i / columns)})">
-                <rect x="-8.5" y="-15" width="17" height="36" rx="4"/>
+                <rect x="${-markerWidth / 2}" y="-15" width="${markerWidth}" height="36" rx="4"/>
                 ${icon}
                 ${text(0, 17, count, 12, 'currentColor')}</g>`;
         }).join('');
@@ -1335,7 +1344,10 @@
                 s += `<circle cx="${at}" cy="${y}" r="9" fill="currentColor"/>` + text(at, y + 4.5, fingers[i], 13, 'white');
             }
         }
-        if (compactScale) return s + '</g>';
+        if (compactScale) {
+            if (mixedPatternHeight()) s += patternRow(e, v('mixStrum'));
+            return s + '</g>';
+        }
         const style = v('chordStyle') || 'together';
         if (style !== 'together') s += patternRow(e, style);
         else if (v('scoreLabels') === 'counts') s += text(0, 96, Array.from({length: e.d}, (_, i) => e.local + i + 1).join('  '), 14, 'currentColor');
@@ -1349,7 +1361,10 @@
         const color = 'currentColor';
         const header = B - (e.piano ? 82 : mode === 'tab' ? 105 : 100);
         const diagramScale = diagramX === undefined ? .62 : .8;
-        let s = !e.piano && c('mixDiagrams') ? chordDiagram({ e, x: diagramX ?? x }, header - 75 * diagramScale - (upper ? 132 : 0), diagramScale)
+        const diagrams = !e.piano && c('mixDiagrams');
+        const patternHeight = diagrams ? mixedPatternHeight() * diagramScale : 0;
+        const diagramY = header - 75 * diagramScale - patternHeight - (upper ? 132 + patternHeight : 0);
+        let s = diagrams ? chordDiagram({ e, x: diagramX ?? x }, diagramY, diagramScale)
             : `<g class="note chordSymbol${red}" data-note="${e.i}">${text(x, header, e.chord, 22, color)}</g>`;
         if (diagramX !== undefined && diagramX !== x) s += line(diagramX, header + 5, x, header + 23, '#69727a');
         s += `<g class="note chordStack${red}" data-note="${e.i}"><title>${e.chord}</title>`;
@@ -1464,7 +1479,9 @@
         const [lo, hi] = v('range').split(',').map(Number);
         const mixed = v('guitarPractice') === 'mixed' && guitar();
         const stagger = mixed && horizontalScrollMode() && v('spacing') === 'proportional' && staggerDiagrams(scrollWidth());
-        const extra = v('inst') === 'piano' && pianoMixed() ? 18 : mixed ? (c('mixDiagrams') ? 112 + (stagger ? 132 : 0) : 32) : 0;
+        const diagrams = mixed && c('mixDiagrams');
+        const patternHeight = diagrams ? mixedPatternHeight() * (horizontalScrollMode() && v('spacing') === 'proportional' ? .8 : .62) : 0;
+        const extra = v('inst') === 'piano' && pianoMixed() ? 18 : diagrams ? 112 + patternHeight + (stagger ? 132 + patternHeight : 0) : mixed ? 32 : 0;
         const B = Math.max(extra + (tabMode() === 'tab' ? 108 : 100), tabMode() === 'tab' ? 0 : 60 + (hi - bottom()) * 6);
         const below = tabMode() === 'standard' ? Math.max(52, ((grandStaff() ? 18 : bottom()) - (mixed ? Math.min(lo, 23) : lo)) * 6 + 36) : 32;
         const H = B + staffGap() + below + (v('scoreLabels') !== 'none' ? 18 : 0);
@@ -1923,15 +1940,19 @@
         svg.innerHTML = data.s;
     }
     function highlightPattern(index, elapsedBeats) {
-        const slot = Math.floor(elapsedBeats * patternSlots(v('chordStyle')));
+        const style = v(events[index]?.mixed ? 'mixStrum' : 'chordStyle');
+        const slot = Math.floor(elapsedBeats * patternSlots(style));
         const selector = `[data-note="${index}"] .patternStep[data-slot="${slot}"]`;
         if (svg.querySelector(selector + '.current')) return;
         for (const step of svg.querySelectorAll('.patternStep.current')) step.classList.remove('current');
         for (const step of svg.querySelectorAll(selector)) step.classList.add('current');
     }
     function draw(force = false) { const p = section(), sig = [v('mode'), p, c('largeHighlight') ? active : '', paper.clientWidth, paper.clientHeight, v('spacing'), c('beams'), v('scoreLabels'), v('format'), c('bars'), c('numbers'), c('zoom')].join('|'), changed = p !== seen; if (horizontalScrollMode() || force || sig !== signature) { apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll()); signature = sig; if (changed) { seen = p; if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0; } } else { for (const el of svg.querySelectorAll('[data-note]')) { const e = get(Number(el.dataset.note)); if (e) el.classList.toggle('red', isRed(e)); } }
-        if (chordPractice() && v('chordStyle') !== 'together' && events[active]) {
-            highlightPattern(active, pos - events[active].b);
+        const current = events[active];
+        if (current?.chord && !current.piano && (!current.mixed || c('mixDiagrams'))) {
+            highlightPattern(active, pos - current.b);
+        } else if (mixedPractice()) {
+            svg.querySelector('.patternStep.current')?.classList.remove('current');
         }
     }
     function instrumentLabel() {
@@ -2563,8 +2584,8 @@
         const start = performance.now(), until = start + dur * 1000;
         manual.set(i, until);
         draw(true);
-        if (pattern && !e.mixed && !running) {
-            const subdivisions = patternSlots(v('chordStyle'));
+        if (pattern && (!e.mixed || c('mixDiagrams')) && !running) {
+            const subdivisions = patternSlots(v(e.mixed ? 'mixStrum' : 'chordStyle'));
             for (let slot = 0; slot < e.d * subdivisions; slot++) {
                 setTimeout(() => {
                     if (manual.get(i) === until && !running) highlightPattern(i, slot / subdivisions);
@@ -2894,6 +2915,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.35.0', 'Mixed guitar diagrams now show strumming arrows and beat counts. The current stroke lights up during playback or when you tap a chord.'],
         ['1.34.12', 'Hints start on for Beginner and off for Intermediate and Expert. Your choice is saved separately for each level.'],
         ['1.34.11', 'Desktop Settings sections have clearer borders and more space beside the scrollbar. Restored the previous mobile drawer layout.'],
         ['1.34.10', 'Settings sections and controls now fit narrow drawers without horizontal scrolling.'],
@@ -3049,6 +3071,7 @@
         '1.29': 'Sixteenth-note strumming',
         '1.30': 'Guitar strumming durations',
         '1.31': 'Piano chords',
+        '1.35': 'Mixed guitar strumming arrows',
         '1.34': 'Settings levels',
         '1.33': 'Simpler settings',
         '1.32': 'Mixed piano practice',

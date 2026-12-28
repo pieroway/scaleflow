@@ -140,6 +140,17 @@ for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
                 const svg = drawBar(layout(bar, 0, 900), 220, 410);
                 assert.match(svg, /chordDiagram/);
                 assert.doesNotMatch(svg, /NaN|undefined/);
+                assert.doesNotMatch(svg, /patternStep/);
+                for (const style of ['whole','half','down','alternate','sixteenth']) {
+                    settings.mixStrum = style;
+                    const strokes = drawBar(layout(bar, 0, 900), 320, 510);
+                    const slots = chords[0].d * (style === 'sixteenth' ? 4 : 2);
+                    assert.equal(strokes.match(/class="patternStep"/g).length, slots);
+                    assert.match(strokes, /scale\(1 1\)/);
+                    const up = strokes.match(/scale\(1 -1\)/g) || [];
+                    assert.equal(up.length, ['alternate','sixteenth'].includes(style) ? slots / 2 : 0);
+                }
+                settings.mixStrum = 'together';
                 const width = state.scrollWidth(bar);
                 const scrolling = layout(bar, 0, width, true);
                 const rendered = drawBar(scrolling, 220, 410);
