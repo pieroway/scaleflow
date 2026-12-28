@@ -26,7 +26,7 @@
 #syncSettings summary{cursor:pointer;padding-bottom:8px}
 #syncSettings summary{display:flex;align-items:center;justify-content:space-between;list-style:none}
 #syncSettings summary::-webkit-details-marker{display:none}
-#drawer .chevron{margin:0 3px 0 0;flex:none;transform:rotate(45deg) translate(-1.5px,-1.5px)}
+#drawer .chevron{margin:0 9px 0 0;flex:none;transform:rotate(45deg) translate(-1.5px,-1.5px)}
 #drawer .sectionHeader[aria-expanded=true] .chevron,#syncSettings[open] .chevron{transform:rotate(225deg) translate(-1.5px,-1.5px)}
 #drawer .doubleChevron{transform:rotate(0deg) translateY(-3px)}
 #drawer .anyOpen .doubleChevron{transform:rotate(180deg) translateY(-3px)}

@@ -2889,6 +2889,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.8', 'Added more space to the right of each section chevron in Settings.'],
         ['1.34.7', 'Added space between the measures and systems dropdowns and their hint in Layout.'],
         ['1.34.6', 'Settings chevrons point down to expand and up to collapse, including Audio sync. They rotate briefly unless you prefer reduced motion.'],
         ['1.34.5', 'Turn on Hints in the Settings header to see explanations beside the controls. ScaleFlow remembers your choice.'],
