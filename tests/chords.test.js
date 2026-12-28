@@ -90,6 +90,10 @@ const saved = {
     bars: [{ number: 0, notes: [{ i: 0, local: 0, chord: 'Am', d: 3 }] }],
 };
 assert.ok(validSavedSection(saved));
+const secondBar = { number: 1, notes: [{ i: 1, local: 0, chord: 'Am', d: 3 }] };
+assert.ok(validSavedSection({ ...saved, bars: [...saved.bars, secondBar] }));
+secondBar.notes[0].i = 0;
+assert.ok(!validSavedSection({ ...saved, bars: [...saved.bars, secondBar] }));
 saved.bars[0].notes[0].chord = 'unknown';
 assert.ok(!validSavedSection(saved));
 

@@ -1,4 +1,13 @@
 'use strict';
+/*
+ * ScaleFlow keeps one active score. Generated exercises grow on demand, while songs
+ * and saved passages supply a fixed set of bars. Both use the same event objects
+ * for notation, highlighting and audio, so edits to one view can affect the others.
+ *
+ * Score positions are measured in beats. Playback converts them to audio seconds,
+ * and layout converts them to screen coordinates. A display change must preserve
+ * the musical position even when the number of bars per system changes.
+ */
 (() => {
     const $ = (id) => document.getElementById(id),
         app = $('app'),
@@ -1568,29 +1577,34 @@
         }
         return true;
     }
+    /** Generate one measure on demand. Use barAt() for reads so revisiting a bar never advances the pattern. */
     function makeBar() {
-        if (chordPractice() || pianoChords()) {
-            const number = generated++;
-            const piano = pianoChords(),
-                acc = new Map();
-            const notes = [],
-                duration = chordLength(v(piano ? 'pianoDuration' : 'chordDuration'), M);
-            for (let local = 0; local < M; local += duration) {
-                const event = (piano ? pianoEvent : chordEvent)(
-                    nextChord(),
-                    number,
-                    local,
-                    Math.min(duration, M - local),
-                    acc
-                );
-                events.push(event);
-                notes.push(event);
-            }
-            bars.set(number, { number, notes });
-            return;
+        const number = generated++;
+        const notes = chordPractice() || pianoChords() ? makeChordNotes(number) : makeMelodyNotes(number);
+        bars.set(number, { number, notes });
+    }
+
+    function makeChordNotes(number) {
+        const piano = pianoChords(),
+            acc = new Map();
+        const notes = [],
+            duration = chordLength(v(piano ? 'pianoDuration' : 'chordDuration'), M);
+        for (let local = 0; local < M; local += duration) {
+            const event = (piano ? pianoEvent : chordEvent)(
+                nextChord(),
+                number,
+                local,
+                Math.min(duration, M - local),
+                acc
+            );
+            events.push(event);
+            notes.push(event);
         }
-        const number = generated++,
-            notes = [],
+        return notes;
+    }
+
+    function makeMelodyNotes(number) {
+        const notes = [],
             acc = new Map();
         const plan = mixedPractice() ? mixedPlan(number) : null;
         // Start with a pitch. A rest occupies the whole measure without advancing the pitch pattern.
@@ -1600,8 +1614,7 @@
         if (!plan && number > 0 && restChance && (requireRest || Math.random() < restChance / 100)) {
             const rest = { i: events.length, rest: true, d: M, b: number * M, local: 0, measure: number };
             events.push(rest);
-            bars.set(number, { number, notes: [rest] });
-            return;
+            return [rest];
         }
         let b = 0;
         while (b < M) {
@@ -1615,77 +1628,87 @@
                 continue;
             }
             const d = hold ? M : (slot?.d ?? chooseDuration(b, M));
-            const i = events.length;
-            const prev = notes.at(-1);
-            const tie = !!(
-                c('ties') &&
-                prev?.p &&
-                !prev.tieFrom &&
-                prev.d !== 0.25 &&
-                d !== 0.25 &&
-                Math.random() < 0.18
-            );
-            const p = tie ? prev.p : i === 0 || (mixedPractice() && !melodyStarted) ? pool[idx] : nextPitch();
-            melodyStarted = true;
-            let a = p.a;
-            if (!tie && v('key') !== 'Chromatic' && c('accidentals') && Math.random() < n('chance') / 100)
-                a = a ? 0 : Math.random() < 0.5 ? 1 : -1;
-            if (guitar() && a !== p.a && !positionsFor(midi(p.d) + a, n('minFret'), fretCeiling()).length) a = p.a;
-            const pitch = { d: p.d, a, m: midi(p.d) + a };
-            if (prev?.p && prev.d === 0.25 && d === 0.25 && prev.p.m === pitch.m) {
-                prev.d = 0.5;
-                prev.tieTo = false;
-                acc.set(p.d, a);
-                b += d;
-                continue;
-            }
-            if (guitar()) Object.assign(pitch, tie ? prev.p : nextPosition(pitch.m));
-            const e = {
-                i,
-                p: pitch,
-                d,
-                b: number * M + b,
-                local: b,
-                measure: number,
-                accidental: writtenAccidental(p.d, a, acc),
-                tieFrom: tie,
-                tieTo: false,
-                slurEnd: null,
-                legato: false,
-                tenuto: !tie && c('tenuto') && Math.random() < 0.25,
-            };
-            if (tie) {
-                prev.tieTo = true;
-                prev.tenuto = false;
-            }
-            notes.push(e);
-            events.push(e);
+            appendMelodyNote(number, b, d, notes, acc);
             b += d;
         }
-        if (c('slurs')) {
-            for (let j = 0; j < notes.length - 1; j++) {
-                if (Math.random() > 0.32) continue;
-                let k = j + 1;
-                while (
-                    k < Math.min(notes.length, j + 3) &&
-                    notes[j].p &&
-                    notes[k].p &&
-                    bottom(notes[k]) === bottom(notes[j]) &&
-                    !notes[k].tieFrom &&
-                    !notes[k].tieTo &&
-                    !notes[k - 1].tieFrom &&
-                    !notes[k - 1].tieTo &&
-                    notes[k].p.m !== notes[k - 1].p.m
-                )
-                    k++;
-                if (k - j >= 2) {
-                    notes[j].slurEnd = notes[k - 1].i;
-                    for (let q = j; q < k - 1; q++) notes[q].legato = true;
-                    j = k - 1;
-                }
+        if (c('slurs')) addSlurs(notes);
+        return notes;
+    }
+
+    function melodyPitch(p, tie) {
+        let a = p.a;
+        if (!tie && v('key') !== 'Chromatic' && c('accidentals') && Math.random() < n('chance') / 100)
+            a = a ? 0 : Math.random() < 0.5 ? 1 : -1;
+        if (guitar() && a !== p.a && !positionsFor(midi(p.d) + a, n('minFret'), fretCeiling()).length) a = p.a;
+        return { d: p.d, a, m: midi(p.d) + a };
+    }
+
+    /** Repeated sixteenths can extend the preceding event. Callers still advance by the requested duration. */
+    function appendMelodyNote(number, b, d, notes, acc) {
+        const i = events.length;
+        const prev = notes.at(-1);
+        const tie = !!(
+            c('ties') &&
+            prev?.p &&
+            !prev.tieFrom &&
+            prev.d !== 0.25 &&
+            d !== 0.25 &&
+            Math.random() < 0.18
+        );
+        const p = tie ? prev.p : i === 0 || (mixedPractice() && !melodyStarted) ? pool[idx] : nextPitch();
+        melodyStarted = true;
+        const pitch = melodyPitch(p, tie);
+        if (prev?.p && prev.d === 0.25 && d === 0.25 && prev.p.m === pitch.m) {
+            prev.d = 0.5;
+            prev.tieTo = false;
+            acc.set(pitch.d, pitch.a);
+            return;
+        }
+        if (guitar()) Object.assign(pitch, tie ? prev.p : nextPosition(pitch.m));
+        const e = {
+            i,
+            p: pitch,
+            d,
+            b: number * M + b,
+            local: b,
+            measure: number,
+            accidental: writtenAccidental(pitch.d, pitch.a, acc),
+            tieFrom: tie,
+            tieTo: false,
+            slurEnd: null,
+            legato: false,
+            tenuto: !tie && c('tenuto') && Math.random() < 0.25,
+        };
+        if (tie) {
+            prev.tieTo = true;
+            prev.tenuto = false;
+        }
+        notes.push(e);
+        events.push(e);
+    }
+
+    function addSlurs(notes) {
+        for (let j = 0; j < notes.length - 1; j++) {
+            if (Math.random() > 0.32) continue;
+            let k = j + 1;
+            while (
+                k < Math.min(notes.length, j + 3) &&
+                notes[j].p &&
+                notes[k].p &&
+                bottom(notes[k]) === bottom(notes[j]) &&
+                !notes[k].tieFrom &&
+                !notes[k].tieTo &&
+                !notes[k - 1].tieFrom &&
+                !notes[k - 1].tieTo &&
+                notes[k].p.m !== notes[k - 1].p.m
+            )
+                k++;
+            if (k - j >= 2) {
+                notes[j].slurEnd = notes[k - 1].i;
+                for (let q = j; q < k - 1; q++) notes[q].legato = true;
+                j = k - 1;
             }
         }
-        bars.set(number, { number, notes });
     }
     function barAt(m) {
         if (loadedSection)
@@ -1876,6 +1899,10 @@
             }
         }
     }
+    /**
+     * Schedule an event or metronome click. Delay, remaining duration and start time are in seconds.
+     * Playback follows slurs, accent changes the click and strings scales chord volume. Returns success.
+     */
     function sound(
         e,
         click = false,
@@ -1887,35 +1914,38 @@
         strings = 1
     ) {
         if (!ctx || ctx.state !== 'running' || !n('vol') || (!click && (!e || e.rest))) return false;
-        if (!click && e.pitches) {
-            const start = ctx.currentTime + Math.max(0.004, delay);
-            const style = e.piano ? 'together' : v(e.mixed ? 'mixStrum' : 'chordStyle') || 'together';
-            if (style !== 'together') {
-                const elapsed = playback && remaining !== null ? held(e) * beat - remaining : 0;
-                playPattern(e, style, start, elapsed);
-                return true;
-            }
-            for (const p of e.pitches) {
-                sound(
-                    { ...e, pitches: null, p },
-                    false,
-                    delay,
-                    false,
-                    remaining,
-                    playback,
-                    start,
-                    e.pitches.length
-                );
-            }
-            return true;
-        }
-        const pluck = !click && e.p.string;
+        if (!click && e.pitches) return soundChord(e, delay, remaining, playback);
         if (!click && v('source') === 'sample' && sampledSound(e, delay, remaining, playback, startTime, strings))
             return true;
         const t = startTime ?? ctx.currentTime + Math.max(0.004, delay);
-        const frequency = (note) => 440 * 2 ** ((soundingMidi(note) - 69) / 12);
-        const hz = click ? (accent ? 1600 : 1000) : frequency(e);
+        const hz = click ? (accent ? 1600 : 1000) : noteFrequency(e);
         const level = (n('vol') / 100) * (click ? (accent ? 0.16 : 0.08) : 0.19 / Math.sqrt(strings));
+        const voice = synthVoice(!click && e.p.string, click);
+        const phrase = synthPhrase(e, t, remaining, playback, click);
+        const envelope = synthEnvelope(e, t, level, voice, phrase);
+        scheduleHarmonics(t, hz, voice, phrase, envelope);
+        return true;
+    }
+
+    function soundChord(e, delay, remaining, playback) {
+        const start = ctx.currentTime + Math.max(0.004, delay);
+        const style = e.piano ? 'together' : v(e.mixed ? 'mixStrum' : 'chordStyle') || 'together';
+        if (style !== 'together') {
+            const elapsed = playback && remaining !== null ? held(e) * beat - remaining : 0;
+            playPattern(e, style, start, elapsed);
+            return true;
+        }
+        for (const p of e.pitches) {
+            sound({ ...e, pitches: null, p }, false, delay, false, remaining, playback, start, e.pitches.length);
+        }
+        return true;
+    }
+
+    function noteFrequency(note) {
+        return 440 * 2 ** ((soundingMidi(note) - 69) / 12);
+    }
+
+    function synthVoice(pluck, click) {
         // Relative partial strengths and decay times for steel, nylon and clean pickup tones.
         const profile =
             pluck &&
@@ -1934,9 +1964,11 @@
                     : kind === 'brass'
                       ? [1, 0.52, 0.32, 0.17, 0.1]
                       : [1, 0.35, 0.16, 0.08];
-        const sum = hs.reduce((a, b) => a + b, 0),
-            env = ctx.createGain();
-        // One oscillator per harmonic for the entire slur, including a restart mid-phrase.
+        return { profile, kind, partials: hs };
+    }
+
+    /** Call once per phrase. The scheduler must skip pitches already queued as part of the same slur. */
+    function synthPhrase(e, t, remaining, playback, click) {
         const changes = [];
         let last = e,
             elapsed = 0;
@@ -1945,10 +1977,15 @@
             // Consume each extra pitch once, including when resuming within a slur.
             advanceAudio();
             last = events[last.i + 1];
-            changes.push({ at: t + elapsed, hz: frequency(last) });
+            changes.push({ at: t + elapsed, hz: noteFrequency(last) });
         }
         const finalDuration = click ? 0.045 : changes.length ? held(last) * beat : (remaining ?? held(e) * beat);
         const dur = Math.max(0.025, elapsed + finalDuration);
+        return { changes, elapsed, dur };
+    }
+
+    function synthEnvelope(e, t, level, { profile, kind }, { changes, elapsed, dur }) {
+        const env = ctx.createGain();
         const release = changes.length
             ? dur - Math.min(0.045, (dur - elapsed) * 0.2)
             : dur * (e?.tenuto ? 0.95 : 0.85);
@@ -1965,6 +2002,11 @@
         );
         env.gain.exponentialRampToValueAtTime(Math.max(0.0001, level * sustain), t + release);
         env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        return env;
+    }
+
+    function scheduleHarmonics(t, hz, { profile, partials: hs }, { changes, dur }, env) {
+        const sum = hs.reduce((a, b) => a + b, 0);
         let left = hs.length;
         hs.forEach((a, j) => {
             const o = ctx.createOscillator(),
@@ -1988,7 +2030,6 @@
             o.start(t);
             o.stop(t + dur + 0.005);
         });
-        return true;
     }
     function playAlong(e, delay, remaining = null) {
         sound(e, false, delay, false, remaining, true);
@@ -3494,22 +3535,25 @@
             v('audio') !== 'silent' && v('vol') + '%'
         );
     }
+    /** Use after settings changes that affect several panels. This keeps the current exercise and playhead. */
     function describe() {
-        modeHint.textContent = {
-            page: 'Use the page arrows to revisit earlier music or move to the next page.',
-            vertical:
-                'The score follows your playing smoothly. While paused, double-click or double-tap a measure to start there.',
-            shuffle:
-                'The score moves upward in steps. Whole notes and whole-bar rests give it time to catch up. Double-click or double-tap a measure while paused to start there.',
-            scroll: 'One continuous line of music moves past the PLAY marker. Close Settings and rotate to landscape if prompted.',
-        }[v('mode')];
-        countsHint.textContent = page()
-            ? 'A system is one line of music. Choose how many bars fit on each line and how many lines fit on a page. Fill available height fits as many complete lines as space allows.'
-            : 'Measures per system sets the number of bars on each line of music.';
         updateChordChoices();
         const piano = pianoChords(),
             chords = chordPractice() || piano,
             mixed = mixedPractice();
+        updateSourceControls();
+        updatePracticeControls(piano, chords, mixed);
+        updateChordControls(piano, mixed);
+        updateGuitarControls();
+        updateKeyControls(chords);
+        updateDisplayControls(chords);
+        updateAudioControls();
+        updateHeading();
+        updateSectionToggle();
+        updateSettingsSummaries();
+    }
+
+    function updateSourceControls() {
         const inLibrary = !!loadedSection?.library;
         $('musicSource').value = inLibrary ? 'library' : loadedSection ? 'saved' : 'generated';
         refreshMusicPicker();
@@ -3517,8 +3561,12 @@
         $('settingsRhythm').hidden = inLibrary;
         $('reset').textContent = inLibrary ? 'Return to generated exercises' : '↻ Start New Session';
         $('pianoSettings').hidden = inLibrary || v('inst') !== 'piano';
+        $('guitarSettings').hidden = inLibrary || !guitar();
+    }
+
+    function updatePracticeControls(piano, chords, mixed) {
         $('pianoChordSettings').hidden = !piano && !pianoMixed();
-        $('settingsMelody').hidden = inLibrary || chords;
+        $('settingsMelody').hidden = loadedSection?.library || chords;
         $('settingsChords').hidden = !chords && !mixed;
         $('pianoDuration').parentElement.hidden = !piano;
         $('guitarMixOptions').hidden = $('guitarOptions').hidden = !guitar();
@@ -3527,6 +3575,13 @@
         $('clef').parentElement.hidden = guitar();
         $('notation').parentElement.hidden = !guitar() || chords;
         $('trans').parentElement.hidden = guitar() || piano || pianoMixed();
+        $('noteRhythm').hidden = $('spacingSettings').hidden = $('beams').parentElement.hidden = chords;
+        $('chordSettings').hidden = !guitar();
+        $('chordTiming').hidden = !chords;
+        $('hear').textContent = chords ? '♪ Hear next chord' : '♪ Hear next';
+    }
+
+    function updateChordControls(piano, mixed) {
         if (mixed) $('mixPreview').textContent = mixedPreview();
         if (piano || pianoMixed()) {
             const set = pianoSet(v('pianoChoice'));
@@ -3536,59 +3591,52 @@
         $('mixedSettings').hidden = !mixed;
         $('chordDuration').parentElement.hidden = !chordPractice();
         $('chordStyle').parentElement.hidden = mixed;
-        if (chordPractice() || (guitar() && mixed)) {
-            const choice = v('chordChoice');
-            $('chordKey').parentElement.hidden = $('chordLevel').parentElement.hidden = choice !== 'key';
-            $('progression').parentElement.hidden = choice !== 'progression';
-            $('customChords').hidden = choice !== 'custom';
-            $('chordOrder').parentElement.hidden = !['all', 'key', 'custom'].includes(choice);
-            const style = v(mixed ? 'mixStrum' : 'chordStyle');
-            $('patternHelp').hidden = style === 'together';
-            $('patternHelp').textContent =
-                style === 'whole'
-                    ? 'Strum down once every four beats or when the chord changes.'
-                    : style === 'half'
-                      ? 'Strum down every two beats or when the chord changes.'
-                      : style === 'down'
-                        ? 'Strum down once per beat.'
-                        : style === 'alternate'
-                          ? 'Strum down on each beat and up on the “&”.'
-                          : style === 'sixteenth'
-                            ? 'Count 1 e & a. Strum ↓ ↑ ↓ ↑ on each beat without changing the chord.'
-                            : style === 'folk'
-                              ? '↓ Downstroke · ↑ Upstroke · – Let ring. Count each beat and its “&”.'
-                              : 'Pick the numbered strings on each beat and “&”. String 6 is low E. String 1 is high E.';
-            const selected = selectedChords();
-            for (const symbol of chordNames) {
-                const box = $('useChord' + symbol);
-                box.disabled = choice === 'custom' && selected.length === 1 && box.checked;
-            }
-            $('chordPreview').textContent =
-                selected.join(' · ') +
-                (!mixed && M === 3 && v('chordDuration') === 'two' ? ' — In 3/4, change on beats 1 and 3.' : '');
+        if (chordPractice() || (guitar() && mixed)) updateGuitarChordControls(mixed);
+    }
+
+    function updateGuitarChordControls(mixed) {
+        const choice = v('chordChoice');
+        $('chordKey').parentElement.hidden = $('chordLevel').parentElement.hidden = choice !== 'key';
+        $('progression').parentElement.hidden = choice !== 'progression';
+        $('customChords').hidden = choice !== 'custom';
+        $('chordOrder').parentElement.hidden = !['all', 'key', 'custom'].includes(choice);
+        const style = v(mixed ? 'mixStrum' : 'chordStyle');
+        updateStrumHint(style);
+        const selected = selectedChords();
+        for (const symbol of chordNames) {
+            const box = $('useChord' + symbol);
+            box.disabled = choice === 'custom' && selected.length === 1 && box.checked;
         }
-        $('noteRhythm').hidden = $('spacingSettings').hidden = $('beams').parentElement.hidden = chords;
-        $('chordSettings').hidden = !guitar();
-        $('chordTiming').hidden = !chords;
-        $('hear').textContent = chords ? '♪ Hear next chord' : '♪ Hear next';
+        $('chordPreview').textContent =
+            selected.join(' · ') +
+            (!mixed && M === 3 && v('chordDuration') === 'two' ? ' — In 3/4, change on beats 1 and 3.' : '');
+    }
+
+    function updateStrumHint(style) {
+        $('patternHelp').hidden = style === 'together';
+        $('patternHelp').textContent =
+            style === 'whole'
+                ? 'Strum down once every four beats or when the chord changes.'
+                : style === 'half'
+                  ? 'Strum down every two beats or when the chord changes.'
+                  : style === 'down'
+                    ? 'Strum down once per beat.'
+                    : style === 'alternate'
+                      ? 'Strum down on each beat and up on the “&”.'
+                      : style === 'sixteenth'
+                        ? 'Count 1 e & a. Strum ↓ ↑ ↓ ↑ on each beat without changing the chord.'
+                        : style === 'folk'
+                          ? '↓ Downstroke · ↑ Upstroke · – Let ring. Count each beat and its “&”.'
+                          : 'Pick the numbered strings on each beat and “&”. String 6 is low E. String 1 is high E.';
+    }
+
+    function updateGuitarControls() {
         $('guitarScale').parentElement.hidden = !guitar();
         $('fingeringHint').textContent = {
             position: 'Use the minimum fret and up to four frets above it, within your limits.',
             full: 'Cycle through all available strings for each pitch.',
             lowest: 'Use the lowest allowed fret for each pitch.',
         }[v('fingering')];
-        for (const option of $('key').options) {
-            if (option.value === 'Chromatic') continue;
-            const minor = guitar() && v('guitarScale') === 'minor';
-            const root = minor ? minorKeys[sigs[option.value] + 7] : option.value;
-            option.textContent = root.replace('#', '♯').replace('b', '♭') + (minor ? ' minor' : ' major');
-        }
-        $('guitarSettings').hidden = inLibrary || !guitar();
-        $('pageCounts').hidden = horizontalScrollMode();
-        $('shuffleSettings').hidden = !shuffleMode();
-        $('guitarAudio').hidden = !guitar();
-        $('soundSettings').hidden = v('audio') === 'silent';
-        $('tone').parentElement.hidden = guitar() || v('source') !== 'synth';
         if (guitar()) {
             const [lo, hi] = v('range').split(',').map(Number);
             const outsideKey =
@@ -3607,38 +3655,66 @@
                   ' – ' +
                   rangeName(hi);
         }
+    }
+
+    function updateKeyControls(chords) {
+        for (const option of $('key').options) {
+            if (option.value === 'Chromatic') continue;
+            const minor = guitar() && v('guitarScale') === 'minor';
+            const root = minor ? minorKeys[sigs[option.value] + 7] : option.value;
+            option.textContent = root.replace('#', '♯').replace('b', '♭') + (minor ? ' minor' : ' major');
+        }
         const k = sigs[v('key')];
-        const horizontal = horizontalScrollMode();
-        $('scrollSpacing').parentElement.hidden = !horizontal || v('spacing') !== 'proportional' || chords;
-        $('scrollSpacingval').textContent = v('scrollSpacing') + '%';
-        updateHeading();
         $('sig').textContent =
             k === 0
                 ? 'No sharps or flats'
                 : [...(k > 0 ? sh : fl).slice(0, Math.abs(k))].map((l) => l + (k > 0 ? '♯' : '♭')).join(' · ');
+        $('accidentals').disabled = v('key') === 'Chromatic';
+        $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic';
+        $('ghostKey').disabled = v('key') === 'C' || v('key') === 'Chromatic';
+        $('outsideKey').hidden = $('accidentals').disabled;
+        $('chance').parentElement.hidden = $('chance').disabled;
+        $('ghostKey').parentElement.hidden = chords || $('ghostKey').disabled;
+    }
+
+    function updateDisplayControls(chords) {
+        modeHint.textContent = {
+            page: 'Use the page arrows to revisit earlier music or move to the next page.',
+            vertical:
+                'The score follows your playing smoothly. While paused, double-click or double-tap a measure to start there.',
+            shuffle:
+                'The score moves upward in steps. Whole notes and whole-bar rests give it time to catch up. Double-click or double-tap a measure while paused to start there.',
+            scroll: 'One continuous line of music moves past the PLAY marker. Close Settings and rotate to landscape if prompted.',
+        }[v('mode')];
+        countsHint.textContent = page()
+            ? 'A system is one line of music. Choose how many bars fit on each line and how many lines fit on a page. Fill available height fits as many complete lines as space allows.'
+            : 'Measures per system sets the number of bars on each line of music.';
+        $('pageCounts').hidden = horizontalScrollMode();
+        $('shuffleSettings').hidden = !shuffleMode();
+        const horizontal = horizontalScrollMode();
+        $('scrollSpacing').parentElement.hidden = !horizontal || v('spacing') !== 'proportional' || chords;
+        $('scrollSpacingval').textContent = v('scrollSpacing') + '%';
         $('systems').disabled = !page();
         $('barsper').disabled = horizontal;
         $('systems').parentElement.hidden = !page();
         $('barsper').parentElement.hidden = horizontal;
-        $('hear').disabled = v('audio') === 'silent';
         $('format').disabled = v('scoreLabels') !== 'names';
-        $('accent').disabled = !c('metro');
-        $('accidentals').disabled = v('key') === 'Chromatic';
-        $('chance').disabled = !c('accidentals') || v('key') === 'Chromatic';
-        $('ghostKey').disabled = v('key') === 'C' || v('key') === 'Chromatic';
-        $('pianoPedal').disabled = v('inst') !== 'piano' || v('source') !== 'sample';
         $('smartScroll').disabled = !shuffleMode();
         $('shuffleDuration').disabled = !shuffleMode();
         $('shuffleDurationval').textContent = n('shuffleDuration').toFixed(1) + ' sec';
         $('shufflePreview').disabled = !shuffleMode() || running || !!countIn;
-        $('pianoPedal').parentElement.hidden = $('pianoPedal').disabled;
         $('format').parentElement.hidden = $('format').disabled;
-        $('outsideKey').hidden = $('accidentals').disabled;
-        $('chance').parentElement.hidden = $('chance').disabled;
-        $('ghostKey').parentElement.hidden = chords || $('ghostKey').disabled;
+    }
+
+    function updateAudioControls() {
+        $('guitarAudio').hidden = !guitar();
+        $('soundSettings').hidden = v('audio') === 'silent';
+        $('tone').parentElement.hidden = guitar() || v('source') !== 'synth';
+        $('hear').disabled = v('audio') === 'silent';
+        $('accent').disabled = !c('metro');
+        $('pianoPedal').disabled = v('inst') !== 'piano' || v('source') !== 'sample';
+        $('pianoPedal').parentElement.hidden = $('pianoPedal').disabled;
         $('accent').parentElement.hidden = !c('metro');
-        updateSectionToggle();
-        updateSettingsSummaries();
     }
     function status() {
         const s = countIn
@@ -4130,12 +4206,19 @@
         resetScoreView();
     }
 
+    /** Use for a new exercise. For layout changes use reflowDisplay() to keep the current music and beat. */
     function reset() {
         beginScore(null);
         beat = 60 / n('tempo');
         pos = loopStart();
         syncMixedOptions();
         buildPool();
+        initializePitchPattern();
+        get(0);
+        refreshScore();
+    }
+
+    function initializePitchPattern() {
         idx = v('pattern') === 'down' ? pool.length - 1 : 0;
         if (isPentatonic() && ['up', 'down', 'scale'].includes(v('pattern'))) {
             const tonic = (p) => letters[p.d % 7] === scaleRoot()[0];
@@ -4145,8 +4228,6 @@
         dir = v('pattern') === 'down' ? -1 : 1;
         steps = 0;
         limit = 2 + rand(6);
-        get(0);
-        refreshScore();
     }
     function tick(t) {
         if (!running && !countIn) return;
@@ -4316,8 +4397,44 @@
     function savedSectionMessage(message) {
         $('savedSectionStatus').textContent = message;
     }
+    /** Validate against the saved settings before replacing the active score, which may use another instrument. */
     function validSavedSection(item) {
         const s = item && item.settings;
+        if (!validPassageHeader(item, s)) return false;
+        const isGuitar = Object.hasOwn(guitarNames, s.instrument);
+        if (!['notes', 'mixed', 'chords'].includes(s.pianoPractice ?? 'notes')) return false;
+        const isPianoMix = s.pianoPractice === 'mixed';
+        if (s.pianoPractice === 'chords') {
+            if (
+                s.instrument !== 'piano' ||
+                !['cycle', 'random'].includes(s.pianoOrder) ||
+                !['bar', 'two', 'beat'].includes(s.pianoDuration)
+            )
+                return false;
+            const allowed = pianoSet(s.pianoChoice).map((t) => t.symbol);
+            return validChordBars(item.bars, s.meter, s.pianoDuration, allowed);
+        }
+        if (!['notes', 'chords', 'mixed'].includes(s.guitarPractice ?? 'notes')) return false;
+        if (isGuitar && !validGuitarSetup(s)) return false;
+        let allowed;
+        if (isPianoMix) {
+            if (s.instrument !== 'piano' || !['cycle', 'random'].includes(s.pianoOrder)) return false;
+            allowed = pianoSet(s.pianoChoice).map((t) => t.symbol);
+            if (!allowed.length) return false;
+        }
+        if (s.guitarPractice === 'chords' || s.guitarPractice === 'mixed') {
+            if (!isGuitar || !chordModes.includes(s.chordChoice)) return false;
+            allowed = savedGuitarChords(s);
+            if (!allowed) return false;
+        }
+        if (s.guitarPractice === 'chords')
+            return validChordBars(item.bars, s.meter, s.chordDuration || 'bar', allowed);
+        const validPosition = (p) => validSavedPitch(p, s, isGuitar, isPianoMix);
+        if (isPianoMix || s.guitarPractice === 'mixed') return validMixedBars(item, allowed, validPosition);
+        return validMelodyBars(item, validPosition);
+    }
+
+    function validPassageHeader(item, s) {
         if (
             !item ||
             typeof item.id !== 'string' ||
@@ -4338,138 +4455,110 @@
             !s.durations.some((d) => [4, 2, 1, 0.5, 0.25].includes(d) && d <= s.meter)
         )
             return false;
-        const isGuitar = Object.hasOwn(guitarNames, s.instrument);
-        if (!['notes', 'mixed', 'chords'].includes(s.pianoPractice ?? 'notes')) return false;
-        const isPianoMix = s.pianoPractice === 'mixed';
-        if (s.pianoPractice === 'chords') {
-            if (
-                s.instrument !== 'piano' ||
-                !['cycle', 'random'].includes(s.pianoOrder) ||
-                !['bar', 'two', 'beat'].includes(s.pianoDuration)
-            )
-                return false;
-            const allowed = pianoSet(s.pianoChoice).map((t) => t.symbol);
-            const duration = chordLength(s.pianoDuration, s.meter);
-            let next = 0;
-            return item.bars.every(
-                (bar, i) =>
-                    bar?.number === i &&
-                    Array.isArray(bar.notes) &&
-                    bar.notes.length === Math.ceil(s.meter / duration) &&
-                    bar.notes.every(
-                        (note, j) =>
-                            note?.i === next++ &&
-                            note.local === j * duration &&
-                            note.d === Math.min(duration, s.meter - note.local) &&
-                            !note.rest &&
-                            allowed.includes(note.chord)
-                    )
-            );
-        }
-        if (!['notes', 'chords', 'mixed'].includes(s.guitarPractice ?? 'notes')) return false;
+        return true;
+    }
+
+    function validGuitarSetup(s) {
+        return !(
+            s.clef !== 'treble' ||
+            s.trans !== -12 ||
+            !['standard', 'both', 'tab'].includes(s.notation) ||
+            !['position', 'full', 'lowest'].includes(s.fingering ?? 'full') ||
+            !['normal', 'major', 'minor'].includes(s.guitarScale ?? 'normal') ||
+            !fretOptions.includes(s.minFret) ||
+            !fretOptions.includes(s.maxFret) ||
+            s.minFret > s.maxFret
+        );
+    }
+
+    /** A null result means the chord settings are invalid. Never substitute the current practice selection. */
+    function savedGuitarChords(s) {
+        const {
+            chordKey = 'G',
+            chordLevel = '1',
+            progression = 'pop',
+            customChords = defaultChords,
+            chordOrder = 'cycle',
+            chordDuration = 'bar',
+        } = s;
         if (
-            isGuitar &&
-            (s.clef !== 'treble' ||
-                s.trans !== -12 ||
-                !['standard', 'both', 'tab'].includes(s.notation) ||
-                !['position', 'full', 'lowest'].includes(s.fingering ?? 'full') ||
-                !['normal', 'major', 'minor'].includes(s.guitarScale ?? 'normal') ||
-                !fretOptions.includes(s.minFret) ||
-                !fretOptions.includes(s.maxFret) ||
-                s.minFret > s.maxFret)
+            !Object.hasOwn(chordKeys, chordKey) ||
+            !['1', '2', '3'].includes(chordLevel) ||
+            !Object.hasOwn(progressions, progression) ||
+            !['cycle', 'random'].includes(chordOrder) ||
+            !Object.hasOwn(chordStyles, s.chordStyle ?? 'together') ||
+            !['bar', 'two', 'beat'].includes(chordDuration) ||
+            !Array.isArray(customChords) ||
+            !customChords.length ||
+            !customChords.every((symbol) => chordNames.includes(symbol))
         )
-            return false;
-        let allowed;
-        if (isPianoMix) {
-            if (s.instrument !== 'piano' || !['cycle', 'random'].includes(s.pianoOrder)) return false;
-            allowed = pianoSet(s.pianoChoice).map((t) => t.symbol);
-            if (!allowed.length) return false;
-        }
-        if (s.guitarPractice === 'chords' || s.guitarPractice === 'mixed') {
-            if (!isGuitar || !chordModes.includes(s.chordChoice)) return false;
-            const {
-                chordKey = 'G',
-                chordLevel = '1',
-                progression = 'pop',
-                customChords = defaultChords,
-                chordOrder = 'cycle',
-                chordDuration = 'bar',
-            } = s;
-            if (
-                !Object.hasOwn(chordKeys, chordKey) ||
-                !['1', '2', '3'].includes(chordLevel) ||
-                !Object.hasOwn(progressions, progression) ||
-                !['cycle', 'random'].includes(chordOrder) ||
-                !Object.hasOwn(chordStyles, s.chordStyle ?? 'together') ||
-                !['bar', 'two', 'beat'].includes(chordDuration) ||
-                !Array.isArray(customChords) ||
-                !customChords.length ||
-                !customChords.every((symbol) => chordNames.includes(symbol))
-            )
-                return false;
-            allowed = chordSet(s.chordChoice, chordKey, chordLevel, progression, customChords);
-        }
-        if (s.guitarPractice === 'chords') {
-            const chordDuration = s.chordDuration || 'bar';
-            const duration = chordLength(chordDuration, s.meter),
-                count = Math.ceil(s.meter / duration);
-            return item.bars.every((bar, index) => {
-                return (
-                    bar?.number === index &&
-                    Array.isArray(bar.notes) &&
-                    bar.notes.length === count &&
-                    bar.notes.every(
-                        (note, i) =>
-                            note?.i === index * count + i &&
-                            note.local === i * duration &&
-                            note.d === Math.min(duration, s.meter - note.local) &&
-                            !note.rest &&
-                            allowed.includes(note.chord)
-                    )
-                );
-            });
-        }
-        function validPosition(p) {
-            if (!isGuitar)
-                return (
-                    !isPianoMix || (Number.isInteger(p.d) && [-1, 0, 1].includes(p.a) && p.m === midi(p.d) + p.a)
-                );
+            return null;
+        return chordSet(s.chordChoice, chordKey, chordLevel, progression, customChords);
+    }
+
+    /** The last chord may be shorter than its grid interval, e.g. two-beat chords in 3/4 time. */
+    function validChordBars(bars, meter, setting, allowed) {
+        const duration = chordLength(setting, meter),
+            count = Math.ceil(meter / duration);
+        return bars.every((bar, index) => {
             return (
-                p.m === midi(p.d) + p.a &&
-                positionsFor(p.m, s.minFret, s.maxFret).some(
-                    (pos) => pos.string === p.string && pos.fret === p.fret
+                bar?.number === index &&
+                Array.isArray(bar.notes) &&
+                bar.notes.length === count &&
+                bar.notes.every(
+                    (note, i) =>
+                        note?.i === index * count + i &&
+                        note.local === i * duration &&
+                        note.d === Math.min(duration, meter - note.local) &&
+                        !note.rest &&
+                        allowed.includes(note.chord)
                 )
             );
-        }
-        if (s.guitarPractice === 'mixed' || isPianoMix) {
-            if (
-                !['10', '25', '50', '75', '100'].includes(s.mixFrequency) ||
-                !['1', '2', '3', '4'].includes(s.mixCount ?? '1') ||
-                Number(s.mixCount ?? 1) > s.meter ||
-                (!isPianoMix &&
-                    (!Object.hasOwn(strumStyles, s.mixStrum ?? 'together') ||
-                        typeof s.mixDiagrams !== 'boolean')) ||
-                !['start', 'end', 'random'].includes(s.mixPlacement) ||
-                !['rhythm', '1', '2', 'bar'].includes(s.mixLength)
-            )
-                return false;
-            let next = 0;
-            return item.bars.every((bar, index) => {
-                if (bar?.number !== index || !Array.isArray(bar.notes)) return false;
-                let local = 0;
-                for (const note of bar.notes) {
-                    if (note?.i !== next++ || note.local !== local || ![0.25, 0.5, 1, 2, 3, 4].includes(note.d))
-                        return false;
-                    local += note.d;
-                    if (note.chord) {
-                        if (!allowed.includes(note.chord) || note.rest || note.tieFrom || note.tieTo) return false;
-                    } else if (note.rest) {
-                        if (note.d !== s.meter) return false;
-                    } else if (!note.p || !validPosition(note.p) || note.pitches || note.mixed) return false;
-                }
-                return local === s.meter;
-            });
-        }
+        });
+    }
+
+    function validSavedPitch(p, s, isGuitar, isPianoMix) {
+        if (!isGuitar)
+            return !isPianoMix || (Number.isInteger(p.d) && [-1, 0, 1].includes(p.a) && p.m === midi(p.d) + p.a);
+        return (
+            p.m === midi(p.d) + p.a &&
+            positionsFor(p.m, s.minFret, s.maxFret).some((pos) => pos.string === p.string && pos.fret === p.fret)
+        );
+    }
+
+    function validMixedBars(item, allowed, validPosition) {
+        const s = item.settings;
+        const isPianoMix = s.pianoPractice === 'mixed';
+        if (
+            !['10', '25', '50', '75', '100'].includes(s.mixFrequency) ||
+            !['1', '2', '3', '4'].includes(s.mixCount ?? '1') ||
+            Number(s.mixCount ?? 1) > s.meter ||
+            (!isPianoMix &&
+                (!Object.hasOwn(strumStyles, s.mixStrum ?? 'together') || typeof s.mixDiagrams !== 'boolean')) ||
+            !['start', 'end', 'random'].includes(s.mixPlacement) ||
+            !['rhythm', '1', '2', 'bar'].includes(s.mixLength)
+        )
+            return false;
+        let next = 0;
+        return item.bars.every((bar, index) => {
+            if (bar?.number !== index || !Array.isArray(bar.notes)) return false;
+            let local = 0;
+            for (const note of bar.notes) {
+                if (note?.i !== next++ || note.local !== local || ![0.25, 0.5, 1, 2, 3, 4].includes(note.d))
+                    return false;
+                local += note.d;
+                if (note.chord) {
+                    if (!allowed.includes(note.chord) || note.rest || note.tieFrom || note.tieTo) return false;
+                } else if (note.rest) {
+                    if (note.d !== s.meter) return false;
+                } else if (!note.p || !validPosition(note.p) || note.pitches || note.mixed) return false;
+            }
+            return local === s.meter;
+        });
+    }
+
+    function validMelodyBars(item, validPosition) {
+        const s = item.settings;
         return item.bars.every(
             (bar, index) =>
                 bar &&
@@ -4755,6 +4844,7 @@
     });
     $('songId').addEventListener('change', () => openSong(true));
     $('songKey').addEventListener('change', () => openSong());
+    /** Both library songs and saved passages enter here. Only user passages replace the saved selection. */
     function loadSavedSection(entry) {
         if (!validSavedSection(entry)) {
             savedSectionMessage('This saved section is invalid and cannot be loaded.');
@@ -4762,41 +4852,28 @@
         }
         if (!entry.library) exerciseDefaults = null;
         beginScore(entry);
-        const s = entry.settings;
+        applyPassageSettings(entry.settings);
+        restorePassageBars(entry.bars);
+        selectPassageLoop(entry.bars.length);
+        refreshScore();
+        if (v('source') === 'sample') loadSamples();
+        if (!entry.library) selectSavedSection(entry.id);
+        save();
+        if (entry.library) return;
+        savedSectionMessage(
+            `Loaded “${entry.name}” as a standalone score. It will repeat until Repeat is turned off.`
+        );
+        $('sectionsDialog').close();
+    }
+
+    function applyPassageSettings(s) {
         $('inst').value = s.instrument;
         if (s.instrument === 'piano') {
             $('pianoPractice').value = s.pianoPractice || 'notes';
             if (pianoChords() || pianoMixed())
                 for (const id of ['pianoChoice', 'pianoOrder', 'pianoDuration']) $(id).value = s[id];
         }
-        if (guitar()) {
-            $('notation').value = s.notation;
-            $('guitarPractice').value = s.guitarPractice || 'notes';
-            $('chordChoice').value = s.chordChoice || 'all';
-            if (mixedPractice()) {
-                $('mixStrum').value = s.mixStrum ?? 'together';
-                $('mixDiagrams').checked = s.mixDiagrams;
-            }
-            if (chordPractice() || mixedPractice()) {
-                $('chordStyle').value = s.chordStyle ?? 'together';
-                for (const [id, fallback] of Object.entries({
-                    chordKey: 'G',
-                    chordLevel: '1',
-                    progression: 'pop',
-                    chordOrder: 'cycle',
-                    chordDuration: 'bar',
-                })) {
-                    $(id).value = s[id] ?? fallback;
-                }
-                for (const symbol of chordNames)
-                    $('useChord' + symbol).checked = (s.customChords ?? defaultChords).includes(symbol);
-            }
-            $('fingering').value = s.fingering || 'full';
-            $('guitarScale').value = s.guitarScale || 'normal';
-            $('minFret').value = s.minFret;
-            $('maxFret').value = s.maxFret;
-            $('range').value = s.range;
-        }
+        if (guitar()) applyGuitarSettings(s);
         if (mixedPractice()) {
             $('mixCount').value = s.mixCount ?? '1';
             for (const id of ['mixFrequency', 'mixPlacement', 'mixLength']) $(id).value = s[id];
@@ -4805,6 +4882,42 @@
         $('key').value = s.key;
         $('meter').value = String(s.meter);
         $('trans').value = String(s.trans);
+        applyPassageRhythm(s);
+        if (presets[s.instrument]) $('tone').value = v('source') === 'synth' ? 'pure' : presets[s.instrument][4];
+        ranges(s.range, !!presets[s.instrument]);
+        syncMixedOptions();
+    }
+
+    function applyGuitarSettings(s) {
+        $('notation').value = s.notation;
+        $('guitarPractice').value = s.guitarPractice || 'notes';
+        $('chordChoice').value = s.chordChoice || 'all';
+        if (mixedPractice()) {
+            $('mixStrum').value = s.mixStrum ?? 'together';
+            $('mixDiagrams').checked = s.mixDiagrams;
+        }
+        if (chordPractice() || mixedPractice()) {
+            $('chordStyle').value = s.chordStyle ?? 'together';
+            for (const [id, fallback] of Object.entries({
+                chordKey: 'G',
+                chordLevel: '1',
+                progression: 'pop',
+                chordOrder: 'cycle',
+                chordDuration: 'bar',
+            })) {
+                $(id).value = s[id] ?? fallback;
+            }
+            for (const symbol of chordNames)
+                $('useChord' + symbol).checked = (s.customChords ?? defaultChords).includes(symbol);
+        }
+        $('fingering').value = s.fingering || 'full';
+        $('guitarScale').value = s.guitarScale || 'normal';
+        $('minFret').value = s.minFret;
+        $('maxFret').value = s.maxFret;
+        $('range').value = s.range;
+    }
+
+    function applyPassageRhythm(s) {
         $('tempo').value = String(s.tempo);
         $('bpm').textContent = s.tempo + ' BPM';
         M = s.meter;
@@ -4816,12 +4929,13 @@
             el.checked = !el.disabled && s.durations.includes(duration);
         });
         durs = checks.filter((el) => el.checked).map((el) => Number(el.dataset.d));
-        if (presets[s.instrument]) $('tone').value = v('source') === 'synth' ? 'pure' : presets[s.instrument][4];
-        ranges(s.range, !!presets[s.instrument]);
-        syncMixedOptions();
+    }
+
+    /** Apply the saved settings first. Chord voicings and accidentals depend on the active instrument and key. */
+    function restorePassageBars(savedBars) {
         const remap = new Map(),
             pendingSlurs = [];
-        for (const bar of entry.bars) {
+        for (const bar of savedBars) {
             const measureAccidentals = new Map();
             const notes = bar.notes.map((note) => {
                 if (note.chord) {
@@ -4851,21 +4965,15 @@
             bars.set(bar.number, { number: bar.number, notes });
         }
         remapSlurEndpoints(pendingSlurs, remap);
-        generated = entry.bars.length;
-        loop = { first: 0, end: entry.bars.length, firstNote: 0, lastNote: events.length - 1 };
+        generated = savedBars.length;
+    }
+
+    function selectPassageLoop(barCount) {
+        loop = { first: 0, end: barCount, firstNote: 0, lastNote: events.length - 1 };
         keyboardAnchor = 0;
-        keyboardEnd = entry.bars.length - 1;
+        keyboardEnd = barCount - 1;
         pos = loopStart();
-        showRange(0, entry.bars.length - 1);
-        refreshScore();
-        if (v('source') === 'sample') loadSamples();
-        if (!entry.library) selectSavedSection(entry.id);
-        save();
-        if (entry.library) return;
-        savedSectionMessage(
-            `Loaded “${entry.name}” as a standalone score. It will repeat until Repeat is turned off.`
-        );
-        $('sectionsDialog').close();
+        showRange(0, barCount - 1);
     }
     $('sectionsOpen').addEventListener('click', () => {
         pause();
@@ -4895,6 +5003,10 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        [
+            '1.36.9',
+            'Separated score generation, playback, settings and passage handling into documented functions.',
+        ],
         ['1.36.8', 'Shared score reset and passage handling now keep exercise and playback controls consistent.'],
         ['1.36.7', 'Added automated code style and quality checks for development.'],
         ['1.36.6', 'Reloading the app now preserves your last saved passage selection.'],

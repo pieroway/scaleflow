@@ -75,6 +75,12 @@ const saved = {
     bars: [state.bars.get(0)],
 };
 assert.ok(validSavedSection(saved));
+// A two-beat chord on beat 3 of a 3/4 bar must stop at the barline.
+const lastChord = saved.bars[0].notes[1];
+assert.equal(lastChord.d, 1);
+lastChord.d = 2;
+assert.ok(!validSavedSection(saved));
+lastChord.d = 1;
 saved.bars[0].notes[1].chord = 'C7';
 assert.ok(!validSavedSection(saved));
 

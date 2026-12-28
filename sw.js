@@ -1,4 +1,4 @@
-const APP_VERSION = '1.36.8';
+const APP_VERSION = '1.36.9';
 const CACHE = `scaleflow-v${APP_VERSION}`;
 const FILES = [
     './',
