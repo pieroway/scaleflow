@@ -1,4 +1,4 @@
-const APP_VERSION = '1.36.9';
+const APP_VERSION = '1.36.10';
 const CACHE = `scaleflow-v${APP_VERSION}`;
 const FILES = [
     './',
@@ -10,6 +10,8 @@ const FILES = [
     `./style.css?v=${APP_VERSION}`,
     `./songs.js?v=${APP_VERSION}`,
     `./app.js?v=${APP_VERSION}`,
+    './app/music/theory.mjs?v=1.36.10',
+    './app/music/generation.mjs?v=1.36.10',
     './samples/manifest.json',
     './manifest.webmanifest',
     './fonts/Bravura.woff2',

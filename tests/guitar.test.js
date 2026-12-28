@@ -18,19 +18,14 @@ const state = {
     pool: [],
     idx: 0,
 };
-const { positionsFor, buildPool, makeBar, sigs, midi } = vm.runInNewContext(
-    part('const letters =', 'const tr =') +
-        part('const guitarNames =', 'const presets =') +
-        part('const rand =', 'const grandStaff =') +
-        part('function keyAcc(', 'function name(') +
-        part('function buildPool()', 'function barAt(') +
-        '({positionsFor, buildPool, makeBar, sigs, midi})',
-    state
-);
+const { startExercise, makeBar } = require('./exercise')(state, settings);
+const { positionsFor, sigs, midi } = state;
 const open = [64, 59, 55, 50, 45, 40];
 Object.assign(state, { active: 0, manual: new Map(), performance });
 const { drawStaves, drawBar, layout, barline, validSavedSection } = vm.runInNewContext(
-    part('const grandStaff =', 'let ctx =') +
+    part('const guitar =', 'const presets =') +
+        part('const grandStaff =', 'let ctx =') +
+        part('function ghostKeyEnabled(', 'function name(') +
         part('function name(', 'function rangeName(') +
         part('const glyph =', 'function metrics()') +
         part('function validSavedSection(', 'function refreshSavedSections(') +
@@ -94,7 +89,7 @@ for (const [key, pitches, positions, maxFret] of [
 ]) {
     Object.assign(settings, { key, minFret: 0, maxFret });
     Object.assign(state, { idx: 0, events: [] });
-    buildPool();
+    startExercise();
     assert.equal(state.pool.length, pitches);
     while (state.events.length < pitches * 6) makeBar();
     const seen = new Set(state.events.map(({ p }) => p.string + ':' + p.fret));
@@ -104,7 +99,7 @@ for (const [key, pitches, positions, maxFret] of [
 function exercise(options, count) {
     Object.assign(settings, options);
     Object.assign(state, { idx: 0, events: [] });
-    buildPool();
+    startExercise();
     while (state.events.length < count) makeBar();
     return state.events.slice(0, count).map((e) => e.p);
 }
@@ -194,7 +189,7 @@ for (const meter of [2, 3, 4])
         for (const duration of ['rhythm', '1', '2', 'bar']) {
             Object.assign(settings, { mixPlacement: placement, mixLength: duration });
             Object.assign(state, { M: meter, generated: 0, events: [], idx: 0 });
-            buildPool();
+            startExercise();
             for (const expected of ['G', 'D', 'Em', 'C']) {
                 makeBar();
                 const bar = state.bars.get(state.generated - 1);
@@ -259,7 +254,7 @@ for (const meter of [2, 3, 4])
                     notation: 'both',
                 });
                 Object.assign(state, { M: meter, generated: 0, events: [], idx: 0, durs: [2, 1, 0.5, 0.25] });
-                buildPool();
+                startExercise();
                 let index = 0;
                 for (let i = 0; i < 4; i++) {
                     makeBar();
@@ -295,7 +290,7 @@ for (const meter of [2, 3, 4])
     }
 Object.assign(settings, { mixLength: 'rhythm', mixCount: '2', mixPlacement: 'end' });
 Object.assign(state, { M: 4, generated: 0, events: [], idx: 0, durs: [0.25] });
-buildPool();
+startExercise();
 makeBar();
 assert.deepEqual(
     Array.from(state.events, (e) => e.d),
@@ -313,11 +308,9 @@ for (const key of Object.keys(sigs)) {
     for (let minFret = 0; minFret <= 19; minFret++) {
         for (const maxFret of [minFret, Math.min(19, minFret + 4), 19]) {
             Object.assign(settings, { key, minFret, maxFret });
-            buildPool();
+            startExercise();
             assert.ok(state.pool.length);
             for (const p of state.pool) assert.ok(positionsFor(midi(p.d) + p.a, minFret, maxFret).length);
-            state.events = [];
-            state.idx = 0;
             makeBar();
             for (const { p } of state.events) {
                 assert.ok(p.fret >= minFret && p.fret <= maxFret);

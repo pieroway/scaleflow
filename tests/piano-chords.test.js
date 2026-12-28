@@ -27,20 +27,19 @@ const state = {
     events: [],
     generated: 0,
 };
-const { makeBar, drawBar, layout, needed, midi, validSavedSection } = vm.runInNewContext(
-    part('const letters =', 'const tr =') +
-        part('const guitarNames =', 'const presets =') +
-        part('const rand =', 'let ctx =') +
-        part('function keyAcc(', 'function rangeName(') +
-        part('function buildPool()', 'function barAt(') +
+const { startExercise, makeBar } = require('./exercise')(state, settings);
+const { drawBar, layout, needed, midi, validSavedSection } = vm.runInNewContext(
+    part('const guitar =', 'const presets =') +
+        part('const grandStaff =', 'let ctx =') +
+        part('function ghostKeyEnabled(', 'function rangeName(') +
         part('const glyph =', 'const enlargement =') +
         part('function validSavedSection(', 'function refreshSavedSections(') +
-        '({makeBar,drawBar,layout,needed,midi,validSavedSection})',
+        '({drawBar,layout,needed,midi,validSavedSection})',
     state
 );
 for (const clef of ['treble', 'bass', 'grand']) {
     settings.clef = clef;
-    Object.assign(state, { generated: 0, events: [] });
+    startExercise();
     for (let i = 0; i < 6; i++) {
         makeBar();
         const bar = state.bars.get(i);
@@ -63,7 +62,8 @@ for (const clef of ['treble', 'bass', 'grand']) {
     }
 }
 Object.assign(settings, { pianoChoice: 'minor', pianoOrder: 'random', pianoDuration: 'two' });
-Object.assign(state, { generated: 0, events: [], M: 3 });
+state.M = 3;
+startExercise();
 for (let i = 0; i < 12; i++) makeBar();
 for (const start of [0, 12])
     assert.equal(new Set(state.events.slice(start, start + 12).map((e) => e.chord)).size, 12);
@@ -101,7 +101,7 @@ Object.assign(settings, {
 for (const placement of ['start', 'end', 'random']) {
     settings.mixPlacement = placement;
     Object.assign(state, { M: 4, generated: 0, events: [], idx: 0, durs: [1], loop: null });
-    state.buildPool();
+    startExercise();
     makeBar();
     makeBar();
     assert.deepEqual(

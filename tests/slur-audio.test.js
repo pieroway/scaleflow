@@ -49,14 +49,13 @@ const state = {
     nextAudio: 0,
     loop: null,
     voices: new Set(),
+    chordSteps: require('../app/music/theory.mjs').chordSteps,
     v: (key) => settings[key],
     n: (key) => (key === 'vol' ? 75 : 0),
     sampleBank: new Map([['flute', [{ midi: 60, buffer: { duration: 4 } }]]]),
 };
 const { playAlong, sound } = vm.runInNewContext(
-    app.slice(app.indexOf('function chordSteps('), app.indexOf('const chordKeys =')) +
-        app.slice(app.indexOf('function audioSlur('), app.indexOf('function schedule()')) +
-        '; ({playAlong, sound})',
+    app.slice(app.indexOf('function audioSlur('), app.indexOf('function schedule()')) + '; ({playAlong, sound})',
     state
 );
 

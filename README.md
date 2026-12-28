@@ -164,7 +164,7 @@ ScaleFlow uses static files. From the repository root, start a local server with
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [ScaleFlow on localhost](http://127.0.0.1:8000/). Opening `index.html` directly can prevent the browser from loading instrument samples.
+Open [ScaleFlow on localhost](http://127.0.0.1:8000/). Use a web server that serves `.mjs` as JavaScript. Browsers can block module imports and instrument samples when you open `index.html` directly from disk. The browser runs the modules without Node.js or a build step.
 
 To run the regression tests with Node.js, use the following command from the repository root.
 
@@ -189,9 +189,12 @@ Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen 
 1. Update the app’s `data-version` and the CSS and JavaScript query versions in [index.html](index.html). Set the same `APP_VERSION` in [sw.js](sw.js) to refresh the offline cache.
 2. Prepend a `[version, ...changes]` entry to `releaseNotes` in [app.js](app.js) for each release, using its full version number. Give each user-visible change its own string. Keep earlier entries so What’s New and Help can group them for display.
 3. For a new major or minor version, add a short title to `featureNames` in [app.js](app.js).
-4. Run the tests and check the updated app in a browser.
+4. When changing a music module, update its versioned imports and the matching URL in `sw.js`. If the theory URL changes, also version the generation module that imports it.
+5. Run `npm run check` and check the updated app in a browser, including an offline reload.
 
 ## Project files and credits
+
+[Music theory](app/music/theory.mjs) defines pitch spelling, fretboard positions and chord shapes. [Exercise generation](app/music/generation.mjs) keeps each exercise’s rhythm, pattern and chord sequence independent of the browser. The app supplies a settings snapshot and can request a scrolling hold. Each generated bar shares its note objects with the playback timeline.
 
 [HTML](index.html), [JavaScript](app.js) and [CSS](style.css) implement the app. The [web app manifest](manifest.webmanifest) defines installation settings, and the [service worker](sw.js) handles offline caching.
 

@@ -2,19 +2,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const app = fs.readFileSync('app.js', 'utf8');
+const { positionsFor, keyAcc, midi } = require('../app/music/theory.mjs');
 const songs = fs.readFileSync('songs.js', 'utf8');
-const part = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
-const { songBook, songMelody, positionsFor, keyAcc, midi } = vm.runInNewContext(
-    songs +
-        '\n' +
-        part('const letters =', 'const tr =') +
-        part('const guitarNames =', 'const presets =') +
-        part('const rand =', 'const grandStaff =') +
-        part('function keyAcc(', 'function name(') +
-        '({songBook, songMelody, positionsFor, keyAcc, midi})',
-    {}
-);
+const { songBook, songMelody } = vm.runInNewContext(songs + '\n({songBook,songMelody})');
 assert.equal(new Set(songBook.map((s) => s.id)).size, 10);
 for (const song of songBook) {
     for (const key of ['C', 'D', 'Eb', 'F', 'G', 'A', 'Bb']) {

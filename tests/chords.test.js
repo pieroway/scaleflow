@@ -19,24 +19,16 @@ const state = {
     sigs: { C: 0 },
     presets: { acoustic: true },
 };
-const {
-    chordLibrary,
-    chordPitches,
-    makeBar,
-    layout,
-    drawBar,
-    validSavedSection,
-    chordSet,
-    chordQueue,
-    progressions,
-} = vm.runInNewContext(
-    part('const guitarNames =', 'const presets =') +
-        part('function makeBar()', 'function barAt(') +
+const { startExercise, makeBar } = require('./exercise')(state, settings);
+const { chordLibrary, chordPitches, chordSet, progressions } = state;
+const { layout, drawBar, validSavedSection } = vm.runInNewContext(
+    part('const guitar =', 'const presets =') +
         part('const glyph =', 'const enlargement =') +
         part('function validSavedSection(', 'function refreshSavedSections(') +
-        '({chordLibrary, chordPitches, makeBar, layout, drawBar, validSavedSection, chordSet, chordQueue, progressions})',
+        '({layout,drawBar,validSavedSection})',
     state
 );
+startExercise();
 
 const roots = { C: 0, D: 2, E: 4, G: 7, A: 9, B: 11 };
 assert.equal(Object.keys(chordLibrary).length, 17);
@@ -63,6 +55,7 @@ makeBar();
 assert.equal(state.events.at(-1).chord, 'C');
 settings.chordChoice = 'Am';
 state.M = 3;
+startExercise();
 makeBar();
 const am = state.events.at(-1);
 assert.equal(am.d, 3);
@@ -113,7 +106,7 @@ for (const [key, root] of Object.entries({ C: 0, G: 7, D: 2, Am: 0, Em: 7 })) {
 function generate(options, meter, count) {
     Object.assign(settings, options);
     Object.assign(state, { M: meter, generated: 0, events: [], bars: new Map() });
-    chordQueue.length = 0;
+    startExercise();
     for (let i = 0; i < count; i++) makeBar();
     return state.events;
 }
@@ -130,7 +123,7 @@ for (const progression of Object.keys(progressions)) {
 }
 const customChords = ['G', 'C', 'D', 'Em'];
 state.c = (id) => customChords.some((symbol) => id === 'useChord' + symbol);
-state.rand = () => 0;
+state.random = () => 0;
 const shuffled = generate({ chordChoice: 'custom', chordDuration: 'two', chordOrder: 'random' }, 3, 12);
 for (let i = 0; i < shuffled.length; i += 4) {
     assert.deepEqual(new Set(shuffled.slice(i, i + 4).map((e) => e.chord)), new Set(customChords));

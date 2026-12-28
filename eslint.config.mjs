@@ -11,6 +11,7 @@ export default [
     {
         files: ['app.js'],
         languageOptions: {
+            sourceType: 'module',
             globals: { ...globals.browser, songBook: 'readonly', songMelody: 'readonly' },
         },
     },

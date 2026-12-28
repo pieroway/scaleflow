@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const app = fs.readFileSync('app.js', 'utf8');
+const { createGenerator } = require('../app/music/generation.mjs');
 const source = app.slice(app.indexOf('function scrollHoldsEnabled('), app.indexOf('function barAt('));
 function generate(mode, whole, rests, M = 4, height = 400) {
-    const pitch = { d: 28, a: 0 };
     const settings = { mode, restChance: rests ? 10 : 0 };
     const state = {
         M,
@@ -13,11 +13,6 @@ function generate(mode, whole, rests, M = 4, height = 400) {
         bars: new Map(),
         events: [],
         generated: 0,
-        pool: [pitch],
-        idx: 0,
-        nextPitch: () => pitch,
-        midi: () => 60,
-        writtenAccidental: () => null,
         chordPractice: () => false,
         pianoChords: () => false,
         mixedPractice: () => false,
@@ -29,11 +24,14 @@ function generate(mode, whole, rests, M = 4, height = 400) {
         paper: { clientWidth: 600, clientHeight: height },
         metrics: () => ({ H: 100 }),
         targetWidth: () => 600,
-        // No natural holds, so only the extra measures are counted.
-        chooseDuration: () => 1,
-        Math: Object.assign(Object.create(Math), { random: () => 0.8 }),
     };
     vm.runInNewContext(source, state);
+    // With durations ordered longest first, 0.8 always picks a quarter and avoids random rests.
+    state.generator = createGenerator(
+        { ...settings, inst: 'flute', key: 'C', range: '28,28', meter: M, durations: state.durs },
+        { needsScrollHold: state.needsScrollHold, random: () => 0.8 }
+    );
+    state.events = state.generator.events;
     for (let i = 0; i < 12; i++) state.makeBar();
     assert.equal(
         state.events.reduce((sum, n) => sum + n.d, 0),

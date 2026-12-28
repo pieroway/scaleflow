@@ -11,10 +11,10 @@
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="apple-touch-icon" href="icon-180.png" />
         <link rel="icon" href="icon-192.png" />
-        <link rel="stylesheet" href="style.css?v=1.36.9" />
+        <link rel="stylesheet" href="style.css?v=1.36.10" />
     </head>
     <body>
-        <main id="app" data-version="1.36.9">
+        <main id="app" data-version="1.36.10">
             <header>
                 <div class="brand">
                     <span class="mark">♫</span>
@@ -805,10 +805,19 @@
                 <p id="savedSectionStatus" role="status">Select bars with Repeat, then save them here.</p>
             </div>
         </dialog>
-        <script src="songs.js?v=1.36.9"></script>
-        <script src="app.js?v=1.36.9"></script>
+        <script src="songs.js?v=1.36.10"></script>
+        <script type="module" src="app.js?v=1.36.10"></script>
         <script>
-            if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+            if (location.protocol === 'file:') {
+                window.addEventListener('load', () => {
+                    if (document.getElementById('musicSource')) return;
+                    const message = document.createElement('p');
+                    message.textContent =
+                        'This browser blocks local JavaScript modules. From the ScaleFlow folder, run ' +
+                        'python -m http.server 8000 --bind 127.0.0.1 and open http://127.0.0.1:8000/.';
+                    document.body.replaceChildren(message);
+                });
+            } else if ('serviceWorker' in navigator) {
                 const whatsNew = document.getElementById('whatsNewDialog');
                 let refreshing = false,
                     reloadPending = false;

@@ -22,6 +22,15 @@ const {
         '; ({releaseNotes, validVersion, releasesBetween, compareVersions, changesBetween, minorHistory, historyVersion, legacyPatches, featureNames})'
 );
 assert.equal(releaseNotes[0][0], current, 'Add release notes for the current version');
+const generation = fs.readFileSync('app/music/generation.mjs', 'utf8');
+for (const [source, base] of [
+    [app, './'],
+    [generation, './app/music/'],
+]) {
+    for (const [, path] of source.matchAll(/from ['"]\.\/([^'"]+\.mjs[^'"]*)['"]/g)) {
+        assert.ok(worker.includes(base + path), 'Missing offline module: ' + path);
+    }
+}
 assert.equal(worker.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/)[1], current);
 for (const asset of ['style.css', 'app.js']) assert.ok(html.includes(asset + '?v=' + current));
 releaseNotes.forEach(([version, ...changes], index) => {

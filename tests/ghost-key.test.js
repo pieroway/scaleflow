@@ -15,8 +15,7 @@ const { ghostKeyEnabled, writtenAccidental, showKeySignature } = vm.runInNewCont
     {
         c: () => checked,
         v: () => key,
-        keyAcc: (d) => (key === 'G' && d === 3 ? 1 : 0),
-        sym: (accidental) => (accidental === 1 ? '♯' : accidental === -1 ? '♭' : '♮'),
+        accidentalFor: require('../app/music/theory.mjs').accidentalFor,
     }
 );
 

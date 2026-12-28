@@ -1,4 +1,36 @@
 'use strict';
+import {
+    letters,
+    sh,
+    fl,
+    sigs,
+    guitarNames,
+    triads,
+    pianoSet,
+    fretOptions,
+    chordLibrary,
+    chordNames,
+    strumStyles,
+    chordStyles,
+    chordSteps,
+    patternSlots,
+    chordKeys,
+    progressions,
+    defaultChords,
+    chordModes,
+    chordLength,
+    chordSet,
+    minorKeys,
+    positionsFor,
+    midi,
+    sym,
+    keyAcc,
+    accidentalFor,
+    inScale,
+    fretCeiling as maxPlayableFret,
+} from './app/music/theory.mjs?v=1.36.10';
+import { createGenerator, createChordBuilder } from './app/music/generation.mjs?v=1.36.10';
+
 /*
  * ScaleFlow keeps one active score. Generated exercises grow on demand, while songs
  * and saved passages supply a fixed set of bars. Both use the same event objects
@@ -21,28 +53,6 @@
     const v = (id) => $(id).value,
         n = (id) => Number(v(id)),
         c = (id) => $(id).checked;
-    const letters = 'CDEFGAB',
-        semi = [0, 2, 4, 5, 7, 9, 11],
-        sh = 'FCGDAEB',
-        fl = 'BEADGCF',
-        sigs = {
-            C: 0,
-            G: 1,
-            D: 2,
-            A: 3,
-            E: 4,
-            B: 5,
-            'F#': 6,
-            'C#': 7,
-            F: -1,
-            Bb: -2,
-            Eb: -3,
-            Ab: -4,
-            Db: -5,
-            Gb: -6,
-            Cb: -7,
-            Chromatic: 0,
-        };
     const tr = [
             [28, 35],
             [28, 42],
@@ -69,170 +79,9 @@
             [10, 24],
             [7, 21],
         ];
-    const guitarNames = {
-        acoustic: 'Acoustic guitar',
-        classical: 'Classical guitar',
-        electric: 'Electric guitar (clean)',
-    };
     const guitar = () => Object.hasOwn(guitarNames, v('inst'));
     const pianoChords = () => v('inst') === 'piano' && v('pianoPractice') === 'chords';
     const pianoMixed = () => v('inst') === 'piano' && v('pianoPractice') === 'mixed';
-    const pianoRoots = {
-        major: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
-        minor: ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'],
-    };
-    const triads = Object.entries(pianoRoots).flatMap(([quality, roots]) =>
-        roots.map((root, pc) => ({ symbol: root + (quality === 'minor' ? 'm' : ''), root, pc, quality }))
-    );
-    const pianoSet = (choice) =>
-        triads.filter((t) => choice === 'all' || choice === t.quality || choice === t.symbol);
-    function pianoEvent(symbol, measure, local, d, accidentals) {
-        const { root, pc, quality } = triads.find((t) => t.symbol === symbol);
-        const bass = v('clef') === 'bass' || (v('clef') === 'grand' && pc >= 7);
-        const octave = bass ? (pc >= 7 ? 2 : 3) : 4;
-        const first = octave * 7 + letters.indexOf(root[0]);
-        // Spell the third and fifth by letter, including flats in minor triads.
-        const pitches = [0, quality === 'minor' ? 3 : 4, 7].map((interval, i) => {
-            const d = first + i * 2,
-                m = (octave + 1) * 12 + pc + interval;
-            const a = m - midi(d);
-            if (pianoMixed()) return { d, m, a, accidental: writtenAccidental(d, a, accidentals) };
-            const before = accidentals.get(d) ?? 0;
-            accidentals.set(d, a);
-            return { d, m, a, accidental: before === a ? '' : sym(a) };
-        });
-        return {
-            i: events.length,
-            chord: symbol,
-            piano: true,
-            mixed: pianoMixed(),
-            bass,
-            pitches,
-            d,
-            b: measure * M + local,
-            local,
-            measure,
-            slurEnd: null,
-        };
-    }
-    const tuning = [64, 59, 55, 50, 45, 40]; // Sounding MIDI, string 1 through 6.
-    const fretOptions = Array.from({ length: 20 }, (_, i) => i);
-    // Shapes run from low E to high E. The second row assigns fingers 1–4.
-    const chordLibrary = {
-        C: ['x32010', '032010'],
-        G: ['320003', '210003'],
-        D: ['xx0232', '000132'],
-        A: ['x02220', '001230'],
-        E: ['022100', '023100'],
-        Am: ['x02210', '002310'],
-        Em: ['022000', '023000'],
-        Dm: ['xx0231', '000231'],
-        C7: ['x32310', '032410'],
-        G7: ['320001', '320001'],
-        D7: ['xx0212', '000213'],
-        A7: ['x02020', '002030'],
-        E7: ['020100', '020100'],
-        B7: ['x21202', '021304'],
-        Am7: ['x02010', '002010'],
-        Em7: ['020000', '020000'],
-        Dm7: ['xx0211', '000211'],
-    };
-    const chordNames = Object.keys(chordLibrary);
-    const strumStyles = {
-        together: 'All strings together',
-        whole: 'Strum · whole notes',
-        half: 'Strum · half notes',
-        down: 'Strum · quarter notes',
-        alternate: 'Strum · eighth notes',
-        sixteenth: 'Strum · sixteenth notes',
-    };
-    const chordStyles = {
-        ...strumStyles,
-        folk: 'Strum · syncopated',
-        rising: 'Arpeggio · low to high',
-        falling: 'Arpeggio · high to low',
-        bounce: 'Arpeggio · up and back',
-    };
-    // Strums follow the measure, picking starts on each new chord.
-    function chordSteps(e, style) {
-        const strings = e.pitches;
-        const pattern = {
-            whole: 'D-------',
-            half: 'D---',
-            down: 'D-',
-            alternate: 'DU',
-            sixteenth: 'DU',
-            folk: 'D-DU-UDU',
-        }[style];
-        const subdivisions = patternSlots(style);
-        const steps = [];
-        for (let slot = 0; slot < e.d * subdivisions; slot++) {
-            const at = slot / subdivisions;
-            if (pattern) {
-                // Regular strums start with the chord. Syncopation follows the measure.
-                const offset = style === 'folk' ? e.local * subdivisions : 0;
-                let action = pattern[(offset + slot) % pattern.length];
-                if (!slot && action === '-') action = 'D';
-                const pitches = action === '-' ? [] : action === 'U' ? [...strings].reverse() : strings;
-                steps.push({ at, action, pitches });
-            } else {
-                const last = strings.length - 1;
-                const index =
-                    style === 'bounce'
-                        ? last - Math.abs((slot % (2 * last)) - last)
-                        : style === 'falling'
-                          ? last - (slot % strings.length)
-                          : slot % strings.length;
-                const pitch = strings[index];
-                steps.push({ at, action: String(pitch.string), pitches: [pitch] });
-            }
-        }
-        return steps;
-    }
-    function patternSlots(style) {
-        return style === 'sixteenth' ? 4 : 2;
-    }
-    // Each row adds to the previous level. Only use shapes in the open chord library.
-    const chordKeys = {
-        C: [
-            ['C', 'G', 'Am'],
-            ['Em', 'Dm'],
-            ['G7', 'Am7', 'Dm7', 'Em7'],
-        ],
-        G: [
-            ['G', 'C', 'D'],
-            ['Em', 'Am'],
-            ['D7', 'Em7', 'Am7'],
-        ],
-        D: [['D', 'G', 'A'], ['Em'], ['A7', 'Em7']],
-        Am: [
-            ['Am', 'C', 'G'],
-            ['Dm', 'Em'],
-            ['Am7', 'Dm7', 'Em7', 'G7'],
-        ],
-        Em: [
-            ['Em', 'G', 'D'],
-            ['Am', 'C'],
-            ['Em7', 'Am7', 'D7'],
-        ],
-    };
-    const progressions = {
-        pop: ['G', 'D', 'Em', 'C'],
-        classic: ['G', 'Em', 'C', 'D'],
-        three: ['D', 'G', 'A', 'D'],
-        cadence: ['Dm7', 'G7', 'C', 'C'],
-        minor: ['Am', 'Dm', 'Em', 'Am'],
-        blues: ['A7', 'A7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7', 'E7'],
-    };
-    const defaultChords = ['G', 'C', 'D', 'Em'];
-    const chordModes = ['all', 'key', 'custom', 'progression', ...chordNames];
-    const chordLength = (value, meter) => (value === 'beat' ? 1 : value === 'two' ? 2 : meter);
-    function chordSet(choice, key, level, progression, custom) {
-        if (choice === 'key') return chordKeys[key].slice(0, Number(level)).flat();
-        if (choice === 'progression') return progressions[progression];
-        if (choice === 'custom') return custom.length ? custom : defaultChords;
-        return choice === 'all' ? chordNames : [choice];
-    }
     function chordOptions() {
         return {
             chordKey: v('chordKey'),
@@ -254,93 +103,11 @@
             options.customChords
         );
     }
-    const chordQueue = [];
-    function nextChord(index = events.length, previous = events.at(-1)?.chord) {
-        const piano = pianoChords() || pianoMixed();
-        const choice = v(piano ? 'pianoChoice' : 'chordChoice');
-        const set = piano ? pianoSet(choice).map((t) => t.symbol) : selectedChords();
-        if (choice === 'progression' || v(piano ? 'pianoOrder' : 'chordOrder') !== 'random' || set.length === 1)
-            return set[index % set.length];
-        if (!chordQueue.length) {
-            chordQueue.push(...set);
-            for (let i = chordQueue.length - 1; i > 0; i--) {
-                const j = rand(i + 1);
-                [chordQueue[i], chordQueue[j]] = [chordQueue[j], chordQueue[i]];
-            }
-            const last = chordQueue.length - 1;
-            if (chordQueue[last] === previous)
-                [chordQueue[0], chordQueue[last]] = [chordQueue[last], chordQueue[0]];
-        }
-        return chordQueue.pop();
-    }
     const chordPractice = () => guitar() && v('guitarPractice') === 'chords';
     const mixedPractice = () => pianoMixed() || (guitar() && v('guitarPractice') === 'mixed');
-    let mixedChordIndex = 0,
-        lastMixedChord = null,
-        melodyStarted = false;
-    function chordPitches(symbol) {
-        const [frets, fingers] = chordLibrary[symbol];
-        const pitches = [];
-        for (let i = 0; i < 6; i++) {
-            if (frets[i] === 'x') continue;
-            const string = 6 - i,
-                fret = Number(frets[i]);
-            pitches.push({ string, fret, finger: Number(fingers[i]), m: tuning[string - 1] + fret + 12 });
-        }
-        return pitches;
-    }
-    function chordEvent(chord, measure, local, d) {
-        return {
-            i: events.length,
-            chord,
-            pitches: chordPitches(chord),
-            d,
-            b: measure * M + local,
-            local,
-            measure,
-            slurEnd: null,
-        };
-    }
-    function mixedChord(symbol, measure, local, d, accidentals) {
-        const e = chordEvent(symbol, measure, local, d);
-        e.mixed = true;
-        for (const p of e.pitches) {
-            // Open chord shapes use sharps except for the minor seventh of C7.
-            const pc = p.m % 12;
-            p.a = semi.includes(pc) ? 0 : symbol === 'C7' ? -1 : 1;
-            p.d = (Math.floor(p.m / 12) - 1) * 7 + semi.indexOf(pc - p.a);
-            p.accidental = writtenAccidental(p.d, p.a, accidentals);
-        }
-        return e;
-    }
-    const minorKeys = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
     const isPentatonic = () =>
         guitar() && !chordPractice() && v('key') !== 'Chromatic' && ['major', 'minor'].includes(v('guitarScale'));
-    const scaleRoot = () => (v('guitarScale') === 'minor' ? minorKeys[sigs[v('key')] + 7] : v('key'));
-    const fretCeiling = () =>
-        v('fingering') === 'position' ? Math.min(n('maxFret'), n('minFret') + 4) : n('maxFret');
-    function inScale(d) {
-        if (!isPentatonic()) return true;
-        const degree = (d - letters.indexOf(scaleRoot()[0]) + 7) % 7;
-        return (v('guitarScale') === 'minor' ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5]).includes(degree);
-    }
-    const positionCursor = new Map();
-    function positionsFor(written, min, max) {
-        const positions = [];
-        for (const [index, open] of tuning.entries()) {
-            const fret = written - 12 - open;
-            if (fret >= min && fret <= max) positions.push({ string: index + 1, fret });
-        }
-        return positions;
-    }
-    function nextPosition(written) {
-        const positions = positionsFor(written, n('minFret'), fretCeiling());
-        if (v('fingering') !== 'full') return positions[0];
-        // Vary the first pass, then cover every position before repeating one.
-        const index = positionCursor.get(written) ?? rand(positions.length);
-        positionCursor.set(written, (index + 1) % positions.length);
-        return positions[index];
-    }
+    const fretCeiling = () => maxPlayableFret(n('minFret'), n('maxFret'), v('fingering'));
     const presets = {
         piano: ['Piano', 'treble', '28,35', 0, 'pure'],
         flute: ['Flute', 'treble', '28,35', 0, 'flute'],
@@ -1317,9 +1084,6 @@
             panel(false, true);
         }
     });
-    const rand = (k) => Math.floor(Math.random() * k),
-        midi = (d) => (Math.floor(d / 7) + 1) * 12 + semi[d % 7],
-        sym = (a) => (a === 1 ? '♯' : a === -1 ? '♭' : '♮');
     const grandStaff = () => v('clef') === 'grand';
     const tabMode = () => (guitar() ? (chordPractice() ? 'chords' : v('notation')) : 'standard');
     const stringGap = 15;
@@ -1342,16 +1106,12 @@
         lastFrame = 0,
         sampleManifest = null,
         sampleBank = new Map();
-    let pool = [],
-        idx = 0,
-        dir = 1,
-        steps = 0,
-        limit = 4,
+    let generator = null,
+        pool = [],
         durs = [4, 1, 0.5, 0.25],
         M = 4,
         events = [],
         bars = new Map(),
-        generated = 0,
         active = -1,
         nextAudio = 0,
         nextBeat = 0,
@@ -1388,18 +1148,11 @@
         size = () => measuresPerSystem() * systemsPerPage(),
         measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)),
         section = () => (page() ? (adaptivePage() ? currentPage().index : Math.floor(measure() / size())) : 0);
-    function keyAcc(d, key = v('key')) {
-        const k = sigs[key],
-            l = letters[d % 7];
-        return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0;
-    }
     function ghostKeyEnabled() {
         return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic';
     }
     function writtenAccidental(d, a, accidentals) {
-        const before = accidentals.has(d) ? accidentals.get(d) : ghostKeyEnabled() ? 0 : keyAcc(d);
-        accidentals.set(d, a);
-        return a === before ? '' : sym(a);
+        return accidentalFor(d, a, accidentals, v('key'), ghostKeyEnabled());
     }
     function showKeySignature() {
         return v('inst') !== 'piano' || !pianoChords();
@@ -1449,111 +1202,41 @@
         positionRangeBubble('upperRange');
         $('range').value = lo + ',' + hi;
     }
-    function buildPool() {
-        positionCursor.clear();
-        mixedChordIndex = 0;
-        lastMixedChord = null;
-        melodyStarted = false;
-        chordQueue.length = 0;
-        pool = [];
-        // Include written B6 (high E, fret 19) and its C-flat spelling.
-        const [lo, hi] = guitar() ? [22, 49] : v('range').split(',').map(Number);
-        const min = n('minFret'),
-            max = fretCeiling();
-        function add(d, a) {
-            if (!guitar() || positionsFor(midi(d) + a, min, max).length) pool.push({ d, a });
-        }
-        for (let d = lo; d <= hi; d++) {
-            if (inScale(d)) add(d, keyAcc(d));
-            if (v('key') === 'Chromatic' && d < hi && [0, 1, 3, 4, 5].includes(d % 7)) add(d, 1);
-        }
-        if (guitar()) {
-            // A single fret can have no pitches in the selected key.
-            if (!pool.length)
-                for (let d = lo; d <= hi; d++) {
-                    add(d, 0);
-                    if ([0, 1, 3, 4, 5].includes(d % 7)) add(d, 1);
-                }
-            $('range').value = pool[0].d + ',' + pool.at(-1).d;
-        }
+    // Snapshot musical choices at reset. Layout and tempo can change during a run without
+    // restarting the pitch pattern or shuffling the remaining chords.
+    function exerciseSettings() {
+        const piano = v('inst') === 'piano';
+        return {
+            ...chordOptions(),
+            inst: v('inst'),
+            clef: v('clef'),
+            key: v('key'),
+            ghostKey: ghostKeyEnabled(),
+            practice: piano ? v('pianoPractice') : guitar() ? v('guitarPractice') : 'notes',
+            chordChoice: v(piano ? 'pianoChoice' : 'chordChoice'),
+            chordOrder: v(piano ? 'pianoOrder' : 'chordOrder'),
+            chordDuration: v(piano ? 'pianoDuration' : 'chordDuration'),
+            range: v('range'),
+            pattern: v('pattern'),
+            guitarScale: v('guitarScale'),
+            fingering: v('fingering'),
+            minFret: n('minFret'),
+            maxFret: n('maxFret'),
+            meter: M,
+            durations: durs,
+            restChance: n('restChance'),
+            mixFrequency: n('mixFrequency'),
+            mixPlacement: v('mixPlacement'),
+            mixCount: n('mixCount'),
+            mixLength: v('mixLength'),
+            accidentals: c('accidentals'),
+            chance: n('chance'),
+            ties: c('ties'),
+            tenuto: c('tenuto'),
+            slurs: c('slurs'),
+        };
     }
-    function nextPitch() {
-        const k = pool.length;
-        if (k < 2) return pool[0];
-        if (v('pattern') === 'random') {
-            let j = rand(k - 1);
-            if (j >= idx) j++;
-            idx = j;
-        } else if (v('pattern') === 'up') idx = (idx + 1) % k;
-        else if (v('pattern') === 'down') idx = (idx + k - 1) % k;
-        else {
-            if (idx === k - 1) {
-                dir = -1;
-                steps = 0;
-            } else if (idx === 0) {
-                dir = 1;
-                steps = 0;
-            } else if (v('pattern') === 'walk' && steps >= limit) {
-                dir = -dir;
-                steps = 0;
-                limit = 2 + rand(6);
-            }
-            idx += dir;
-            steps++;
-        }
-        return pool[idx];
-    }
-    function chooseDuration(b, end) {
-        const allowed = durs.filter((d) => d <= end - b && (d >= 1 ? b % 1 === 0 : b % d === 0));
-        return allowed.length ? allowed[rand(allowed.length)] : [2, 1, 0.5, 0.25].find((d) => d <= end - b);
-    }
-    function mixedPlan(number) {
-        const rate = n('mixFrequency');
-        if (Math.floor(((number + 1) * rate) / 100) === Math.floor((number * rate) / 100)) return null;
-        const placement = v('mixPlacement');
-        const count = n('mixCount') || 1;
-        function pickSlots(length) {
-            const available = Array.from({ length }, (_, i) => i);
-            if (placement === 'start') return available.slice(0, count);
-            if (placement === 'end') return available.slice(-count);
-            return Array.from({ length: count }, () => available.splice(rand(available.length), 1)[0]).sort(
-                (a, b) => a - b
-            );
-        }
-        const slots = [];
-        if (v('mixLength') === 'rhythm') {
-            // Reserve whole beats for changes. Subdivide unselected beats for the melody.
-            const shortest = Math.max(1, Math.min(...durs));
-            const groups = [];
-            for (let b = 0; b < M;) {
-                const reserve = Math.max(0, count - groups.length - 1) * shortest;
-                const d = Math.max(1, chooseDuration(b, M - reserve));
-                groups.push({ b, d });
-                b += d;
-            }
-            const chosen = pickSlots(groups.length);
-            for (const [i, group] of groups.entries()) {
-                if (chosen.includes(i)) slots.push({ ...group, chord: true });
-                else
-                    for (let b = group.b; b < group.b + group.d;) {
-                        const d = chooseDuration(b, group.b + group.d);
-                        slots.push({ b, d });
-                        b += d;
-                    }
-            }
-        } else {
-            const length = v('mixLength') === 'bar' ? M : n('mixLength');
-            // Choose distinct beats, then expand each chord to its requested length.
-            const starts = pickSlots(M - count * (length - 1)).map((start, i) => start + i * (length - 1));
-            for (let b = 0; b < M;) {
-                const chord = starts.includes(b);
-                const d = chord ? length : chooseDuration(b, starts.find((start) => start > b) ?? M);
-                slots.push({ b, d, chord });
-                b += d;
-            }
-        }
-        return slots;
-    }
+
     function scrollHoldsEnabled() {
         return (
             (v('mode') === 'vertical' || v('mode') === 'shuffle') &&
@@ -1577,145 +1260,17 @@
         }
         return true;
     }
-    /** Generate one measure on demand. Use barAt() for reads so revisiting a bar never advances the pattern. */
+    /** Use barAt() for reads so revisiting a bar never advances the exercise. */
     function makeBar() {
-        const number = generated++;
-        const notes = chordPractice() || pianoChords() ? makeChordNotes(number) : makeMelodyNotes(number);
-        bars.set(number, { number, notes });
-    }
-
-    function makeChordNotes(number) {
-        const piano = pianoChords(),
-            acc = new Map();
-        const notes = [],
-            duration = chordLength(v(piano ? 'pianoDuration' : 'chordDuration'), M);
-        for (let local = 0; local < M; local += duration) {
-            const event = (piano ? pianoEvent : chordEvent)(
-                nextChord(),
-                number,
-                local,
-                Math.min(duration, M - local),
-                acc
-            );
-            events.push(event);
-            notes.push(event);
-        }
-        return notes;
-    }
-
-    function makeMelodyNotes(number) {
-        const notes = [],
-            acc = new Map();
-        const plan = mixedPractice() ? mixedPlan(number) : null;
-        // Start with a pitch. A rest occupies the whole measure without advancing the pitch pattern.
-        const hold = !plan && needsScrollHold(number);
-        const restChance = n('restChance');
-        const requireRest = hold && !(M === 4 && durs.includes(4));
-        if (!plan && number > 0 && restChance && (requireRest || Math.random() < restChance / 100)) {
-            const rest = { i: events.length, rest: true, d: M, b: number * M, local: 0, measure: number };
-            events.push(rest);
-            return [rest];
-        }
-        let b = 0;
-        while (b < M) {
-            const slot = plan?.find((item) => item.b === b);
-            if (slot?.chord) {
-                lastMixedChord = nextChord(mixedChordIndex++, lastMixedChord);
-                const chord = (pianoMixed() ? pianoEvent : mixedChord)(lastMixedChord, number, b, slot.d, acc);
-                notes.push(chord);
-                events.push(chord);
-                b += slot.d;
-                continue;
-            }
-            const d = hold ? M : (slot?.d ?? chooseDuration(b, M));
-            appendMelodyNote(number, b, d, notes, acc);
-            b += d;
-        }
-        if (c('slurs')) addSlurs(notes);
-        return notes;
-    }
-
-    function melodyPitch(p, tie) {
-        let a = p.a;
-        if (!tie && v('key') !== 'Chromatic' && c('accidentals') && Math.random() < n('chance') / 100)
-            a = a ? 0 : Math.random() < 0.5 ? 1 : -1;
-        if (guitar() && a !== p.a && !positionsFor(midi(p.d) + a, n('minFret'), fretCeiling()).length) a = p.a;
-        return { d: p.d, a, m: midi(p.d) + a };
-    }
-
-    /** Repeated sixteenths can extend the preceding event. Callers still advance by the requested duration. */
-    function appendMelodyNote(number, b, d, notes, acc) {
-        const i = events.length;
-        const prev = notes.at(-1);
-        const tie = !!(
-            c('ties') &&
-            prev?.p &&
-            !prev.tieFrom &&
-            prev.d !== 0.25 &&
-            d !== 0.25 &&
-            Math.random() < 0.18
-        );
-        const p = tie ? prev.p : i === 0 || (mixedPractice() && !melodyStarted) ? pool[idx] : nextPitch();
-        melodyStarted = true;
-        const pitch = melodyPitch(p, tie);
-        if (prev?.p && prev.d === 0.25 && d === 0.25 && prev.p.m === pitch.m) {
-            prev.d = 0.5;
-            prev.tieTo = false;
-            acc.set(pitch.d, pitch.a);
-            return;
-        }
-        if (guitar()) Object.assign(pitch, tie ? prev.p : nextPosition(pitch.m));
-        const e = {
-            i,
-            p: pitch,
-            d,
-            b: number * M + b,
-            local: b,
-            measure: number,
-            accidental: writtenAccidental(pitch.d, pitch.a, acc),
-            tieFrom: tie,
-            tieTo: false,
-            slurEnd: null,
-            legato: false,
-            tenuto: !tie && c('tenuto') && Math.random() < 0.25,
-        };
-        if (tie) {
-            prev.tieTo = true;
-            prev.tenuto = false;
-        }
-        notes.push(e);
-        events.push(e);
-    }
-
-    function addSlurs(notes) {
-        for (let j = 0; j < notes.length - 1; j++) {
-            if (Math.random() > 0.32) continue;
-            let k = j + 1;
-            while (
-                k < Math.min(notes.length, j + 3) &&
-                notes[j].p &&
-                notes[k].p &&
-                bottom(notes[k]) === bottom(notes[j]) &&
-                !notes[k].tieFrom &&
-                !notes[k].tieTo &&
-                !notes[k - 1].tieFrom &&
-                !notes[k - 1].tieTo &&
-                notes[k].p.m !== notes[k - 1].p.m
-            )
-                k++;
-            if (k - j >= 2) {
-                notes[j].slurEnd = notes[k - 1].i;
-                for (let q = j; q < k - 1; q++) notes[q].legato = true;
-                j = k - 1;
-            }
-        }
+        const bar = generator.nextBar();
+        bars.set(bar.number, bar);
     }
     function barAt(m) {
         if (loadedSection)
             return bars.get(
                 ((m % loadedSection.bars.length) + loadedSection.bars.length) % loadedSection.bars.length
             );
-        while (generated <= m) makeBar();
+        while (bars.size <= m) makeBar();
         return bars.get(m);
     }
     function get(i) {
@@ -3643,7 +3198,11 @@
                 !loadedSection &&
                 v('key') !== 'Chromatic' &&
                 pool.length &&
-                pool.every((p) => !inScale(p.d) || p.a !== keyAcc(p.d));
+                pool.every(
+                    (p) =>
+                        !inScale(p.d, v('key'), isPentatonic() ? v('guitarScale') : null) ||
+                        p.a !== keyAcc(p.d, v('key'))
+                );
             $('guitarRange').textContent = outsideKey
                 ? 'No notes in this key are available at this fret. Playing chromatically. Widen the fret range to use the key.'
                 : 'Frets ' +
@@ -4200,7 +3759,8 @@
         pageLoops.clear();
         scrollLoop = null;
         setRepeatMode(entry !== null);
-        generated = 0;
+        generator = null;
+        pool = [];
         events = [];
         bars.clear();
         resetScoreView();
@@ -4212,23 +3772,14 @@
         beat = 60 / n('tempo');
         pos = loopStart();
         syncMixedOptions();
-        buildPool();
-        initializePitchPattern();
+        generator = createGenerator(exerciseSettings(), { needsScrollHold });
+        events = generator.events;
+        pool = generator.pool;
+        if (guitar()) $('range').value = pool[0].d + ',' + pool.at(-1).d;
         get(0);
         refreshScore();
     }
 
-    function initializePitchPattern() {
-        idx = v('pattern') === 'down' ? pool.length - 1 : 0;
-        if (isPentatonic() && ['up', 'down', 'scale'].includes(v('pattern'))) {
-            const tonic = (p) => letters[p.d % 7] === scaleRoot()[0];
-            const start = v('pattern') === 'down' ? pool.findLastIndex(tonic) : pool.findIndex(tonic);
-            if (start >= 0) idx = start;
-        }
-        dir = v('pattern') === 'down' ? -1 : 1;
-        steps = 0;
-        limit = 2 + rand(6);
-    }
     function tick(t) {
         if (!running && !countIn) return;
         if (lastFrame && t - lastFrame > 3000) {
@@ -4933,14 +4484,13 @@
 
     /** Apply the saved settings first. Chord voicings and accidentals depend on the active instrument and key. */
     function restorePassageBars(savedBars) {
+        const createChord = createChordBuilder(exerciseSettings(), events);
         const remap = new Map(),
             pendingSlurs = [];
         for (const bar of savedBars) {
             const measureAccidentals = new Map();
             const notes = bar.notes.map((note) => {
                 if (note.chord) {
-                    const createChord =
-                        pianoChords() || pianoMixed() ? pianoEvent : mixedPractice() ? mixedChord : chordEvent;
                     const chord = createChord(note.chord, bar.number, note.local, note.d, measureAccidentals);
                     events.push(chord);
                     return chord;
@@ -4965,7 +4515,6 @@
             bars.set(bar.number, { number: bar.number, notes });
         }
         remapSlurEndpoints(pendingSlurs, remap);
-        generated = savedBars.length;
     }
 
     function selectPassageLoop(barCount) {
@@ -5003,6 +4552,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.10', 'Separated exercise generation and music theory from the interface for independent testing.'],
         [
             '1.36.9',
             'Separated score generation, playback, settings and passage handling into documented functions.',
