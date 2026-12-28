@@ -19,6 +19,14 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 For a rhythm exercise, add eighth notes and choose **Display → Below the staff → Rhythm counts**. Count *1 & 2 & 3 & 4 &* while keeping the numbers on the metronome clicks. A label such as *2–3* means to hold the note through both beats.
 
+## Piano chords
+
+Choose **Settings → Instrument → Piano**, then set **Piano practice** to **Chords**. Start with C major (C, E, G). Select **Audio → Sound source → Sampled instrument** to hear all three piano notes together. Tap a chord to hear it again.
+
+Choose one triad, all major or minor triads, or all 24 in order or shuffled. Chords change every measure, every two beats or every beat. In 3/4, changing every two beats places chords on beats 1 and 3. Select **Display → Below the staff → Note names** to see the three pitches.
+
+All triads are in root position at concert pitch. Treble places roots from C4 to B4 and bass from G2 to F♯3. On grand staff, roots from C through F♯ use treble and G through B use bass. Switch back to **Single notes** for melody range and key settings.
+
 ## Guitar practice
 
 ### Chords

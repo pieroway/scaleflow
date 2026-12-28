@@ -126,6 +126,14 @@ assert.deepEqual(frequencies(attacks('bounce')), [110,165,220,262,330,262,220,16
 assert.deepEqual(frequencies(attacks('bounce', am.d * state.beat * .92 - 1)), [330,262,220,165]);
 
 const banks = JSON.parse(fs.readFileSync('samples/manifest.json', 'utf8'));
+// A piano triad ignores both guitar patterns and the single-note transposition.
+Object.assign(settings, { inst: 'piano', chordStyle: 'sixteenth', mixStrum: 'sixteenth' });
+state.sampleBank.set('piano', banks.piano.map(({ midi }) => ({ midi, buffer: { duration: 3, midi } })));
+const startTriad = nodes.length;
+playAlong({ b: 0, local: 0, d: 2, piano: true, chord: 'C', pitches: [60,64,67].map(m => ({ m })) }, .1);
+const triadVoices = nodes.slice(startTriad);
+assert.equal(new Set(triadVoices.map(node => node.startAt)).size, 1);
+assert.deepEqual(triadVoices.map(node => Math.round(node.buffer.midi + 12 * Math.log2(node.playbackRate.value))), [60,64,67]);
 for (const inst of ['acoustic', 'classical', 'electric']) {
     settings.inst = inst;
     state.sampleBank.set(inst, banks[inst].map(entry => {
