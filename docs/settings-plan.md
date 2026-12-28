@@ -1,5 +1,9 @@
 # ScaleFlow settings reorganization
 
+## Settings levels preview
+
+Open the [interactive comparison](settings-levels.html) or [full screenshot](screenshots/settings-levels.png). On desktop, change an instrument or practice mode in any column to update all three. Select a level to try a single drawer. On phones, switch levels at the top. The preview shares choices until you reload and leaves the app untouched.
+
 Proposal for review. No app behavior changes in this planning step. The [piano chord roadmap](piano-chord-roadmap.md) is parked separately.
 
 Open the [interactive settings mockup](settings-mockup.html) to switch between Overview and Drawer. All sections start expanded. The [Classic piano preview](screenshots/settings-piano-expanded.png) and [Grayscale guitar preview](screenshots/settings-guitar-expanded.png) show two example configurations. Playback, shuffle preview and session actions are illustrative.
