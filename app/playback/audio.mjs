@@ -1,4 +1,4 @@
-import { chordSteps } from './music/theory.mjs?v=1.36.10';
+import { chordSteps } from '../music/theory.mjs?v=1.36.10';
 
 // The audio context is unlocked by user interaction, often after this module is initialized.
 // Read it from the live session so voices always use the current context.

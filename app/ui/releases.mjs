@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.36.14', 'Organized the app modules by responsibility to simplify future updates.'],
     ['1.36.13', 'Centralized practice session state and how settings are saved and restored.'],
     ['1.36.12', 'The metronome follows a non-repeating song or passage through its final beat at any tempo.'],
     ['1.36.11', 'The test suite now imports the same modules used by the browser.'],

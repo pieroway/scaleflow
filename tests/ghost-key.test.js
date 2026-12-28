@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createPractice } = require('../app/practice.mjs');
+const { createPractice } = require('../app/music/practice.mjs');
 
 let key = 'G',
     checked = true;

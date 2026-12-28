@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createPages } = require('../app/pages.mjs');
-const { createLayout } = require('../app/layout.mjs');
+const { createPages } = require('../app/display/pages.mjs');
+const { createLayout } = require('../app/score/layout.mjs');
 const drawn = [];
 const paper = { clientWidth: 1800, clientHeight: 180 };
 const state = {

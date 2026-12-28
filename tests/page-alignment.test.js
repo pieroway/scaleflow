@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createPages } = require('../app/pages.mjs');
+const { createPages } = require('../app/display/pages.mjs');
 const settings = { systems: '2', spacing: 'equal' };
 const widths = [170, 180, 380, 170, 170, 170];
 const marks = [];

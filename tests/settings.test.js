@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createLevels, createMixControls } = require('../app/settings.mjs');
+const { createLevels, createMixControls } = require('../app/settings/controls.mjs');
 function select(value, choices) {
     return {
         value,

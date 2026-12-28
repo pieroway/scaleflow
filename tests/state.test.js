@@ -2,8 +2,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createSession } = require('../app/state.mjs');
-const { createControls } = require('../app/settings.mjs');
-const { createStorage } = require('../app/storage.mjs');
+const { createControls } = require('../app/settings/controls.mjs');
+const { createStorage } = require('../app/settings/storage.mjs');
 
 test('sessions own their mutable settings, exercise and playback data', () => {
     const first = createSession();

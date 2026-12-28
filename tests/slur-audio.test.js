@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createAudio } = require('../app/audio.mjs');
+const { createAudio } = require('../app/playback/audio.mjs');
 const events = [60, 62, 64].map((m, i) => ({ i, b: i, d: 1, p: { m }, legato: i < 2 }));
 const nodes = [];
 function voice() {

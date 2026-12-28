@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createFollow } = require('../app/scroll.mjs');
+const { createFollow } = require('../app/display/scroll.mjs');
 const shuffles = [];
 const state = {
     scrollHoldsEnabled: () => false,

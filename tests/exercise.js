@@ -4,10 +4,10 @@ const theory = require('../app/music/theory.mjs');
 
 // Keep the layout fixtures on the same event objects as the real generator.
 module.exports = function exercise(state, settings) {
-    Object.assign(state, require('../app/practice.mjs').createPractice(state));
-    Object.assign(state, require('../app/layout.mjs').createLayout(state, state));
-    state.isRed = require('../app/renderer.mjs').createHighlight(state);
-    Object.assign(state, require('../app/notation.mjs').createNotation(state, state));
+    Object.assign(state, require('../app/music/practice.mjs').createPractice(state));
+    Object.assign(state, require('../app/score/layout.mjs').createLayout(state, state));
+    state.isRed = require('../app/score/renderer.mjs').createHighlight(state);
+    Object.assign(state, require('../app/score/notation.mjs').createNotation(state, state));
     let generator;
     function startExercise() {
         const piano = settings.inst === 'piano';

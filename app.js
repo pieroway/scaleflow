@@ -1,5 +1,4 @@
 import { createSession, settingsLevels, defaultPage } from './app/state.mjs?v=1.36.13';
-('use strict');
 import {
     letters,
     sh,
@@ -21,19 +20,19 @@ import {
     inScale,
 } from './app/music/theory.mjs?v=1.36.10';
 import { createGenerator, createChordBuilder } from './app/music/generation.mjs?v=1.36.10';
-import { createPractice } from './app/practice.mjs?v=1.36.11';
-import { createControls, createLevels, createMixControls } from './app/settings.mjs?v=1.36.13';
-import { createPlayhead, createPlaybackStart, createTransport } from './app/playback.mjs?v=1.36.12';
-import { createScheduler } from './app/scheduler.mjs?v=1.36.12';
-import { createViewport } from './app/viewport.mjs?v=1.36.12';
-import { createRenderer, createHighlight } from './app/renderer.mjs?v=1.36.12';
-import { createLayout } from './app/layout.mjs?v=1.36.11';
-import { createNotation } from './app/notation.mjs?v=1.36.11';
-import { createPages } from './app/pages.mjs?v=1.36.11';
-import { createAudio } from './app/audio.mjs?v=1.36.11';
-import { createHolds, createFollow, createDisplay } from './app/scroll.mjs?v=1.36.12';
-import { presets, validSavedSection, remapSlurEndpoints } from './app/passages.mjs?v=1.36.11';
-import { createStorage } from './app/storage.mjs?v=1.36.13';
+import { createPractice } from './app/music/practice.mjs?v=1.36.14';
+import { createControls, createLevels, createMixControls } from './app/settings/controls.mjs?v=1.36.14';
+import { createPlayhead, createPlaybackStart, createTransport } from './app/playback/transport.mjs?v=1.36.14';
+import { createScheduler } from './app/playback/scheduler.mjs?v=1.36.14';
+import { createViewport } from './app/display/viewport.mjs?v=1.36.14';
+import { createRenderer, createHighlight } from './app/score/renderer.mjs?v=1.36.14';
+import { createLayout } from './app/score/layout.mjs?v=1.36.14';
+import { createNotation } from './app/score/notation.mjs?v=1.36.14';
+import { createPages } from './app/display/pages.mjs?v=1.36.14';
+import { createAudio } from './app/playback/audio.mjs?v=1.36.14';
+import { createHolds, createFollow, createDisplay } from './app/display/scroll.mjs?v=1.36.14';
+import { presets, validSavedSection, remapSlurEndpoints } from './app/library/passages.mjs?v=1.36.14';
+import { createStorage } from './app/settings/storage.mjs?v=1.36.14';
 import {
     featureNames,
     historyVersion,
@@ -42,8 +41,8 @@ import {
     releasesBetween,
     changesBetween,
     minorHistory,
-} from './app/releases.mjs?v=1.36.13';
-import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
+} from './app/ui/releases.mjs?v=1.36.14';
+import { songBook, songMelody } from './app/library/songs.mjs?v=1.36.14';
 /*
  * ScaleFlow keeps one active score. Generated exercises grow on demand, while songs
  * and saved passages supply a fixed set of bars. Both use the same event objects

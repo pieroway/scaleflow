@@ -1,4 +1,4 @@
-import { patternSlots } from './music/theory.mjs?v=1.36.10';
+import { patternSlots } from '../music/theory.mjs?v=1.36.10';
 
 export function createHighlight(session) {
     return function isRed(event) {

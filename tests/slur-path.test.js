@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createSlurPath } = require('../app/notation.mjs');
+const { createSlurPath } = require('../app/score/notation.mjs');
 const slurPath = createSlurPath({
     pitchY: (e) => e.y,
     bottom: () => 30,

@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createStorage } = require('../app/storage.mjs');
-const { remapSlurEndpoints } = require('../app/passages.mjs');
+const { createStorage } = require('../app/settings/storage.mjs');
+const { remapSlurEndpoints } = require('../app/library/passages.mjs');
 
 function reload(selected, ids) {
     const noop = () => {};

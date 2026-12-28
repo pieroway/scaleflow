@@ -16,7 +16,7 @@ export default [
         },
     },
     {
-        files: ['app/*.mjs'],
+        files: ['app/**/*.mjs'],
         languageOptions: {
             globals: { fetch: 'readonly', performance: 'readonly', clearTimeout: 'readonly', console: 'readonly' },
         },

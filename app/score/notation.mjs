@@ -1,4 +1,4 @@
-import { sigs, chordSteps, chordLibrary, chordLength } from './music/theory.mjs?v=1.36.10';
+import { sigs, chordSteps, chordLibrary, chordLength } from '../music/theory.mjs?v=1.36.10';
 
 export function createSlurPath(api) {
     function slurPath(group, B, stems) {

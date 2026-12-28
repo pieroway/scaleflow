@@ -16,4 +16,4 @@ for (const file of files) {
     }
 }
 assert.ok(files.has('app/music/generation.mjs'));
-assert.ok(files.has('app/songs.mjs'));
+assert.ok(files.has('app/library/songs.mjs'));

@@ -14,7 +14,7 @@ import {
     midi,
     positionsFor,
     strumStyles,
-} from './music/theory.mjs?v=1.36.10';
+} from '../music/theory.mjs?v=1.36.10';
 
 const presets = {
     piano: ['Piano', 'treble', '28,35', 0, 'pure'],

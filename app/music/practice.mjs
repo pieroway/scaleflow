@@ -6,7 +6,7 @@ import {
     accidentalFor,
     letters,
     sym,
-} from './music/theory.mjs?v=1.36.10';
+} from './theory.mjs?v=1.36.10';
 
 export function createPractice(api) {
     const guitar = () => Object.hasOwn(guitarNames, api.v('inst'));

@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { validSavedSection } = require('../app/passages.mjs');
+const { validSavedSection } = require('../app/library/passages.mjs');
 const settings = { inst: 'acoustic', pattern: 'up', chance: 100, fingering: 'full', guitarScale: 'normal' };
 const state = {
     v: (id) => settings[id],

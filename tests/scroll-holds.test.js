@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createHolds } = require('../app/scroll.mjs');
+const { createHolds } = require('../app/display/scroll.mjs');
 const { createGenerator } = require('../app/music/generation.mjs');
 
 function generate(mode, whole, rests, M = 4, height = 400) {

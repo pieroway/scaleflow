@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createPlayhead } = require('../app/playback.mjs');
+const { createPlayhead } = require('../app/playback/transport.mjs');
 const notes = [0, 1, 2].map((b, i) => ({ b, i, d: 1 }));
 const state = {
     active: -1,
@@ -11,7 +11,7 @@ const state = {
     v: (id) => (id === 'audio' ? 'along' : undefined),
 };
 const { updateActive } = createPlayhead(state, state);
-const isRed = require('../app/renderer.mjs').createHighlight(state);
+const isRed = require('../app/score/renderer.mjs').createHighlight(state);
 
 for (const [beat, expected] of [
     [-1, []],

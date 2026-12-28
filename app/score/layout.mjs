@@ -1,4 +1,4 @@
-import { chordLength } from './music/theory.mjs?v=1.36.10';
+import { chordLength } from '../music/theory.mjs?v=1.36.10';
 
 export function createLayout(session, api) {
     function weights(bar) {

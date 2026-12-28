@@ -1,8 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createPractice } = require('../app/practice.mjs');
-const { createNotation } = require('../app/notation.mjs');
-const { createHighlight } = require('../app/renderer.mjs');
+const { createPractice } = require('../app/music/practice.mjs');
+const { createNotation } = require('../app/score/notation.mjs');
+const { createHighlight } = require('../app/score/renderer.mjs');
 const settings = { clef: 'grand', key: 'G', range: '21,35', scoreLabels: 'names' };
 const state = { v: (id) => settings[id], M: 4, active: 0, manual: new Map(), c: () => false };
 Object.assign(state, createPractice(state), { isRed: createHighlight(state) });

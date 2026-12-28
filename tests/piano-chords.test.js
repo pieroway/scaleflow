@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { validSavedSection } = require('../app/passages.mjs');
+const { validSavedSection } = require('../app/library/passages.mjs');
 const { midi } = require('../app/music/theory.mjs');
 const settings = {
     inst: 'piano',

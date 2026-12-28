@@ -1,8 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { createScheduler } = require('../app/scheduler.mjs');
-const { createPlayhead, createTransport } = require('../app/playback.mjs');
+const { createScheduler } = require('../app/playback/scheduler.mjs');
+const { createPlayhead, createTransport } = require('../app/playback/transport.mjs');
 
 test('non-repeating passages end on the same metronome beat at every tempo', () => {
     for (const bpm of [40, 60, 120, 180]) {

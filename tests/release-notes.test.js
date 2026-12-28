@@ -15,7 +15,7 @@ const {
     historyVersion,
     legacyPatches,
     featureNames,
-} = require('../app/releases.mjs');
+} = require('../app/ui/releases.mjs');
 assert.equal(releaseNotes[0][0], current, 'Add release notes for the current version');
 assert.equal(worker.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/)[1], current);
 for (const asset of ['style.css', 'app.js']) assert.ok(html.includes(asset + '?v=' + current));

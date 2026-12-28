@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { rhythmCount: count } = require('../app/notation.mjs');
+const { rhythmCount: count } = require('../app/score/notation.mjs');
 
 assert.deepEqual(
     [0, 0.25, 0.5, 0.75, 1].map((local) => count({ local, d: 0.25 })),

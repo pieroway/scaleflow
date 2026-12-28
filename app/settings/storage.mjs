@@ -1,4 +1,4 @@
-import { defaultPage, defaultRange, settingsLevels } from './state.mjs?v=1.36.13';
+import { defaultPage, defaultRange, settingsLevels } from '../state.mjs?v=1.36.13';
 const settingsKey = 'scaleflow.settings.v1';
 export function createStorage(session, api) {
     function refreshSavedSections(selected = api.$('savedSection').value) {

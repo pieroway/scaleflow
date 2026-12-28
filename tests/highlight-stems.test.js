@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createNotation } = require('../app/notation.mjs');
-const { createHighlight } = require('../app/renderer.mjs');
+const { createNotation } = require('../app/score/notation.mjs');
+const { createHighlight } = require('../app/score/renderer.mjs');
 const state = {
     tabMode: () => 'standard',
     active: 0,

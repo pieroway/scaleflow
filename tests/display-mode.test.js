@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createDisplay } = require('../app/scroll.mjs');
-const { createPlaybackStart } = require('../app/playback.mjs');
+const { createDisplay } = require('../app/display/scroll.mjs');
+const { createPlaybackStart } = require('../app/playback/transport.mjs');
 const noop = () => {};
 const state = {
     pos: 96 * 4 + 2.5,
