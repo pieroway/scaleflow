@@ -2761,13 +2761,13 @@
         picker.value = selected;
         picker.title = loadedSection.name;
     }
-    function refreshSavedSections() {
+    function refreshSavedSections(selected = $('savedSection').value) {
         refreshMusicPicker();
         const source = $('musicSource').querySelector('option[value="saved"]');
         source.disabled = !savedSections.length;
         source.textContent = savedSections.length || (loadedSection && !loadedSection.library)
             ? 'Saved passages' : 'Saved passages (none saved)';
-        const selectEl = $('savedSection'), selected = selectEl.value;
+        const selectEl = $('savedSection');
         selectEl.replaceChildren(new Option(savedSections.length ? 'Choose a saved passage' : 'No saved passages', ''));
         for (const section of savedSections) {
             const count = section.bars.length, label = count === 1 ? 'bar' : 'bars';
@@ -2778,14 +2778,14 @@
         $('loadSection').disabled = $('deleteSection').disabled = !savedSectionsReady || !selectEl.value;
         $('saveSection').disabled = !savedSectionsReady || !loop;
     }
-    function readSavedSections() {
+    function readSavedSections(selected) {
         try {
             const raw = localStorage.getItem(savedSectionsKey);
             const entries = raw ? JSON.parse(raw) : [];
             if (!Array.isArray(entries) || !entries.every(validSavedSection)) throw Error('Saved section data is invalid.');
             savedSections = entries;
             savedSectionsReady = true;
-            refreshSavedSections();
+            refreshSavedSections(selected);
             return true;
         } catch (error) {
             savedSections = [];
@@ -3060,6 +3060,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.6', 'Reloading the app now preserves your last saved passage selection.'],
         ['1.36.5', 'Desktop dropdown arrows now match the inset of the text on the left.'],
         ['1.36.4', 'Desktop dropdown arrows now sit 15 pixels from the right edge.'],
         ['1.36.3', 'Desktop dropdown arrows now sit farther from the right edge in both themes.'],
@@ -3388,7 +3389,7 @@
             pageDisplaySettings = { barsper: pageBars, systems: pageSystems };
             for (const [id, val] of Object.entries(values)) {
                 const el = $(id);
-                if (!el || ['range', 'mode', 'barsper', 'systems', 'showHints'].includes(id)) continue;
+                if (!el || ['range', 'mode', 'barsper', 'systems', 'showHints', 'savedSection'].includes(id)) continue;
                 if (el.type === 'checkbox') el.checked = !!val;
                 else if (el.tagName === 'SELECT') {
                     if ([...el.options].some(o => o.value === String(val))) el.value = val;
@@ -3403,6 +3404,8 @@
             for (const header of sectionHeaders) setSection(header, s.expandedSections?.[header.id] !== false);
             $('syncSettings').open = s.syncOpen !== false;
             updateSectionToggle();
+            // Passage options are populated separately after settings restoration.
+            return values.savedSection;
         } catch (error) {
             console.error('Unable to restore settings', error);
         }
@@ -3511,5 +3514,5 @@
     });
     $('barsper').addEventListener('change', reflowDisplay);
     for (const id of ['mixDiagrams', 'notation', 'spacing', 'beams', 'largeHighlight', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = $('accent').parentElement.hidden = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
-    ranges('28,35', true); setSettingsLevel('Beginner'); restore(); applyTheme(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
+    ranges('28,35', true); setSettingsLevel('Beginner'); const savedPassageId = restore(); applyTheme(); describe(); readSavedSections(savedPassageId); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();
