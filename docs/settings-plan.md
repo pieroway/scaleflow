@@ -64,10 +64,9 @@ Leave tempo and Start/Pause on the main screen. Keep Repeat and Save / Load in t
 
 ## Implementation sequence if approved
 
-1. **Preserve settings first.** Give each section a stable key in `app.js`. The current `expanded` array and old `tab` value identify sections by index. Migrate by old name before reordering. Map Display to Layout, Instrument to the active Melody or Chords section, Practice to Melody when present, Rhythm to Rhythm, Engraving to Notation, Audio to Sound, and Sync to Sound with Audio sync open. Preserve collapsed states, existing control IDs, values, saved passages and page preferences. Keep the current storage key.
-2. **Move setup and exercise controls.** Refactor the markup built by `groups` and visibility in `describe()`. Reuse existing controls and event handlers. Replace positional assumptions such as hiding the whole section containing measure spacing. Verify every instrument and practice mode before adding summaries.
-3. **Move layout, notation and sound.** Use small subheadings and short descriptions. Preserve Classic and Grayscale styling, mobile drawer behavior, scroll position, keyboard focus, accessible names and expand/collapse for visible sections only. Opening a section must never generate new music.
-4. **Test and document.** Check the tasks above on desktop and phone in both themes, with old settings and fresh defaults. Switch between instruments and load saved exercises. Check playback, repeat, page history and offline reload. Update Help paths, README screenshots, release notes and cache versions as features ship. Commit each meaningful change separately.
+1. **Move setup and exercise controls.** Refactor the markup built by `groups` and visibility in `describe()`. Reuse existing controls and event handlers. Replace positional assumptions such as hiding the whole section containing measure spacing. Verify every instrument and practice mode before adding summaries.
+2. **Move layout, notation and sound.** Use small subheadings and short descriptions. Preserve Classic and Grayscale styling, mobile drawer behavior, scroll position, keyboard focus, accessible names and expand/collapse for visible sections only. Opening a section must never generate new music.
+3. **Test and document.** Check the tasks above on desktop and phone in both themes, starting from fresh defaults. Switch between instruments, save an exercise and reload it. Check playback, repeat, page history and offline reload. Update Help paths, README screenshots, release notes and cache versions as features ship. Commit each meaningful change separately.
 
 ## Review criteria
 
