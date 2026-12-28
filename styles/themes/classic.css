@@ -1,0 +1,22 @@
+/* Defaults also apply to the static settings mockups. */
+:root {
+    --accent: #176a70;
+    --border: #ced9da;
+    --surface: #f8faf9;
+    --ink: #18333b;
+    --canvas: #edf2f2;
+    --focus: #4e9ca3;
+    --muted: #526b70;
+    --paper-border: #c9d4d5;
+    --notation: #20262a;
+    --highlight: #d02030;
+    --grip: #83999c;
+    --grip-label: #60797d;
+    --section-open: #e1eeec;
+    --section-ink: #15575d;
+    --section-border: #9fb4b6;
+    --version-text: #929b9d;
+    --selection: #16837c;
+    --countdown: #126c67;
+    --dialog-shadow: #10292f40;
+}

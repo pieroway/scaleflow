@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.36.18', 'Organized Classic and Grayscale styles separately while keeping saved theme preferences.'],
     ['1.36.17', 'Simplified exercise generation and range settings and expanded offline checks.'],
     ['1.36.16', 'Standardized module interfaces and added checks for conflicting controls at startup.'],
     ['1.36.15', 'Separated app startup from settings, navigation, practice and playback controls.'],

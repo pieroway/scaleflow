@@ -1,0 +1,154 @@
+.paper {
+    background: white;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid var(--paper-border);
+    border-radius: 9px;
+    overflow: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+#stage {
+    position: relative;
+    overflow: hidden;
+    perspective: 1100px;
+    flex: none;
+    width: 100%;
+    background: white;
+}
+svg {
+    display: block;
+    background: white;
+    width: 100%;
+    height: auto;
+}
+.old {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+.note {
+    color: var(--notation);
+    cursor: pointer;
+}
+.rest {
+    color: var(--notation);
+}
+.note.red,
+.rest.red {
+    color: var(--highlight);
+}
+.chordStack,
+.chordSymbol {
+    font-weight: 650;
+}
+.chordDiagram {
+    font-weight: 700;
+}
+.patternStep {
+    color: #303030;
+}
+.patternStep rect {
+    fill: transparent;
+}
+.patternStep.current {
+    color: white;
+}
+.patternStep.current rect {
+    fill: var(--highlight);
+}
+.tabStaff,
+.tabNote {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.tabStaff {
+    font-weight: 900;
+    fill: #111;
+}
+.tabNote [font-family='Bravura'] {
+    font-weight: normal;
+}
+.selectBars {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+.selectBars,
+.selectBars .note {
+    cursor: crosshair;
+}
+.barHit {
+    fill: transparent;
+    pointer-events: none;
+}
+.barHit.selectedBar {
+    fill: var(--selection);
+    fill-opacity: 0.16;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+}
+.repeatMark {
+    fill: transparent;
+    pointer-events: all;
+}
+.repeatMark.selected {
+    fill: var(--selection);
+    fill-opacity: 0.16;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+}
+#paper.horizontalScroll {
+    align-items: center;
+}
+#paper {
+    overflow: hidden;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+}
+#paper.verticalScroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overflow-anchor: none;
+    scrollbar-width: none;
+}
+#paper.verticalScroll svg {
+    touch-action: manipulation;
+}
+#paper.verticalScroll::-webkit-scrollbar {
+    display: none;
+}
+#playbackCue {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border: 2.5px solid var(--highlight);
+    border-radius: 50%;
+    background: rgba(208, 32, 48, 0.07);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+    pointer-events: none;
+}
+
+#countdown:not([hidden]) {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+    width: 1.45em;
+    height: 1.45em;
+    padding-bottom: var(--countdown-padding, 0.14em);
+    border-radius: 50%;
+    background: var(--countdown);
+    color: white;
+    font-size: clamp(28px, 7vmin, 56px);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 0 0 3px white;
+}

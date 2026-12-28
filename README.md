@@ -201,6 +201,12 @@ Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen 
 - Use `barAt(index)` for layout and `eventAt(index)` for playback. Both use zero-based indices and can extend generated music. For a fixed passage, bar lookup wraps and event lookup returns `null` at the end.
 - Use `reflowDisplay()` for layout changes that preserve the current beat. Use `resetExercise()` to replace the music. The playhead position is in beats, the audio clock is in seconds, and `session.beat` is seconds per beat.
 
+## Styles and themes
+
+[style.css](style.css) sets the load order for the app and settings mockups. [Classic](styles/themes/classic.css) defines the default palette. Shared rules in [styles](styles/) cover typography, layout, controls, settings, the score and responsive layouts. [Grayscale](styles/themes/grayscale.css) overrides the palette and selected controls.
+
+To add a theme, register its stable ID, label and browser color in [theme.mjs](app/ui/theme.mjs). Create `styles/themes/<id>.css` and scope overrides to `:root[data-theme='<id>']` or its descendants. Add the same versioned URL to the end of [style.css](style.css) and the offline list in [sw.js](sw.js). Keep those versions in sync when editing a stylesheet. Run `npm run check` to verify registration and caching.
+
 ## Project files and credits
 
 [app/main.mjs](app/main.mjs) connects the controls to the [browser modules](app/). Each practice session shares a [live state object](app/state.mjs) across rendering, playback and scrolling. Module factories receive their dependencies separately so tests can supply a small set of controls, a clock or a mock audio device. Import the relevant module directly in a test to exercise the same code as the browser.

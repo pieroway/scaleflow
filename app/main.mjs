@@ -1,9 +1,10 @@
+import { createTheme } from './ui/theme.mjs?v=1.36.18';
 import { connectModules } from './modules.mjs?v=1.36.16';
 import { createSession } from './state.mjs?v=1.36.13';
 import { createPractice } from './music/practice.mjs?v=1.36.14';
 import { createControls, createLevels } from './settings/controls.mjs?v=1.36.16';
 import { createElements } from './ui/elements.mjs?v=1.36.15';
-import { createSettingsForm } from './settings/form.mjs?v=1.36.17';
+import { createSettingsForm } from './settings/form.mjs?v=1.36.18';
 import { createDrawer } from './ui/drawer.mjs?v=1.36.16';
 import { createPagination } from './display/pagination.mjs?v=1.36.15';
 import { createRanges } from './settings/ranges.mjs?v=1.36.17';
@@ -11,10 +12,10 @@ import { createExercise } from './music/exercise.mjs?v=1.36.17';
 import { createTimeline, createPlaybackActions } from './playback/actions.mjs?v=1.36.16';
 import { createVisibility } from './settings/visibility.mjs?v=1.36.16';
 import { createHeader } from './ui/header.mjs?v=1.36.16';
-import { createHelp } from './ui/help.mjs?v=1.36.17';
+import { createHelp } from './ui/help.mjs?v=1.36.18';
 import { createNavigation } from './display/navigation.mjs?v=1.36.16';
 import { createCollection } from './library/collection.mjs?v=1.36.16';
-import { createSettingsEvents } from './settings/events.mjs?v=1.36.16';
+import { createSettingsEvents } from './settings/events.mjs?v=1.36.18';
 import { createScoreRenderer } from './score/setup.mjs?v=1.36.16';
 import { createAudioPipeline } from './playback/setup.mjs?v=1.36.16';
 import { createDisplayModes } from './display/setup.mjs?v=1.36.17';
@@ -50,6 +51,7 @@ const api = connectModules(createSession(), [
     createNavigation,
     createCollection,
     createSettingsEvents,
+    createTheme,
     createScoreRenderer,
     createAudioPipeline,
     createDisplayModes,

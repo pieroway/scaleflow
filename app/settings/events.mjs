@@ -25,15 +25,6 @@ export function createSettingsEvents(api) {
         returnToExercises,
     } = api;
     const hasOption = (id, value) => [...$(id).options].some((option) => option.value === String(value));
-    function applyTheme() {
-        const theme = v('theme');
-        document.documentElement.dataset.theme = theme;
-        document.querySelector('meta[name="theme-color"]').content = theme === 'grayscale' ? '#ededed' : '#153d49';
-    }
-    $('theme').addEventListener('change', () => {
-        applyTheme();
-        savePreferences();
-    });
     $('scrollSpacing').addEventListener('input', () => {
         $('scrollSpacingval').textContent = v('scrollSpacing') + '%';
         api.draw(true);
@@ -196,5 +187,5 @@ export function createSettingsEvents(api) {
         if (api.viewport.previewShuffle()) panel(false, true);
     });
 
-    return { hasOption, applyTheme, savePreferences };
+    return { hasOption, savePreferences };
 }

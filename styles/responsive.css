@@ -1,0 +1,363 @@
+.side #drawer {
+    top: var(--top);
+    bottom: 0;
+    left: auto;
+    right: 0;
+    height: auto;
+    max-height: none;
+    width: min(55%, 530px);
+    border-radius: 18px 0 0 18px;
+    transform: translateX(var(--travel, 105%));
+}
+.side.open #drawer {
+    transform: translateX(var(--travel, 0px));
+}
+.side .grip i {
+    height: 22px;
+    width: 4px;
+}
+.side header {
+    padding-top: 5px;
+}
+.side .brand h1 {
+    font-size: 18px;
+}
+.side .brand,
+.side .transport {
+    column-gap: 8px;
+}
+.side .transport {
+    margin: 4px 0;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+    header {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        column-gap: 14px;
+        align-items: center;
+    }
+    .status {
+        grid-column: 1/-1;
+    }
+    .brand .mark {
+        display: none;
+    }
+    .brand h1 {
+        font-size: 17px;
+    }
+    #heading {
+        font-size: 11px;
+    }
+    #settings {
+        font-size: 13px;
+        padding: 5px 11px;
+    }
+    .tempo label {
+        font-size: 11px;
+    }
+    .primary {
+        min-width: 86px;
+    }
+    #start {
+        min-width: 92px;
+    }
+    footer {
+        font-size: 11px;
+    }
+    #edge {
+        min-height: 36px;
+    }
+    #grip {
+        min-height: 24px;
+    }
+    .drawerTitle h2 {
+        font-size: 16px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #drawer,
+    #shade {
+        transition: none !important;
+    }
+}
+
+/* Match the desktop drawer, excluding the touch and short landscape layouts. */
+@media (min-width: 768px) and (not ((hover: none) and (pointer:coarse))) and (not ((orientation: landscape) and (max-height:500px) and (max-width:960px))) {
+    @media (forced-colors: none) {
+        select {
+            --select-inset: 12px;
+        }
+        select#musicPicker {
+            --select-inset: 8px;
+        }
+        select,
+        select#musicPicker {
+            appearance: none;
+            padding-left: var(--select-inset);
+            padding-right: calc(var(--select-inset) + 22px);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23333' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right var(--select-inset) center;
+        }
+    }
+    #fields {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-rows: max-content;
+        align-content: start;
+        padding-inline: 6px 14px;
+    }
+    #fields > .settingSection {
+        border-color: var(--section-border);
+    }
+    #fields > .settingSection,
+    #fields .fields,
+    #fields .grid2 {
+        min-width: 0;
+        max-width: 100%;
+    }
+    #fields :is(.fields, .grid2, .fieldGroup) > * {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    #fields input[type='range'] {
+        margin-inline: 0;
+    }
+    #settingsLevels {
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 380px) {
+    .drawerTitle {
+        gap: 6px;
+    }
+    .drawerTitle .hintToggle {
+        font-size: 13px;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #drawer .chevron,
+    #drawer .doubleChevron {
+        transition: transform 150ms ease;
+    }
+}
+@media (max-width: 767px),
+    (hover: none) and (pointer: coarse),
+    (orientation: landscape) and (max-height: 500px) and (max-width: 960px) {
+    #countdown {
+        --countdown-padding: 0.06em;
+    }
+    footer {
+        padding-bottom: 5px;
+    }
+    .side footer {
+        padding-bottom: 2px;
+    }
+    #guide .mobileTip {
+        display: revert;
+    }
+    #guide .desktopTip {
+        display: none;
+    }
+    #settings,
+    #close {
+        display: none;
+    }
+    .side .grip i {
+        width: 38px;
+        height: 4px;
+    }
+    .side #drawer {
+        transform: translateY(var(--travel, 105%));
+    }
+    .side.open #drawer {
+        transform: translateY(var(--travel, 0px));
+    }
+    #edge,
+    #grip {
+        display: flex;
+    }
+}
+@media (max-width: 380px) {
+    .zoomControl {
+        grid-column: 1/-1;
+    }
+}
+
+@media (max-height: 500px) {
+    .guideBar {
+        padding: 4px 14px;
+    }
+    .guideBody {
+        padding: 12px 16px;
+    }
+}
+
+@media (max-width: 500px) {
+    #offline {
+        font-size: 10px;
+        text-align: center;
+    }
+    #repeat[aria-pressed='true'] + #offline {
+        display: none;
+    }
+}
+@media (max-width: 360px) {
+    #offline {
+        display: none;
+    }
+}
+
+@media (max-width: 420px) {
+    .status {
+        gap: 5px;
+        font-size: 11px;
+    }
+    #pageNav button {
+        width: 38px;
+    }
+}
+
+.side .transport {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.side #settings {
+    display: block;
+    grid-column: 4;
+    grid-row: 2;
+    white-space: nowrap;
+}
+.side #edge {
+    display: none;
+}
+.side #help {
+    grid-column: 3;
+    grid-row: 2;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+    .side header {
+        grid-template-columns: minmax(0, 1fr) minmax(min(395px, 72%), 2.2fr);
+    }
+}
+@media (orientation: landscape) and (max-width: 600px) {
+    .side header {
+        display: block;
+        padding-inline: 8px;
+    }
+    .side .brand > div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .side #heading {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .side .transport {
+        column-gap: 5px;
+    }
+    .side .transport button {
+        padding-inline: 9px;
+    }
+    .side #start {
+        min-width: 0;
+    }
+}
+@media (display-mode: standalone) {
+    #app::before {
+        content: '';
+        position: absolute;
+        z-index: 8;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: env(safe-area-inset-top);
+        background: var(--canvas);
+        pointer-events: none;
+    }
+}
+@media (orientation: portrait) {
+    #app.ios-standalone {
+        padding-top: 0;
+    }
+    #app.ios-standalone header {
+        padding-top: calc(10px + env(safe-area-inset-top) + 24px);
+    }
+}
+#app.portrait-mobile header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'mark brand start start' 'tempoLabel tempoLabel tempoLabel tempoLabel' 'tempoControls tempoControls tempoControls help' 'status status status status';
+    column-gap: 8px;
+    row-gap: 8px;
+    align-items: center;
+}
+#app.portrait-mobile .brand,
+#app.portrait-mobile .transport {
+    display: contents;
+}
+#app.portrait-mobile .brand > .mark {
+    grid-area: mark;
+}
+#app.portrait-mobile .brand > div {
+    grid-area: brand;
+    flex: initial;
+}
+#app.portrait-mobile #start {
+    grid-area: start;
+    justify-self: start;
+}
+#app.portrait-mobile #help {
+    grid-area: help;
+    justify-self: end;
+}
+#app.portrait-mobile .tempo label {
+    grid-area: tempoLabel;
+}
+#app.portrait-mobile .tempo > div {
+    grid-area: tempoControls;
+}
+#app.portrait-mobile .status {
+    grid-area: status;
+}
+@media (max-width: 640px) {
+    .status:has(#musicPickerLabel:not([hidden])) {
+        flex-wrap: wrap;
+    }
+    #musicPickerLabel {
+        order: 1;
+        flex: 1 0 100%;
+    }
+    #musicPicker {
+        flex: 1;
+        min-height: 36px;
+        font-size: 16px;
+    }
+}
+
+/* Give control groups more room when the score has vertical space. */
+@media (min-height: 501px) {
+    #app {
+        --group-space: clamp(10px, 1.6dvh, 16px);
+        gap: var(--group-space);
+    }
+    #app .transport {
+        margin-block: var(--group-space);
+    }
+    #app.portrait-mobile :is(.tempo label, .status) {
+        margin-top: calc(var(--group-space) - 8px);
+    }
+}
+@media (min-width: 768px) {
+    .brand,
+    .transport,
+    .status,
+    footer {
+        column-gap: 16px;
+    }
+    .side .brand,
+    .side .transport {
+        column-gap: 12px;
+    }
+}

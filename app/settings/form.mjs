@@ -1,4 +1,5 @@
-import { createSettingsHints } from './hints.mjs?v=1.36.16';
+import { themeOptions, defaultTheme } from '../ui/theme.mjs?v=1.36.18';
+import { createSettingsHints } from './hints.mjs?v=1.36.18';
 import { settingsLevels, defaultPage } from '../state.mjs?v=1.36.13';
 import {
     sigs,
@@ -437,15 +438,7 @@ export function createSettingsForm(api) {
         ],
         [
             'Notation',
-            select(
-                'theme',
-                'Theme',
-                [
-                    ['classic', 'Classic'],
-                    ['grayscale', 'Grayscale'],
-                ],
-                'classic'
-            ) +
+            select('theme', 'Theme', themeOptions, defaultTheme) +
                 '<h4 id="scoreHeading">On the score</h4>' +
                 grid(check('bars', 'Barlines', true), check('numbers', 'Measure numbers', true)) +
                 check('beams', 'Beam short notes', true) +
