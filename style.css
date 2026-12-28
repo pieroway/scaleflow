@@ -7,7 +7,7 @@
 #showHints{margin:0}
 #drawer:not(:has(#showHints:checked)) .settingHint,#fields label[hidden]+.settingHint{display:none}
 #fields .settingHint{line-height:1.45;border-left:2px solid var(--border);padding-left:9px}
-#fields :is(select,input[type=range],#settingsLevels)+.settingHint{margin-top:6px}
+#fields :is(select,input[type=range],#settingsLevels,#pageCounts>.grid2)+.settingHint{margin-top:6px}
 @media(max-width:380px){.drawerTitle{gap:6px}.drawerTitle .hintToggle{font-size:13px}}
 #fields[data-level="Beginner"] [data-minimum],
 #fields[data-level="Intermediate"] [data-minimum="Expert"],
