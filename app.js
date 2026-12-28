@@ -208,76 +208,88 @@
         <button type="button" id="zoomHelp" aria-label="About larger notation" aria-describedby="fitHint" aria-controls="fitHint" aria-expanded="false">?</button>
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
+    const setup = '<div class="settingSection fields setupFields">' +
+        select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
+        '<div id="pianoSettings" hidden>' + select('pianoPractice', 'Practice mode', [['notes','Single notes'],['mixed','Mixed notes and chords'],['chords','Chords']], 'notes') + '</div>' +
+        '<div id="guitarSettings" hidden>' + select('guitarPractice', 'Practice mode', [['notes', 'Single notes'], ['mixed', 'Mixed notes and chords'], ['chords', 'Chords']], 'notes') + '</div>' +
+        select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') +
+        select('notation', 'Guitar notation', [['both', 'TAB with standard notation'], ['standard', 'Standard'], ['tab', 'TAB only']], 'both') + '</div>';
     const groups = [
-        ['Display', select('theme', 'Theme', [['classic', 'Classic'], ['grayscale', 'Grayscale']], 'classic') +
-            `<p><strong>Page mode</strong> shows a page of music you can revisit. <strong>Continuous</strong> scrolls through the score at playback pace, starting when the current note reaches the third system. <strong>Vertical Shuffle</strong> waits until the current note reaches the second-to-last visible system, then moves that system smoothly to the top over the duration you choose; it repeats as playback advances. All vertical modes use touch or wheel scrolling for manual navigation. <strong>Horizontal scroll mode</strong> follows one infinite system past the PLAY marker. Select it in portrait, then close Settings and rotate to landscape when prompted.</p>` +
-            select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') + `<p>Choose the Vertical Shuffle move duration and preview the scroll without starting playback. Longer durations move more slowly. Preview closes Settings so you can see the score; reopen Settings to adjust the timing.</p>` + grid(slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec'), button('shufflePreview', '▶ Preview shuffle')) + check('smartScroll', 'Intelligent scroll') + `<p>With <strong>Intelligent scroll</strong> enabled, Vertical Shuffle can also move up one system early during any whole note or whole-bar rest, provided the next note stays in view. This move follows the tempo. A shuffle already in progress finishes normally.</p><p>In Page mode, choose how many measures (bars) go on each system and how many systems appear per page. <strong>Fill available height</strong> fits as many complete lines as space allows.</p>` +
-            grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + `<p>All vertical modes use the Page mode Measures / system setting. If the upcoming note scrolls above view or you scroll backward, playback jumps to the first bar of the top visible system without shifting the view. While paused, hover a bar on desktop to highlight it, then double-click to make it current; on mobile, double-tap a bar. You can also select a bar in Repeat mode. Selecting a bar keeps the current scroll position; playback resumes from that bar and then follows the normal scroll behavior. Systems / page applies only to Page mode. Horizontal scroll mode always moves continuously through its infinite system.</p>` +
-            `<p>Choose <strong>Note names</strong> for pitches or <strong>Rhythm counts</strong> for beats. Count eighths as 1 &amp; 2 &amp; and sixteenths as 1 e &amp; a. A dash joins beats held on one note. Barlines and measure numbers help you find your place.</p>` +
-            grid(zoomControl, check('bars', 'Barlines', true), zoomHint, check('numbers', 'Measure numbers', true), check('largeHighlight', 'Enlarge highlighted notes')) + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') + select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
-        ['Instrument', `<p>Choose your instrument to set the clef, written range, reference pitch and sound together. Choose <strong>Custom</strong> to set them yourself.</p>` +
-            select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
-            '<div id="pianoSettings" hidden>' +
-            select('pianoPractice', 'Piano practice', [['notes','Single notes'],['mixed','Mixed notes and chords'],['chords','Chords']], 'notes') +
-            '<div id="pianoChordSettings" hidden>' +
+        ['Melody', select('guitarScale', 'Guitar scale', [['normal', 'Key as selected'], ['major', 'Major pentatonic'], ['minor', 'Minor pentatonic']], 'normal') +
+            select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + '<p id="sig"></p>' +
+            select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') +
+            '<div id="melodyRange" class="fieldGroup"><h4>Note range</h4>' +
+            `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + '</div>' +
+            '<div id="guitarOptions" class="fieldGroup"><h4>Fret range</h4>' +
+            grid(select('minFret', 'Minimum fret', fretOptions, 0), select('maxFret', 'Maximum fret', fretOptions, 4)) +
+            select('fingering', 'Fingering', [['position', 'Position-based'], ['full', 'Full fretboard'], ['lowest', 'Lowest fret']], 'full') + '<p id="fingeringHint"></p><p id="guitarRange"></p></div>' +
+            '<div id="outsideKey" class="fieldGroup"><h4>Accidentals</h4>' +
+            check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') + '</div>'],
+        ['Chords', '<h4>Choose chords</h4><div id="pianoChordSettings" class="fieldGroup">' +
             select('pianoChoice', 'Chord exercise', [['all','All 24 triads'],['major','Major triads'],['minor','Minor triads'],
                 ...triads.map(t => [t.symbol, t.root + ' ' + t.quality])], 'all') +
-            select('pianoOrder', 'Order', [['cycle','In order'],['random','Shuffle without repeats']], 'cycle') +
-            select('pianoDuration', 'Change chords', [['bar','Every measure'],['two','Every two beats'],['beat','Every beat']], 'bar') +
-            '<p id="pianoPreview"></p><p>Play all three notes together. Each chord starts on its root. Choose a clef below to change register.</p></div></div>' +
-            `<div id="guitarSettings" hidden><p>Standard tuning · E2 A2 D3 G3 B3 E4<br>0 is an open string. Guitar sounds one octave below written pitch.</p>` +
-            select('guitarPractice', 'Guitar practice', [['notes', 'Single notes'], ['mixed', 'Mixed notes and chords'], ['chords', 'Chords']], 'notes') +
-            '</div><div id="mixedSettings" hidden>' +
-            select('mixFrequency', 'Measures with a chord', [[10,'10%'],[25,'25%'],[50,'50%'],[75,'75%'],[100,'Every measure']], 50) +
-            select('mixCount', 'Chords per selected measure', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], 1) +
-            select('mixPlacement', 'Chord placement', [['end','End of measure'],['start','Start of measure'],['random','Random']], 'end') +
-            select('mixLength', 'Chord duration', [['rhythm','Follow rhythm'],['1','One beat'],['2','Two beats'],['bar','Whole measure']], 'rhythm') +
-            '<p id="pianoMixHelp" hidden>Choose the melody key and pattern under Practice. Range limits apply to single notes. Each chord lasts at least one beat.</p>' +
-            '<div id="guitarMixOptions">' + select('mixStrum', 'Chord playback', Object.entries(strumStyles), 'together') +
-            check('mixDiagrams', 'Show chord diagrams') +
-            '<p>Chords last at least one beat. Each new chord starts a fresh strum. Fret limits apply to single notes.</p></div>' +
-            '</div><div id="guitarOptions" hidden><div id="chordSettings" hidden>' +
+            select('pianoOrder', 'Order', [['cycle','In order'],['random','Shuffle without repeats']], 'cycle') + '<p id="pianoPreview"></p></div>' +
+            '<div id="chordSettings" class="fieldGroup">' +
             select('chordChoice', 'Chord exercise', [['all', 'All 17 chords'], ['key', 'By key'], ['custom', 'Choose chords'], ['progression', 'Progression'], ...chordNames], 'all') +
             select('chordKey', 'Chord key', [['G','G major'], ['C','C major'], ['D','D major'], ['Am','A minor'], ['Em','E minor']], 'G') +
             select('chordLevel', 'Difficulty', [[1,'Beginner · three chords'], [2,'Intermediate · major and minor'], [3,'Advanced · add sevenths']], 1) +
             select('progression', 'Progression', [['pop','G – D – Em – C'], ['classic','G – Em – C – D'], ['three','D – G – A – D'], ['cadence','Dm7 – G7 – C – C'], ['minor','Am – Dm – Em – Am'], ['blues','12-bar blues in A']], 'pop') +
             '<fieldset id="customChords"><legend>Choose at least one chord</legend>' +
             chordNames.map(symbol => check('useChord' + symbol, symbol, defaultChords.includes(symbol))).join('') + '</fieldset>' +
-            select('chordOrder', 'Order', [['cycle','In order'], ['random','Shuffle without repeats']], 'cycle') +
+            select('chordOrder', 'Order', [['cycle','In order'], ['random','Shuffle without repeats']], 'cycle') + '<p id="chordPreview"></p></div>' +
+            '<h4 id="whenToChange" tabindex="-1">When to change</h4>' +
+            select('pianoDuration', 'Change chords', [['bar','Every measure'],['two','Every two beats'],['beat','Every beat']], 'bar') +
             select('chordDuration', 'Change chords', [['bar','Every measure'], ['two','Every two beats'], ['beat','Every beat']], 'bar') +
+            '<div id="mixedSettings" class="fieldGroup">' +
+            select('mixFrequency', 'Measures with chords', [[10,'10%'],[25,'25%'],[50,'50%'],[75,'75%'],[100,'Every measure']], 50) +
+            select('mixCount', 'Chords per selected measure', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], 1) +
+            select('mixPlacement', 'Placement', [['end','End of measure'],['start','Start of measure'],['random','Random']], 'end') +
+            select('mixLength', 'Duration', [['rhythm','Follow rhythm'],['1','One beat'],['2','Two beats'],['bar','Whole measure']], 'rhythm') +
+            '<p id="mixAdjustment" role="status"></p><p id="mixPreview" aria-live="polite"></p></div>' +
+            '<div id="guitarMixOptions" class="fieldGroup"><h4>How to play</h4>' +
             select('chordStyle', 'Playing pattern', Object.entries(chordStyles), 'together') +
-            '<p id="patternHelp" hidden></p>' +
-            '<p id="chordPreview" aria-live="polite"></p>' +
-            '<p>Tap a diagram to hear it. Read from low E on the left to high E on the right.</p>' +
-            '<p>× Skip string · ○ Open string<br>1 Index · 2 Middle · 3 Ring · 4 Little finger</p></div>' +
-            '<div id="singleSettings">' +
-            select('notation', 'Guitar notation', [['both', 'TAB with standard notation'], ['standard', 'Standard'], ['tab', 'TAB only']], 'both') +
-            select('fingering', 'Fingering', [['position', 'Position-based'], ['full', 'Full fretboard'], ['lowest', 'Lowest fret']], 'full') +
-            '<p id="fingeringHint"></p>' +
-            grid(select('minFret', 'Minimum fret', fretOptions, 0), select('maxFret', 'Maximum fret', fretOptions, 4)) +
-            `<p id="guitarRange"></p></div></div><div id="writtenSettings">` + select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') + `<div id="melodyRange"><p>Grand staff shows one melody across both staves. Middle C (C4) and higher notes use treble. Lower notes use bass.</p><p>Set a <strong>written range</strong> you can play comfortably.</p>` +
-            `<input type='hidden' id='range' value='28,35'><div><div class='sliderLabel'><label for='lowerRange'>Lower note</label><strong id='lowerRangeval'>C4</strong></div><div class='rangeBubble'><output id='lowerRangebubble'>C4</output><input type='range' id='lowerRange' min='26' max='49' step='1' value='28'></div></div><div><div class='sliderLabel'><label for='upperRange'>Upper note</label><strong id='upperRangeval'>C5</strong></div><div class='rangeBubble'><output id='upperRangebubble'>C5</output><input type='range' id='upperRange' min='26' max='49' step='1' value='35'></div></div>` + `<p><strong>Reference pitch</strong> changes the sound you hear while the written notes stay the same. For example, a written C on a B♭ clarinet sounds like a concert B♭.</p>` +
-            select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0) + '</div></div>'],
-        ['Practice', `<div id="notePractice"><p>Choose the key and note pattern for your exercise. Practice scales for stepwise motion, or try random notes and intervals for larger jumps.</p>` +
-            select('guitarScale', 'Guitar scale', [['normal', 'Key as selected'], ['major', 'Major pentatonic'], ['minor', 'Minor pentatonic']], 'normal') +
-            select('key', 'Key', Object.keys(sigs).map(k => [k, k === 'Chromatic' ? k : k.replace('#', '♯').replace('b', '♭') + ' major']), 'C') + `<p id='sig'>No sharps or flats</p>` + check('ghostKey', 'Ghost key signature') + `<p>Shows the key pattern faintly; key-related accidentals are written in each measure.</p>` + select('pattern', 'Practice pattern', [['walk', 'Random ascending / descending steps'], ['scale', 'Continuous up and down'], ['random', 'Random notes and intervals'], ['up', 'Ascending scales'], ['down', 'Descending scales']], 'walk') + `<p>Accidentals add notes outside the chosen key. Increase the frequency for more practice, or choose <strong>Chromatic</strong> to include every half step in your range.</p>` +
-            check('accidentals', 'Include accidentals outside the key') + slider('chance', 'Accidental frequency', 5, 40, 5, 15, '15%') +
-            `</div><p id="chordPracticeHelp" hidden>Under Instrument, choose a chord exercise and how often to change chords. Rhythm sets the time signature.</p><p>Want another try at a difficult passage? Use <strong>Repeat</strong> to select bars you want to practice.</p><p>Choose <strong>Start New Session</strong> when you’re ready for fresh music. Playback stops and you return to measure 1. Your settings stay the same, but page history and saved repeats are cleared.</p>` + button('reset', '↻ Start New Session') + `<p>Your settings are saved in this browser when storage is available. Reloading starts a new exercise. Wait for <strong>Offline ready</strong> before disconnecting.</p>`],
-        ['Rhythm', `<p>The top number tells you how many beats to count in each measure. In 3/4, count “1, 2, 3” and begin again. Changing rhythm settings starts a fresh exercise.</p>` +
-            select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) + `<p id='rhythmmsg'>4 beats per measure</p>` + `<div id="noteRhythm"><p>Start with <strong>Quarter only</strong> for one note per beat. Half notes last two beats and whole notes last four. Fit two eighths or four sixteenths into one beat.</p>` +
-            grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 1], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 0], [.25, '𝅘𝅥𝅯 Sixteenth', 0]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) + `<p>A <strong>whole-bar rest</strong> means staying silent for the entire measure. Keep counting so you come back in on time. At 25%, roughly one in four measures after the first will be a rest.</p>` +
-            select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0) + '</div>'],
-        ['Engraving', `<p><strong>Traditional</strong> gives busy measures more room. <strong>Equal measures</strong> keeps bars the same width within a line. <strong>Proportional</strong> leaves more space after longer notes to show their timing.</p>` +
-            select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') +
-            slider('scrollSpacing', 'Horizontal spacing', 30, 160, 5, 100, '100%') + grid(check('beams', 'Beam short notes', true), check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + `<p><strong>Beams</strong> group short notes by beat. A <strong>tie</strong> joins notes of the same pitch. Hold through both without playing the second one again.</p><p>A <strong>slur</strong> connects different pitches. Move smoothly from one to the next. <strong>Tenuto</strong> is a short line by a note. Hold that note for its full value, with gentle emphasis. Turning on Tenuto marks adds them to some notes. Changing ties, slurs or tenuto generates fresh music.</p>`],
-        ['Audio', `<p><strong>Play along</strong> sounds each note as you reach it.</p><p>Choose <strong>On demand</strong> to hear notes only when you tap them or use Hear next. <strong>Silent</strong> turns off reference notes. Set Volume to zero to mute all sound, including the count-in.</p>` +
-            '<p id="guitarAudio" hidden>Choose Sampled instrument for steel strings on acoustic, nylon strings on classical or clean electric guitar. Synthesized uses a plucked tone for each guitar.</p>' +
-            select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') + select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') + select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') + select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') + slider('vol', 'Volume', 0, 100, 1, 75, '75%') + `<p>Start and Resume count you in for one measure at your tempo. Choose clicks, a visible countdown or both. Turn on the <strong>metronome</strong> to keep the clicks going during playback, even through rests. Accent the first beat to hear where each measure begins.</p><p>The damper (right/sustain) pedal lets notes ring after you release the keys. Here, Down lets sampled piano notes ring past their written lengths; Up fades them at the notated end. This setting models only the damper pedal. Choose Synthesized for simple tones, or use these timbre options to shape them.</p>` +
-            select('countInMode', 'Count-in', [['sound', 'Sound only'], ['visual', 'Visible countdown only'], ['both', 'Sound and visible countdown']], 'both') + grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) + button('hear', '♪ Hear next') + `<p>Use <strong>Hear next</strong> to check the upcoming pitch without moving forward. Sampled instruments use CC0 recordings from VSCO 2 Community Edition and VCSL. They are available offline after Offline ready appears.</p>`],
-        ['Sync', `<p>In <strong>Play along</strong>, each note should sound as it becomes highlighted.</p>
-            <p>Your device, headphones or earbuds can delay the sound, especially over Bluetooth. If the timing feels off, adjust Sync while the music plays.</p>` + slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + `<p><strong>Sound late?</strong> Move left to play it earlier. <strong>Sound early?</strong> Move right to play it later. Use the buttons for small adjustments. Zero removes the adjustment.</p>`],
+            select('mixStrum', 'Chord playback', Object.entries(strumStyles), 'together') + check('mixDiagrams', 'Show chord diagrams') +
+            '<p id="patternHelp"></p></div>'],
+        ['Rhythm', select('meter', 'Time signature', [[4, '4/4'], [3, '3/4'], [2, '2/4']], 4) +
+            '<p id="rhythmmsg"></p>' + button('chordTiming', 'Chords → When to change') +
+            '<div id="noteRhythm" class="fieldGroup"><h4>Note lengths</h4>' +
+            grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 1], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 0], [.25, '𝅘𝅥𝅯 Sixteenth', 0]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) +
+            select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0) +
+            '<h4>Articulation</h4>' + grid(check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + '</div>'],
+        ['Layout', select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') +
+            '<div id="pageCounts">' + grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + '</div>' +
+            zoomControl + zoomHint +
+            '<div id="spacingSettings" class="fieldGroup"><h4>Spacing</h4>' +
+            select('spacing', 'Measure spacing', [['traditional', 'Traditional'], ['equal', 'Equal measures'], ['proportional', 'Proportional']], 'proportional') + slider('scrollSpacing', 'Horizontal spacing', 30, 160, 5, 100, '100%') + '</div>' +
+            '<div id="shuffleSettings" class="fieldGroup"><h4>Scrolling</h4>' +
+            check('smartScroll', 'Intelligent scroll') + slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec') + button('shufflePreview', '▶ Preview shuffle') + '</div>'],
+        ['Notation', select('theme', 'Theme', [['classic', 'Classic'], ['grayscale', 'Grayscale']], 'classic') +
+            '<h4>On the score</h4>' + grid(check('bars', 'Barlines', true), check('numbers', 'Measure numbers', true)) +
+            check('beams', 'Beam short notes', true) + check('ghostKey', 'Ghost key signature') + check('largeHighlight', 'Enlarge highlighted notes') +
+            '<h4>Labels</h4>' + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') +
+            select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
+        ['Sound', '<h4>Playback</h4>' + select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') +
+            slider('vol', 'Volume', 0, 100, 1, 75, '75%') + '<div id="soundSettings" class="fieldGroup">' +
+            button('hear', '♪ Hear next') + '<h4>Instrument sound</h4>' +
+            select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') +
+            select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') +
+            select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') +
+            select('trans', 'Reference pitch', [[0, 'Concert pitch / as written'], [-2, 'B♭ instrument (−2)'], [-9, 'E♭ alto sax (−9)'], [-14, 'B♭ tenor sax (−14)'], [-7, 'F horn (−7)'], [12, 'Piccolo (+12)'], [-12, 'Octave lower']], 0) +
+            '<p id="guitarAudio">Sampled guitars use steel strings, nylon strings or clean electric guitar. Synthesized guitars use a plucked tone.</p></div>' +
+            '<h4>Keeping time</h4>' + select('countInMode', 'Count-in', [['sound', 'Sound only'], ['visual', 'Visible countdown only'], ['both', 'Sound and visible countdown']], 'both') +
+            grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) +
+            '<details id="syncSettings" open><summary>Audio sync</summary><div class="fields"><p>Adjust timing if Bluetooth audio lags behind the highlighted note.</p>' +
+            slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + '</div></details>']
     ];
-    $('fields').innerHTML = groups.map(([title, html], i) => `<section class='settingSection'><h3><button type='button' class='sectionHeader' id='section${i}' aria-expanded='false' aria-controls='group${i}'><span>${title}</span><span class='chevron' aria-hidden='true'></span></button></h3><div id='group${i}' class='fields' role='region' aria-labelledby='section${i}' hidden>${html}</div></section>`).join('');
+    $('fields').innerHTML = setup + groups.map(([title, html]) => `
+        <section class="settingSection" id="settings${title}">
+            <h3><button type="button" class="sectionHeader" id="section${title}" aria-expanded="true" aria-controls="group${title}">
+                <span>${title}<small id="summary${title}"></small></span><span class="chevron" aria-hidden="true"></span>
+            </button></h3>
+            <div id="group${title}" class="fields" role="region" aria-labelledby="section${title}">${html}</div>
+        </section>`).join('') +
+        '<div class="fields sessionFields"><p>A new session replaces the exercise and clears repeat selections.</p>' +
+        button('reset', '↻ Start New Session') + '</div>';
     const zoomHelp = $('zoomHelp'), fitHint = $('fitHint');
     let hintPinned = false;
     function showZoomHint(show) {
@@ -314,11 +326,40 @@
     });
     const checks = [...document.querySelectorAll('[data-d]')], reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const sectionHeaders = [...document.querySelectorAll('.sectionHeader')];
-    function updateSectionToggle() { const anyOpen = sectionHeaders.some(el => el.getAttribute('aria-expanded') === 'true'), label = anyOpen ? 'Collapse all sections' : 'Expand all sections'; $('sectionToggle').setAttribute('aria-label', label); $('sectionToggle').title = label; $('sectionToggle').classList.toggle('anyOpen', anyOpen); }
-    function setSection(i, open) { const header = sectionHeaders[i]; header.setAttribute('aria-expanded', String(open)); $('group' + i).hidden = !open; }
-    sectionHeaders.forEach((header, i) => header.addEventListener('click', () => { setSection(i, header.getAttribute('aria-expanded') !== 'true'); updateSectionToggle(); save(); }));
-    $('sectionToggle').addEventListener('click', () => { const open = !sectionHeaders.some(el => el.getAttribute('aria-expanded') === 'true'); sectionHeaders.forEach((_, i) => setSection(i, open)); if (!open) $('fields').scrollTop = 0; updateSectionToggle(); save(); });
-    updateSectionToggle();
+    const visibleHeaders = () => sectionHeaders.filter(el => !el.closest('section').hidden);
+    const isExpanded = el => el.getAttribute('aria-expanded') === 'true';
+    function updateSectionToggle() {
+        const anyOpen = visibleHeaders().some(isExpanded);
+        const label = anyOpen ? 'Collapse all sections' : 'Expand all sections';
+        $('sectionToggle').setAttribute('aria-label', label);
+        $('sectionToggle').title = label;
+        $('sectionToggle').classList.toggle('anyOpen', anyOpen);
+    }
+    function setSection(header, open) {
+        header.setAttribute('aria-expanded', String(open));
+        $(header.getAttribute('aria-controls')).hidden = !open;
+    }
+    sectionHeaders.forEach(header => header.addEventListener('click', () => {
+        setSection(header, !isExpanded(header));
+        updateSectionToggle();
+        save();
+    }));
+    $('sectionToggle').addEventListener('click', () => {
+        const headers = visibleHeaders(), open = !headers.some(isExpanded);
+        headers.forEach(header => setSection(header, open));
+        if (open) $('syncSettings').open = true;
+        else $('fields').scrollTop = 0;
+        updateSectionToggle();
+        save();
+    });
+    $('syncSettings').addEventListener('toggle', () => save());
+    $('chordTiming').addEventListener('click', () => {
+        setSection($('sectionChords'), true);
+        updateSectionToggle();
+        $('whenToChange').focus();
+        $('whenToChange').scrollIntoView({block: 'center'});
+        save();
+    });
     let panelOpen = false, side = false, drag = null;
     const orientationDialog = $('orientationDialog');
     orientationDialog.addEventListener('cancel', e => e.preventDefault());
@@ -1759,23 +1800,53 @@
         $('heading').textContent = instrumentLabel() + ' · ' + exercise + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
         $('heading').title = $('heading').textContent;
     }
+    function mixedPreview() {
+        const count = n('mixCount'), placement = v('mixPlacement'), length = v('mixLength');
+        const rate = {10:'every tenth measure',25:'every fourth measure',50:'every other measure',75:'three out of four measures',100:'every measure'}[v('mixFrequency')];
+        const what = count + (count === 1 ? ' chord' : ' chords');
+        const where = {start:'at the start',end:'at the end',random:'at random positions'}[placement];
+        if (length === 'rhythm') return 'In ' + rate + ', play ' + what + ' ' + where + ', following the selected rhythm.';
+        const beats = length === 'bar' ? M : Number(length);
+        const first = placement === 'end' ? M - beats * count + 1 : 1;
+        const starts = Array.from({length:count}, (_,i) => first + beats * i);
+        const timing = placement === 'random' && count * beats < M ? where :
+            'on beat' + (count > 1 ? 's ' : ' ') + new Intl.ListFormat('en').format(starts.map(String));
+        return 'In ' + rate + ', start ' + what + ' ' + timing + '. Hold each for ' + beats + (beats === 1 ? ' beat.' : ' beats.');
+    }
+    function updateSettingsSummaries() {
+        const label = id => $(id).selectedOptions[0]?.textContent || '';
+        const summary = (name, ...parts) => { $('summary' + name).textContent = parts.filter(Boolean).join(' · '); };
+        const mixed = mixedPractice(), chords = chordPractice() || pianoChords();
+        summary('Melody', label('key'), label('pattern'), guitar() ? 'Frets ' + v('minFret') + '–' + fretCeiling() : v('range').split(',').map(d => rangeName(Number(d))).join('–'));
+        summary('Chords', label(guitar() ? 'chordChoice' : 'pianoChoice'), mixed ?
+            v('mixCount') + (n('mixCount') === 1 ? ' chord' : ' chords') + ' · ' + label('mixFrequency') : label(guitar() ? 'chordDuration' : 'pianoDuration'));
+        summary('Rhythm', label('meter'), !chords && checks.filter(box => box.checked).map(box => box.parentElement.textContent.trim().split(' ').pop()).join(', '));
+        summary('Layout', label('mode'), horizontalScrollMode() ? !chords && label('spacing') :
+            label('barsper') + (page() ? ' × ' + label('systems') : ' per system'));
+        summary('Notation', label('theme'), v('scoreLabels') !== 'none' && label('scoreLabels'), c('numbers') && 'Measure numbers');
+        summary('Sound', label('audio'), v('audio') !== 'silent' && label('source'), v('audio') !== 'silent' && v('vol') + '%');
+    }
     function describe() {
         const piano = pianoChords(), chords = chordPractice() || piano, mixed = mixedPractice();
         $('pianoSettings').hidden = v('inst') !== 'piano';
         $('pianoChordSettings').hidden = !piano && !pianoMixed();
-        $('pianoDuration').parentElement.hidden = pianoMixed();
-        $('pianoMixHelp').hidden = !pianoMixed();
-        $('guitarMixOptions').hidden = !guitar();
-        $('guitarOptions').hidden = !guitar();
-        $('melodyRange').hidden = piano;
-        $('trans').parentElement.hidden = pianoMixed();
+        $('settingsMelody').hidden = chords;
+        $('settingsChords').hidden = !chords && !mixed;
+        $('pianoDuration').parentElement.hidden = !piano;
+        $('guitarMixOptions').hidden = $('guitarOptions').hidden = !guitar();
+        $('mixStrum').parentElement.hidden = $('mixDiagrams').parentElement.hidden = !mixed;
+        $('melodyRange').hidden = guitar() || chords;
+        $('clef').parentElement.hidden = guitar();
+        $('notation').parentElement.hidden = !guitar() || chords;
+        $('trans').parentElement.hidden = guitar() || piano || pianoMixed();
+        if (mixed) $('mixPreview').textContent = mixedPreview();
         if (piano || pianoMixed()) {
             const set = pianoSet(v('pianoChoice'));
             $('pianoOrder').parentElement.hidden = set.length === 1;
             $('pianoPreview').textContent = set.map(t => t.symbol).join(' · ');
         }
         $('mixedSettings').hidden = !mixed;
-        $('chordDuration').parentElement.hidden = mixed;
+        $('chordDuration').parentElement.hidden = !chordPractice();
         $('chordStyle').parentElement.hidden = mixed;
         if (chordPractice() || (guitar() && mixed)) {
             const choice = v('chordChoice');
@@ -1801,10 +1872,9 @@
             $('chordPreview').textContent = selected.join(' · ') +
                 (!mixed && M === 3 && v('chordDuration') === 'two' ? ' — In 3/4, change on beats 1 and 3.' : '');
         }
-        for (const id of ['singleSettings', 'notePractice', 'noteRhythm']) $(id).hidden = chords;
-        $('chordSettings').hidden = !chords && !mixed;
-        $('chordPracticeHelp').hidden = !chords;
-        $('spacing').closest('section').hidden = chords;
+        $('noteRhythm').hidden = $('spacingSettings').hidden = $('beams').parentElement.hidden = chords;
+        $('chordSettings').hidden = !guitar();
+        $('chordTiming').hidden = !chords;
         $('hear').textContent = chords ? '♪ Hear next chord' : '♪ Hear next';
         $('guitarScale').parentElement.hidden = !guitar();
         $('fingeringHint').textContent = {
@@ -1819,9 +1889,11 @@
             option.textContent = root.replace('#', '♯').replace('b', '♭') + (minor ? ' minor' : ' major');
         }
         $('guitarSettings').hidden = !guitar();
-        for (const id of ['tone', 'pianoPedal']) $(id).parentElement.hidden = guitar();
+        $('pageCounts').hidden = horizontalScrollMode();
+        $('shuffleSettings').hidden = !shuffleMode();
         $('guitarAudio').hidden = !guitar();
-        $('writtenSettings').hidden = guitar();
+        $('soundSettings').hidden = v('audio') === 'silent';
+        $('tone').parentElement.hidden = guitar() || v('source') !== 'synth';
         if (guitar()) {
             const [lo, hi] = v('range').split(',').map(Number);
             const outsideKey = !loadedSection && v('key') !== 'Chromatic' && pool.length && pool.every(p => !inScale(p.d) || p.a !== keyAcc(p.d));
@@ -1850,6 +1922,14 @@
         $('shuffleDuration').disabled = !shuffleMode();
         $('shuffleDurationval').textContent = n('shuffleDuration').toFixed(1) + ' sec';
         $('shufflePreview').disabled = !shuffleMode() || running || !!countIn;
+        $('pianoPedal').parentElement.hidden = $('pianoPedal').disabled;
+        $('format').parentElement.hidden = $('format').disabled;
+        $('outsideKey').hidden = $('accidentals').disabled;
+        $('chance').parentElement.hidden = $('chance').disabled;
+        $('ghostKey').parentElement.hidden = chords || $('ghostKey').disabled;
+        $('accent').parentElement.hidden = !c('metro');
+        updateSectionToggle();
+        updateSettingsSummaries();
     }
     function status() {
         const s = countIn ? (countIn.visual ? 'Count-in ' + countIn.remaining : 'Count-in') : running ? 'Playing' : started ? 'Paused' : 'Ready'; if ($('status').textContent !== s) $('status').textContent = s; $('start').textContent = running || countIn ? 'Ⅱ Pause' : started ? '▶ Resume' : '▶ Start'; $('position').textContent = (continuous() ? '' : (page() ? 'Page ' : 'System ') + (section() + 1) + ' · ') + 'Measure ' + (measure() + 1) + (pos >= loopStart() ? ' · Beat ' + (Math.floor(pos % M) + 1) : ''); if (repeatEnabled && !loop) $('position').textContent = 'Tap a bar or drag across bars';
@@ -2203,13 +2283,21 @@
     function syncMixedOptions() {
         if (!mixedPractice()) return;
         for (const option of $('mixCount').options) option.disabled = Number(option.value) > M;
-        if (n('mixCount') > M) $('mixCount').value = String(M);
+        const adjustments = [];
+        if (n('mixCount') > M) {
+            $('mixCount').value = String(M);
+            adjustments.push('Reduced to ' + M + ' chords to fit ' + M + '/4.');
+        }
         const count = n('mixCount');
         for (const option of $('mixLength').options) {
             const length = option.value === 'rhythm' ? Math.min(...durs) : option.value === 'bar' ? M : Number(option.value);
             option.disabled = count * length > M;
         }
-        if ($('mixLength').selectedOptions[0].disabled) $('mixLength').value = '1';
+        if ($('mixLength').selectedOptions[0].disabled) {
+            $('mixLength').value = '1';
+            adjustments.push('Duration changed to one beat so all chords fit in the measure.');
+        }
+        $('mixAdjustment').textContent = adjustments.join(' ');
     }
     function reset() { loadedSection = null; pageLoops.clear(); scrollLoop = null; setRepeatMode(false); version++; starting = false; started = false; halt(); cancelVerticalShuffleAnimation(); verticalShufflePreviewOrigin = null; verticalResumeBar = verticalSelectedBar = null; verticalTouchDown = verticalTouchTap = null; suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); verticalUserScrollUntil = 0; verticalLastScrollTop = 0; $('start').disabled = false; beat = 60 / n('tempo'); pos = loopStart(); active = -1; nextAudio = 0; generated = 0; events = []; bars.clear(); pages.length = pageIndex = 0; verticalStartSystem = verticalRenderedRows = 0; smartFollow = null; verticalFollowStart = null; verticalFollowTop = 0; verticalShuffleTarget = null; paper.scrollTop = 0; pageKey = ''; pageSwipe = null; signature = ''; seen = -1;
         syncMixedOptions();
@@ -2640,6 +2728,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.33.0', 'Settings now starts with instrument and practice mode. Expand Melody, Chords, Rhythm, Layout, Notation and Sound, or collapse them to see live summaries. Mixed practice previews when chords will play.'],
         ['1.32.1', 'Page mode aligns barlines across systems in Equal measures and Proportional spacing. Mixed exercises now align beats in Proportional spacing.'],
         ['1.32.0', 'Choose Mixed notes and chords under Piano practice to alternate single notes with major or minor triads. Set how often chords appear, how many to play, their placement and duration.'],
         ['1.31.0', 'Choose Piano → Piano practice → Chords for all 24 major and minor triads in root position. Practice a single chord, a set or a shuffled sequence with stacked notation and sampled playback.'],
@@ -2781,6 +2870,7 @@
         '1.29': 'Sixteenth-note strumming',
         '1.30': 'Guitar strumming durations',
         '1.31': 'Piano chords',
+        '1.33': 'Simpler settings',
         '1.32': 'Mixed piano practice',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
@@ -2900,6 +2990,7 @@
         save();
     });
     function save() {
+        updateSettingsSummaries();
         try {
             if (page() || verticalMode()) pageDisplaySettings = { barsper: v('barsper'), systems: v('systems') };
             const values = {};
@@ -2907,7 +2998,8 @@
             localStorage.setItem('scaleflow.settings.v1', JSON.stringify({
                 values,
                 durations: checks.map(el => el.checked),
-                expanded: sectionHeaders.map(el => el.getAttribute('aria-expanded') === 'true'),
+                expandedSections: Object.fromEntries(sectionHeaders.map(header => [header.id, isExpanded(header)])),
+                syncOpen: $('syncSettings').open,
                 displayModes: { page: pageDisplaySettings }
             }));
         } catch (error) {
@@ -2944,8 +3036,8 @@
             $('systems').value = pageDisplaySettings.systems;
             ranges(values.range);
             if (Array.isArray(s.durations)) checks.forEach((el, i) => el.checked = !!s.durations[i]);
-            if (Array.isArray(s.expanded)) sectionHeaders.forEach((_, i) => setSection(i, s.expanded[i] === true));
-            else if (Number.isInteger(s.tab) && s.tab >= 0 && s.tab < sectionHeaders.length) setSection(s.tab, true);
+            for (const header of sectionHeaders) setSection(header, s.expandedSections?.[header.id] !== false);
+            $('syncSettings').open = s.syncOpen !== false;
             updateSectionToggle();
         } catch (error) {
             console.error('Unable to restore settings', error);
@@ -3046,6 +3138,6 @@
             paper.scrollTop = 0;
         }
     });
-    for (const id of ['mixDiagrams', 'notation', 'spacing', 'beams', 'largeHighlight', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
+    for (const id of ['mixDiagrams', 'notation', 'spacing', 'beams', 'largeHighlight', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = $('accent').parentElement.hidden = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
     ranges('28,35', true); restore(); applyTheme(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();

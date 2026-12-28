@@ -12,32 +12,32 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 ## Play your first exercise
 
-1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range using **Lower note** and **Upper note**, or the fret limits for guitar.
-2. Under **Practice**, choose **C major** and **Continuous up and down**.
-3. Under **Rhythm**, choose **4/4** and **Quarter only**. Turn off **Ties** under **Engraving** for a new note on every beat. Under **Audio**, select **Play along** and turn on the metronome.
+1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range under **Melody** using **Lower note** and **Upper note**, or the fret limits for guitar.
+2. Under **Melody**, choose **C major** and **Continuous up and down**.
+3. Under **Rhythm**, choose **4/4** and **Quarter only**. Turn off **Ties** under **Rhythm** for a new note on every beat. Under **Sound**, select **Play along** and turn on the metronome.
 4. Close Settings, set the tempo to **60 BPM** and press **Start**. Count four beats, then come in on the next click. Each quarter note lasts one second at this tempo.
 
-For a rhythm exercise, add eighth notes and choose **Display → Below the staff → Rhythm counts**. Count *1 & 2 & 3 & 4 &* while keeping the numbers on the metronome clicks. A label such as *2–3* means to hold the note through both beats.
+For a rhythm exercise, add eighth notes and choose **Notation → Below the staff → Rhythm counts**. Count *1 & 2 & 3 & 4 &* while keeping the numbers on the metronome clicks. A label such as *2–3* means to hold the note through both beats.
 
 ## Piano chords
 
-Choose **Settings → Instrument → Piano**, then set **Piano practice** to **Chords**. Start with C major (C, E, G). Select **Audio → Sound source → Sampled instrument** to hear all three piano notes together. Tap a chord to hear it again.
+Choose **Settings → Instrument → Piano**, then set **Practice mode** to **Chords**. Start with C major (C, E, G). Select **Sound → Sound source → Sampled instrument** to hear all three piano notes together. Tap a chord to hear it again.
 
-Choose one triad, all major or minor triads, or all 24 in order or shuffled. Chords change every measure, every two beats or every beat. In 3/4, changing every two beats places chords on beats 1 and 3. Select **Display → Below the staff → Note names** to see the three pitches.
+Choose one triad, all major or minor triads, or all 24 in order or shuffled. Chords change every measure, every two beats or every beat. In 3/4, changing every two beats places chords on beats 1 and 3. Select **Notation → Below the staff → Note names** to see the three pitches.
 
 All triads are in root position at concert pitch. Treble places roots from C4 to B4 and bass from G2 to F♯3. On grand staff, roots from C through F♯ use treble and G through B use bass. Switch back to **Single notes** for melody range and key settings.
 
 ### Mixed piano practice
 
-Choose **Piano practice → Mixed notes and chords**. Set the melody key and pattern under **Practice** and the note range under **Instrument**. Choose the triads separately. Chords replace melody beats and the melody resumes where it left off.
+Choose **Practice mode → Mixed notes and chords**. Set the melody key and pattern and note range under **Melody**. Choose the triads under **Chords**. Chords replace melody beats and the melody resumes where it left off.
 
-For a 4/4 exercise, select quarter notes, **Every measure**, **2** chords, **End of measure** and **One beat**. Play two melody notes, then one triad on each of beats 3 and 4. Set **Measures with a chord** to **50%** to alternate melody-only and mixed measures.
+For a 4/4 exercise, select quarter notes, **Every measure**, **2** chords, **End of measure** and **One beat**. Play two melody notes, then one triad on each of beats 3 and 4. Set **Measures with chords** to **50%** to alternate melody-only and mixed measures.
 
 ## Guitar practice
 
 ### Chords
 
-Under **Settings → Instrument**, select a guitar and set **Guitar practice** to **Chords**. Tap a diagram to hear the selected playing pattern. Under **Chord exercise**, pick a single shape, all 17, or one of these exercises.
+Under **Settings → Instrument**, select a guitar and set **Practice mode** to **Chords**. Tap a diagram to hear the selected playing pattern. Under **Chord exercise**, pick a single shape, all 17, or one of these exercises.
 
 - **By key** offers C, G and D major, plus A and E minor. Beginner uses three chords. Intermediate adds more major or minor shapes. Advanced includes seventh chords. Each set uses shapes from the open chord library.
 - **Choose chords** lets you build a set, starting with C, G, D and Em. Play in library order or shuffle. With two or more chords, shuffle uses each once per round and avoids consecutive repeats across rounds.
@@ -56,18 +56,18 @@ The diagram runs from low E on the left to high E on the right. The thick top li
 
 ### Strumming and arpeggios
 
-Choose **Playing pattern** under Instrument. Try Am in 4/4 at 60 BPM with one chord per measure. Tap the diagram or press **Start** and follow the highlighted beat. Switching patterns keeps your current chord sequence. Saved sections include the pattern, and older sections use **All strings together**.
+Choose **Playing pattern** under Chords. Try Am in 4/4 at 60 BPM with one chord per measure. Tap the diagram or press **Start** and follow the highlighted beat. Switching patterns keeps your current chord sequence. Saved sections include the pattern, and older sections use **All strings together**.
 
 - **Strumming** starts with a downstroke on each chord. Whole, half and quarter notes repeat every four, two and one beats respectively. Eighth and sixteenth notes alternate down and up with two or four strokes per beat. Count sixteenths *1 e & a*. A downstroke (↓) sweeps from low to high, an upstroke (↑) reverses direction and a dash lets the strings ring. A chord change on a dash adds a downstroke.
 - **Arpeggios** pick one string per eighth note, moving low to high, high to low, or up and back. Follow the string numbers under the diagram. String 6 is low E and string 1 is high E. The pattern skips muted strings and restarts on each chord.
 
 ### Mixed notes and chords
 
-Choose **Mixed notes and chords** under **Settings → Instrument → Guitar practice**. Set the percentage of measures that contain a chord (10%, 25%, 50%, 75% or every measure). Set **Chords per selected measure** from one up to the number of beats in the measure. Start and End group the chords together. Random chooses distinct positions. If the duration cannot fit the selected count, it switches to one beat. **Follow rhythm** groups short notes into whole beats for chord changes. Melody notes can still be as short as a sixteenth. You can also reserve one beat, two beats or the whole measure.
+Choose **Mixed notes and chords** under **Settings → Practice mode**. Set the percentage of measures that contain a chord (10%, 25%, 50%, 75% or every measure). Set **Chords per selected measure** from one up to the number of beats in the measure. Start and End group the chords together. Random chooses distinct positions. If the duration cannot fit the selected count, it switches to one beat. **Follow rhythm** groups short notes into whole beats for chord changes. Melody notes can still be as short as a sixteenth. You can also reserve one beat, two beats or the whole measure.
 
 The melody uses your practice key, pattern and fret limits. Chords use the selected open shapes, with simultaneous notes or strumming from whole through sixteenth notes under **Chord playback**. The chord sequence advances independently of the melody. Read stacked pitches and fret numbers at the same horizontal position. Turn on **Show chord diagrams** to see fingerings above the music.
 
-For three measures of ascending A minor pentatonic and a fourth measure of Am, use the single-note setup below, select **Am**, set **Measures with a chord** to **25%** and choose **Whole measure**. Set four measures per system.
+For three measures of ascending A minor pentatonic and a fourth measure of Am, use the single-note setup below, select **Am**, set **Measures with chords** to **25%** and choose **Whole measure**. Set four measures per system.
 
 ### Single notes
 
@@ -81,18 +81,18 @@ The default fret range is 0–4. Set the limits anywhere from 0 to 19. Tied note
 - **Position-based** uses the minimum fret and up to four frets above it, within your limits.
 - **Lowest fret** always uses the lowest available fret for the pitch.
 
-For a two-note-per-string exercise, choose **Position-based** and frets **5–8**. Under **Practice**, select **Minor pentatonic**, **A minor** and **Ascending scales**. Use 4/4, quarter notes, and three measures per system. Turn off ties, rests and added accidentals. From low E to high E, the fret pairs are 5–8, 5–7, 5–7, 5–7, 5–8 and 5–8. Switch to **Major pentatonic** to practice the relative major.
+For a two-note-per-string exercise, choose **Position-based** and frets **5–8**. Under **Melody**, select **Minor pentatonic**, **A minor** and **Ascending scales**. Use 4/4, quarter notes, and three measures per system. Turn off ties, rests and added accidentals. From low E to high E, the fret pairs are 5–8, 5–7, 5–7, 5–7, 5–8 and 5–8. Switch to **Major pentatonic** to practice the relative major.
 
 <table border="0" frame="void" rules="none" style="border: 0">
   <tr style="border: 0">
     <td valign="top" style="border: 0"><img src="docs/screenshots/practice-mobile.png" alt="Flute exercise in D major with eighth-note counts below the staff and the current note highlighted" width="312" height="663"></td>
-    <td valign="top" style="border: 0"><img src="docs/screenshots/settings-mobile.png" alt="Mobile Settings drawer with seven expandable sections over the paused score" width="312" height="663"></td>
+    <td valign="top" style="border: 0"><img src="docs/screenshots/settings-mobile.png" alt="Mobile Settings drawer with live section summaries over the paused score" width="312" height="663"></td>
   </tr>
 </table>
 
 ## Read the score
 
-Choose **Settings → Display → Display mode** to control how the music moves. A *system* is one line of music, including both staves when you use the grand staff.
+Choose **Settings → Layout → Display mode** to control how the music moves. A *system* is one line of music, including both staves when you use the grand staff.
 
 | Display mode | How it works |
 | --- | --- |
@@ -103,11 +103,11 @@ Choose **Settings → Display → Display mode** to control how the music moves.
 
 With **Vertical Shuffle**, enable **Intelligent scroll** to move up one system during a whole note or whole-bar rest when the following music can stay in view. The move follows the tempo. In either vertical mode, pause and double-click or double-tap a measure to resume from it.
 
-- **Instrument → Clef** offers treble, bass and grand staff. Grand staff shows one melody. Notes below middle C appear on the bass staff, and middle C and higher notes appear on the treble staff.
-- **Display → Theme** switches between Classic and [Grayscale](docs/screenshots/grayscale.png). Grayscale uses square corners. Both themes highlight the current note or rest in red. Your choice is saved in this browser.
-- **Display → Below the staff** offers note names, rhythm counts or no labels. **Enlarge highlighted notes** makes the active notehead 25% larger.
-- **Practice → Ghost key signature** fades the key signature and adds reminder accidentals beside the notes.
-- **Rhythm** controls the meter, note lengths and chance of a whole-bar rest. **Engraving** controls spacing, beams, ties, slurs and tenuto marks.
+- **Settings → Clef** offers treble, bass and grand staff. Grand staff shows one melody. Notes below middle C appear on the bass staff, and middle C and higher notes appear on the treble staff.
+- **Notation → Theme** switches between Classic and [Grayscale](docs/screenshots/grayscale.png). Grayscale uses square corners. Both themes highlight the current note or rest in red. Your choice is saved in this browser.
+- **Notation → Below the staff** offers note names, rhythm counts or no labels. **Enlarge highlighted notes** makes the active notehead 25% larger.
+- **Notation → Ghost key signature** fades the key signature and adds reminder accidentals beside the notes.
+- **Rhythm** controls the meter, note lengths and chance of a whole-bar rest. It also groups ties, slurs and tenuto marks. Find spacing under **Layout** and beams under **Notation**.
 
 ## Listen and adjust
 
@@ -116,7 +116,7 @@ The header shows the instrument and sound source. Adjusting your range keeps the
 - **Play along** sounds each note as it turns red. **On demand** lets you tap a note or choose **Hear next**. **Silent** turns off reference notes.
 - **Count-in** gives one measure before Start and Resume. Choose clicks, a visible countdown or both. The metronome has its own switch and keeps time through rests.
 - **Sound source** offers sampled instruments or synthesized tones. Slurred pitches connect smoothly, while Piano and Piano-like sounds keep a distinct attack for each pitch. For sampled piano, the **Damper pedal** controls how long notes ring.
-- **Sync** adjusts the timing of the reference sound against the highlight. Check it again when switching speakers or headphones.
+- **Sound → Audio sync** adjusts the timing of the reference sound against the highlight. Check it again when switching speakers or headphones.
 
 ## Repeat and save a passage
 
@@ -124,7 +124,7 @@ Choose **Repeat** below the score. Tap one measure or drag across several, then 
 
 To keep the passage, choose **Save / Load**, enter a name and select **Save selected bars**. Later, choose the passage under **Saved sections** and press **Load selected**. Settings and named passages stay in the current browser. Clearing site data removes them.
 
-**Practice → Start New Session** generates fresh music and clears page history and repeat selections. Your settings and named passages remain available.
+**Settings → Start New Session** generates fresh music and clears page history and repeat selections. Your settings and named passages remain available.
 
 ## Run locally
 
