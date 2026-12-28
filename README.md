@@ -10,6 +10,12 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 ![ScaleFlow playing a piano exercise in G major across two staves, with middle C highlighted in red](docs/screenshots/grand-staff.png)
 
+## Song library
+
+In **Settings → Music source**, select **Song library**. Choose a melody and written key. Guitar players can select TAB at Intermediate or Expert. Use the main tempo control and press Start. Turn off Repeat for a single playthrough. To loop a shorter passage, select its bars with Repeat on. Choose **Generated exercises** to return to your previous exercise settings.
+
+The ten offline studies use the melody line from Alfred Moffat’s public-domain [Our Old Nursery Rhymes](https://www.gutenberg.org/ebooks/61009) (Augener, 1911). The app shows the original page number for each tune. These historical tunes can differ from familiar versions. The studies double note lengths in 2/4 and 6/8 for 4/4 and paired 3/4 bars, tie dotted values and sustain through short phrase-end rests. They omit the accompaniment and lyrics. Playback uses ScaleFlow’s instruments.
+
 ## Play your first exercise
 
 Choose a **Settings level** at the top of Settings. Beginner shows the essentials. Intermediate adds clef, guitar notation, fret limits, chord patterns and more rhythm options. Expert reveals every applicable control. Switching levels preserves the exercise, including hidden choices. Use **Show more settings** at the bottom to move up one level. New profiles start at Beginner. Existing profiles start at Expert until you choose a level.

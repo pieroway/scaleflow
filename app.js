@@ -216,6 +216,11 @@
         settingsLevels.map(level => `<button type="button" data-level="${level}">${level}</button>`).join('') +
         '</div></div>' +
         select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
+        select('musicSource', 'Music source', [['generated','Generated exercises'],['library','Song library'],['saved','Saved passages']], 'generated') +
+        '<div class="fieldGroup" id="libraryFields" hidden>' +
+        select('songId', 'Song', songBook.map(song => [song.id, song.title]), songBook[0].id) +
+        select('songKey', 'Written key', [['C','C major'],['D','D major'],['Eb','E♭ major'],['F','F major'],['G','G major'],['A','A major'],['Bb','B♭ major']], songBook[0].key) +
+        '<p id="songInfo"></p><p><a href="https://www.gutenberg.org/ebooks/61009" target="_blank" rel="noopener">Our Old Nursery Rhymes</a> · Alfred Moffat, 1911 · Public domain</p></div>' +
         '<div id="pianoSettings" hidden>' + select('pianoPractice', 'Practice mode', [['notes','Single notes'],['mixed','Mixed notes and chords'],['chords','Chords']], 'notes') + '</div>' +
         '<div id="guitarSettings" hidden>' + select('guitarPractice', 'Practice mode', [['notes', 'Single notes'], ['mixed', 'Mixed notes and chords'], ['chords', 'Chords']], 'notes') + '</div>' +
         select('clef', 'Clef', [['treble', '𝄞 Treble'], ['bass', '𝄢 Bass'], ['grand', 'Grand staff (treble and bass)']], 'treble') +
@@ -308,6 +313,8 @@
     }
     const controlHints = {
         inst: 'Choosing an instrument sets its clef, written range, reference pitch and sound. Choose Custom to set them yourself.',
+        musicSource: 'Generate an exercise, play a built-in melody or open a passage you saved. Songs repeat until you turn Repeat off.',
+        songKey: 'Change the written key to transpose the melody. Changing songs restores the printed key.',
         pianoPractice: 'Single notes follows a melody. Chords uses three-note shapes. Mixed alternates between the two.',
         guitarPractice: 'Standard tuning runs from low E to high E (E A D G B E). The guitar sounds one octave below the written notes.',
         clef: 'On the grand staff, a melody moves between the two staves. Middle C and higher notes use treble, lower notes use bass.',
@@ -577,7 +584,7 @@
     const loopLength = () => (loop.end - loop.first) * M;
     const clock = () => ac && ctx ? ctx.currentTime : performance.now() / 1000, offset = () => n('sync') / 1000;
     const page = () => v('mode') === 'page', verticalMode = () => ['vertical', 'shuffle'].includes(v('mode')), shuffleMode = () => v('mode') === 'shuffle', horizontalScrollMode = () => v('mode') === 'scroll', continuous = () => !page(), size = () => measuresPerSystem() * systemsPerPage(), measure = () => Math.max(loop?.first ?? 0, Math.floor(pos / M)), section = () => page() ? adaptivePage() ? currentPage().index : Math.floor(measure() / size()) : 0;
-    function keyAcc(d) { const k = sigs[v('key')], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
+    function keyAcc(d, key = v('key')) { const k = sigs[key], l = letters[d % 7]; return k > 0 && sh.slice(0, k).includes(l) ? 1 : k < 0 && fl.slice(0, -k).includes(l) ? -1 : 0; }
     function ghostKeyEnabled() { return c('ghostKey') && v('key') !== 'C' && v('key') !== 'Chromatic'; }
     function writtenAccidental(d, a, accidentals) { const before = accidentals.has(d) ? accidentals.get(d) : (ghostKeyEnabled() ? 0 : keyAcc(d)); accidentals.set(d, a); return a === before ? '' : sym(a); }
     function showKeySignature() { return v('inst') !== 'piano' || !pianoChords(); }
@@ -2010,7 +2017,7 @@
         const audioMode = $('audio').selectedOptions[0].textContent;
         const exercise = pianoMixed() ? 'Mixed · ' + $('key').selectedOptions[0].textContent + ' · ' + $('pianoChoice').selectedOptions[0].textContent
             : pianoChords() ? $('pianoChoice').selectedOptions[0].textContent : mixedPractice() ? 'Mixed · ' + $('key').selectedOptions[0].textContent : chordPractice() ? (v('chordChoice') === 'key' ? v('chordKey') + ' chords' : 'Chords') : $('key').selectedOptions[0].textContent + (isPentatonic() ? ' pentatonic' : '');
-        $('heading').textContent = instrumentLabel() + ' · ' + exercise + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
+        $('heading').textContent = instrumentLabel() + ' · ' + (loadedSection?.library ? loadedSection.name + ' · ' + $('key').selectedOptions[0].textContent : exercise) + ' · ' + M + '/4 · ' + displayMode + ' · ' + audioMode;
         $('heading').title = $('heading').textContent;
     }
     function mixedPreview() {
@@ -2051,9 +2058,14 @@
             : 'Measures per system sets the number of bars on each line of music.';
         updateChordChoices();
         const piano = pianoChords(), chords = chordPractice() || piano, mixed = mixedPractice();
-        $('pianoSettings').hidden = v('inst') !== 'piano';
+        const inLibrary = !!loadedSection?.library;
+        $('musicSource').value = inLibrary ? 'library' : loadedSection ? 'saved' : 'generated';
+        $('libraryFields').hidden = !inLibrary;
+        $('settingsRhythm').hidden = inLibrary;
+        $('reset').textContent = inLibrary ? 'Return to generated exercises' : '↻ Start New Session';
+        $('pianoSettings').hidden = inLibrary || v('inst') !== 'piano';
         $('pianoChordSettings').hidden = !piano && !pianoMixed();
-        $('settingsMelody').hidden = chords;
+        $('settingsMelody').hidden = inLibrary || chords;
         $('settingsChords').hidden = !chords && !mixed;
         $('pianoDuration').parentElement.hidden = !piano;
         $('guitarMixOptions').hidden = $('guitarOptions').hidden = !guitar();
@@ -2111,7 +2123,7 @@
             const root = minor ? minorKeys[sigs[option.value] + 7] : option.value;
             option.textContent = root.replace('#', '♯').replace('b', '♭') + (minor ? ' minor' : ' major');
         }
-        $('guitarSettings').hidden = !guitar();
+        $('guitarSettings').hidden = inLibrary || !guitar();
         $('pageCounts').hidden = horizontalScrollMode();
         $('shuffleSettings').hidden = !shuffleMode();
         $('guitarAudio').hidden = !guitar();
@@ -2823,8 +2835,56 @@
         const count = section.bars.length, label = count === 1 ? 'bar' : 'bars';
         savedSectionMessage(`Saved “${name}” (${count} ${label}) in this browser.`);
     }
+    let exerciseDefaults = null;
+    function openSong(originalKey = false) {
+        const song = songBook.find(item => item.id === n('songId'));
+        if (!exerciseDefaults) {
+            const ids = ['pianoPractice','guitarPractice','key','meter','range','chordChoice','fingering','minFret','maxFret','guitarScale'];
+            exerciseDefaults = {
+                values:Object.fromEntries(ids.map(id => [id, v(id)])),
+                durations:checks.map(box => box.checked)
+            };
+        }
+        if (originalKey) $('songKey').value = song.key;
+        const key = v('songKey'), clef = guitar() ? 'treble' : v('clef');
+        const melody = songMelody(song, key, clef, d => {
+            const a = keyAcc(d, key), m = midi(d) + a;
+            const position = guitar() ? positionsFor(m, 0, 19).sort((a,b) => a.fret - b.fret)[0] : null;
+            return {d, a, m, ...position};
+        });
+        $('songInfo').textContent = 'Melody · ' + melody.bars.length + ' measures · ' + song.meter + '/4 · Adapted from page ' + song.id;
+        loadSavedSection({
+            id:'song-' + song.id, name:song.title, library:true, bars:melody.bars,
+            settings:{
+                instrument:v('inst'), clef, key, meter:song.meter, trans:guitar() ? -12 : n('trans'),
+                range:melody.range, durations:melody.durations, tempo:n('tempo'),
+                notation:v('notation'), minFret:0, maxFret:19, fingering:'lowest'
+            }
+        });
+    }
+    function returnToExercises() {
+        if (exerciseDefaults) {
+            for (const [id, value] of Object.entries(exerciseDefaults.values)) $(id).value = value;
+            checks.forEach((box,i) => box.checked = exerciseDefaults.durations[i]);
+            ranges(v('range'), !!presets[v('inst')]);
+            exerciseDefaults = null;
+        }
+        rhythms();
+    }
+    $('musicSource').addEventListener('change', () => {
+        if (v('musicSource') === 'library') openSong(true);
+        else if (v('musicSource') === 'generated') returnToExercises();
+        else {
+            $('musicSource').value = exerciseDefaults ? 'library' : loadedSection ? 'saved' : 'generated';
+            panel(false);
+            $('sectionsOpen').click();
+        }
+    });
+    $('songId').addEventListener('change', () => openSong(true));
+    $('songKey').addEventListener('change', () => openSong());
     function loadSavedSection(entry) {
         if (!validSavedSection(entry)) { savedSectionMessage('This saved section is invalid and cannot be loaded.'); return; }
+        if (!entry.library) exerciseDefaults = null;
         version++;
         starting = false;
         halt();
@@ -2936,6 +2996,7 @@
         draw(true);
         if (v('source') === 'sample') loadSamples();
         save();
+        if (entry.library) return;
         savedSectionMessage(`Loaded “${entry.name}” as a standalone score. It will repeat until Repeat is turned off.`);
         $('sectionsDialog').close();
     }
@@ -2956,6 +3017,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.0', 'Choose Song library under Music source for ten public-domain melodies. Change the written key, play with TAB on guitar, or repeat a passage.'],
         ['1.35.2', 'In Mixed guitar practice, chord names now sit just above the staff or TAB, aligned with the notes even when diagrams are staggered.'],
         ['1.35.1', 'Continuous and Vertical Shuffle keep the current system and the next one in view, even at fast tempos. Tall systems scale down when needed to fit both.'],
         ['1.35.0', 'Mixed guitar diagrams now show strumming arrows and beat counts. The current stroke lights up during playback or when you tap a chord.'],
@@ -3114,6 +3176,7 @@
         '1.29': 'Sixteenth-note strumming',
         '1.30': 'Guitar strumming durations',
         '1.31': 'Piano chords',
+        '1.36': 'Song library',
         '1.35': 'Mixed guitar strumming arrows',
         '1.34': 'Settings levels',
         '1.33': 'Simpler settings',
@@ -3241,9 +3304,10 @@
             if (page() || verticalMode()) pageDisplaySettings = { barsper: v('barsper'), systems: v('systems') };
             const values = {};
             for (const el of document.querySelectorAll('input[id]:not(#showHints),select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+            if (exerciseDefaults) Object.assign(values, exerciseDefaults.values);
             localStorage.setItem('scaleflow.settings.v1', JSON.stringify({
                 values,
-                durations: checks.map(el => el.checked),
+                durations: exerciseDefaults?.durations ?? checks.map(el => el.checked),
                 settingsLevel,
                 hintsByLevel,
                 expandedSections: Object.fromEntries(sectionHeaders.map(header => [header.id, isExpanded(header)])),
@@ -3295,10 +3359,11 @@
             console.error('Unable to restore settings', error);
         }
     }
-    $('reset').addEventListener('click', () => { reset(); closeDesktopSettings(); }); $('hear').addEventListener('click', () => hear(loop && (active < 0 || active === loop.lastNote) ? loop.firstNote : Math.max(0, active + 1))); svg.addEventListener('click', e => { if (suppressVerticalTouchClick) { suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); return; } if (panelOpen || performance.now() < ignoreNoteUntil || (verticalMode() && e.detail > 1)) return; if (repeatEnabled) return; const el = e.target.closest('[data-note]'); if (el) hear(Number(el.dataset.note)); }); $('tempo').addEventListener('input', () => changeTempo(n('tempo'))); $('slower').addEventListener('click', () => changeTempo(n('tempo') - 5)); $('faster').addEventListener('click', () => changeTempo(n('tempo') + 5)); checks.forEach(el => el.addEventListener('change', rhythms)); $('meter').addEventListener('change', rhythms); $('restChance').addEventListener('change', rhythms); $('quarter').addEventListener('click', () => { checks.forEach(el => el.checked = Number(el.dataset.d) === 1); rhythms(); }); $('all').addEventListener('click', () => { checks.forEach(el => el.checked = !el.disabled); rhythms(); }); $('sync').addEventListener('input', () => sync(n('sync'))); $('earlier').addEventListener('click', () => sync(n('sync') - 5)); $('later').addEventListener('click', () => sync(n('sync') + 5)); $('zero').addEventListener('click', () => sync(0));
-    $('inst').addEventListener('change', () => { const p = presets[v('inst')]; if (p) { $('clef').value = p[1]; ranges(p[2], true); $('trans').value = String(p[3]); $('tone').value = v('source') === 'synth' ? 'pure' : p[4]; } else { ranges('', false); } if (v('source') === 'sample') loadSamples(); reset(); save(); }); $('clef').addEventListener('change', () => {
+    $('reset').addEventListener('click', () => { if (exerciseDefaults) returnToExercises(); else reset(); closeDesktopSettings(); }); $('hear').addEventListener('click', () => hear(loop && (active < 0 || active === loop.lastNote) ? loop.firstNote : Math.max(0, active + 1))); svg.addEventListener('click', e => { if (suppressVerticalTouchClick) { suppressVerticalTouchClick = false; clearTimeout(verticalTouchClickTimer); return; } if (panelOpen || performance.now() < ignoreNoteUntil || (verticalMode() && e.detail > 1)) return; if (repeatEnabled) return; const el = e.target.closest('[data-note]'); if (el) hear(Number(el.dataset.note)); }); $('tempo').addEventListener('input', () => changeTempo(n('tempo'))); $('slower').addEventListener('click', () => changeTempo(n('tempo') - 5)); $('faster').addEventListener('click', () => changeTempo(n('tempo') + 5)); checks.forEach(el => el.addEventListener('change', rhythms)); $('meter').addEventListener('change', rhythms); $('restChance').addEventListener('change', rhythms); $('quarter').addEventListener('click', () => { checks.forEach(el => el.checked = Number(el.dataset.d) === 1); rhythms(); }); $('all').addEventListener('click', () => { checks.forEach(el => el.checked = !el.disabled); rhythms(); }); $('sync').addEventListener('input', () => sync(n('sync'))); $('earlier').addEventListener('click', () => sync(n('sync') - 5)); $('later').addEventListener('click', () => sync(n('sync') + 5)); $('zero').addEventListener('click', () => sync(0));
+    $('inst').addEventListener('change', () => { const p = presets[v('inst')]; if (p) { $('clef').value = p[1]; ranges(p[2], true); $('trans').value = String(p[3]); $('tone').value = v('source') === 'synth' ? 'pure' : p[4]; } else { ranges('', false); } if (v('source') === 'sample') loadSamples(); if (exerciseDefaults) { exerciseDefaults.values.range = v('range'); openSong(); return; } reset(); save(); }); $('clef').addEventListener('change', () => {
         const expandPiano = grandStaff() && v('inst') === 'piano' && v('range') === '28,35';
         ranges(expandPiano ? '21,35' : v('range'));
+        if (exerciseDefaults) { exerciseDefaults.values.range = v('range'); openSong(); return; }
         reset(); save();
     });
     for (const id of ['minFret', 'maxFret']) $(id).addEventListener('change', () => {
@@ -3339,7 +3404,7 @@
     $('key').addEventListener('change', () => {
         if (guitar() && v('key') === 'Chromatic') $('guitarScale').value = 'normal';
     });
-    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['guitarPractice', 'chordChoice', 'fingering', 'key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { reset(); save(); });
+    $('chance').addEventListener('input', () => { $('chanceval').textContent = v('chance') + '%'; }); for (const id of ['guitarPractice', 'chordChoice', 'fingering', 'key', 'pattern', 'accidentals', 'chance', 'ties', 'slurs', 'tenuto', 'ghostKey']) $(id).addEventListener('change', () => { if (exerciseDefaults) openSong(); else { reset(); save(); } });
     $('countInMode').addEventListener('change', save);
     $('smartScroll').addEventListener('change', () => {
         smartFollow = null;
