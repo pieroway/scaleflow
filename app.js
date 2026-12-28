@@ -3060,6 +3060,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.3', 'Desktop dropdown arrows now sit farther from the right edge in both themes.'],
         ['1.36.2', 'The header dropdown switches between Song and Saved passage with Music source. Save / Load is also available for loading passages.'],
         ['1.36.1', 'Switch songs or saved passages directly above the score using the new Song or Passage dropdown.'],
         ['1.36.0', 'Choose Song library under Music source for ten public-domain melodies. Change the written key, play with TAB on guitar, or repeat a passage.'],
