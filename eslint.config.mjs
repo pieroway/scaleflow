@@ -12,7 +12,13 @@ export default [
         files: ['app.js'],
         languageOptions: {
             sourceType: 'module',
-            globals: { ...globals.browser, songBook: 'readonly', songMelody: 'readonly' },
+            globals: globals.browser,
+        },
+    },
+    {
+        files: ['app/*.mjs'],
+        languageOptions: {
+            globals: { fetch: 'readonly', performance: 'readonly', clearTimeout: 'readonly', console: 'readonly' },
         },
     },
     {

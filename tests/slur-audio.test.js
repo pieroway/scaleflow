@@ -1,9 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
+const { createAudio } = require('../app/audio.mjs');
 const events = [60, 62, 64].map((m, i) => ({ i, b: i, d: 1, p: { m }, legato: i < 2 }));
 const nodes = [];
 function voice() {
@@ -49,15 +47,11 @@ const state = {
     nextAudio: 0,
     loop: null,
     voices: new Set(),
-    chordSteps: require('../app/music/theory.mjs').chordSteps,
     v: (key) => settings[key],
     n: (key) => (key === 'vol' ? 75 : 0),
     sampleBank: new Map([['flute', [{ midi: 60, buffer: { duration: 4 } }]]]),
 };
-const { playAlong, sound } = vm.runInNewContext(
-    app.slice(app.indexOf('function audioSlur('), app.indexOf('function schedule()')) + '; ({playAlong, sound})',
-    state
-);
+const { playAlong, sound } = createAudio(state, state);
 
 playAlong(events[0], 0.1);
 assert.equal(nodes.length, 1);

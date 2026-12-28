@@ -1,10 +1,9 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
+
 const { positionsFor, keyAcc, midi } = require('../app/music/theory.mjs');
-const songs = fs.readFileSync('songs.js', 'utf8');
-const { songBook, songMelody } = vm.runInNewContext(songs + '\n({songBook,songMelody})');
+const { songBook, songMelody } = require('../app/songs.mjs');
 assert.equal(new Set(songBook.map((s) => s.id)).size, 10);
 for (const song of songBook) {
     for (const key of ['C', 'D', 'Eb', 'F', 'G', 'A', 'Bb']) {
@@ -31,4 +30,4 @@ for (const song of songBook) {
         }
     }
 }
-assert.ok(fs.readFileSync('sw.js', 'utf8').includes('songs.js?v=${APP_VERSION}'));
+assert.ok(fs.readFileSync('sw.js', 'utf8').includes('app/songs.mjs'));

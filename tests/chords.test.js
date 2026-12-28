@@ -1,10 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
-const part = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
+const { validSavedSection } = require('../app/passages.mjs');
 const settings = { inst: 'acoustic', guitarPractice: 'chords', chordChoice: 'all', scoreLabels: 'names' };
 const state = {
     v: (id) => settings[id],
@@ -20,14 +16,8 @@ const state = {
     presets: { acoustic: true },
 };
 const { startExercise, makeBar } = require('./exercise')(state, settings);
-const { chordLibrary, chordPitches, chordSet, progressions } = state;
-const { layout, drawBar, validSavedSection } = vm.runInNewContext(
-    part('const guitar =', 'const presets =') +
-        part('const glyph =', 'const enlargement =') +
-        part('function validSavedSection(', 'function refreshSavedSections(') +
-        '({layout,drawBar,validSavedSection})',
-    state
-);
+const { chordLibrary, chordPitches, chordSet, progressions } = require('../app/music/theory.mjs');
+const { layout, drawBar } = state;
 startExercise();
 
 const roots = { C: 0, D: 2, E: 4, G: 7, A: 9, B: 11 };
@@ -156,7 +146,7 @@ saved.settings.chordStyle = 'alternate';
 assert.ok(validSavedSection(saved));
 settings.chordStyle = 'alternate';
 assert.equal(drawBar(items, 90, 192).match(/class="patternStep"/g).length, 6);
-const { chordSteps } = state;
+const { chordSteps } = require('../app/music/theory.mjs');
 for (const [style, actions] of Object.entries({
     whole: 'D-------',
     half: 'D---D---',

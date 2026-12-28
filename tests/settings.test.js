@@ -1,9 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const app = fs.readFileSync('app.js', 'utf8');
-const part = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
+const { createLevels, createMixControls } = require('../app/settings.mjs');
 function select(value, choices) {
     return {
         value,
@@ -28,11 +25,7 @@ const state = {
     v: (id) => fields[id].value,
     n: (id) => Number(fields[id].value),
 };
-vm.runInNewContext(
-    part('function mixedPreview()', 'function updateSettingsSummaries()') +
-        part('function syncMixedOptions()', 'function reset()'),
-    state
-);
+Object.assign(state, createMixControls(state, state));
 assert.match(state.mixedPreview(), /every other measure.*beats 3 and 4/);
 fields.mixPlacement.value = 'start';
 assert.match(state.mixedPreview(), /beats 1 and 2/);
@@ -72,11 +65,7 @@ const drawer = {
     showHints: {},
 };
 const levels = { $: (id) => drawer[id] };
-vm.runInNewContext(
-    part('const settingsLevels =', 'const setup =') +
-        part('function updateChordChoices()', "$('settingsLevels').addEventListener"),
-    levels
-);
+Object.assign(levels, createLevels(levels, levels));
 levels.setSettingsLevel('Beginner');
 assert.equal(drawer.showHints.checked, true);
 assert.deepEqual(

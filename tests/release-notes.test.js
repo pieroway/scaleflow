@@ -1,9 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
 
-const app = fs.readFileSync('app.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const worker = fs.readFileSync('sw.js', 'utf8');
 const current = html.match(/data-version="([^"]+)"/)[1];
@@ -17,20 +15,8 @@ const {
     historyVersion,
     legacyPatches,
     featureNames,
-} = vm.runInNewContext(
-    app.slice(app.indexOf('const releaseNotes ='), app.indexOf('function renderReleases(')) +
-        '; ({releaseNotes, validVersion, releasesBetween, compareVersions, changesBetween, minorHistory, historyVersion, legacyPatches, featureNames})'
-);
+} = require('../app/releases.mjs');
 assert.equal(releaseNotes[0][0], current, 'Add release notes for the current version');
-const generation = fs.readFileSync('app/music/generation.mjs', 'utf8');
-for (const [source, base] of [
-    [app, './'],
-    [generation, './app/music/'],
-]) {
-    for (const [, path] of source.matchAll(/from ['"]\.\/([^'"]+\.mjs[^'"]*)['"]/g)) {
-        assert.ok(worker.includes(base + path), 'Missing offline module: ' + path);
-    }
-}
 assert.equal(worker.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/)[1], current);
 for (const asset of ['style.css', 'app.js']) assert.ok(html.includes(asset + '?v=' + current));
 releaseNotes.forEach(([version, ...changes], index) => {
@@ -65,15 +51,16 @@ assert.deepEqual([...history.values()].flat(), Array.from(changesBetween(null, c
 assert.deepEqual(Array.from(changesBetween(current, current)), []);
 
 // Simulate skipping three releases, including one with multiple changes.
-releaseNotes.unshift(
+const simulated = [
     ['2.0.8', 'Eight'],
     ['2.0.7', 'Seven A', 'Seven B'],
     ['2.0.6', 'Six'],
     ['2.0.5', 'Five'],
     ['2.0.4', 'Four'],
-    ['2.0.0', 'Initial']
-);
+    ['2.0.0', 'Initial'],
+    ...releaseNotes,
+];
 const missed = ['Eight', 'Seven A', 'Seven B', 'Six', 'Five'];
-assert.deepEqual(Array.from(changesBetween('2.0.4', '2.0.8')), missed);
-assert.deepEqual(Array.from(minorHistory(releaseNotes).get('2.0')), [...missed, 'Four', 'Initial']);
-assert.deepEqual(Array.from(changesBetween(current, '2.0.0')), ['Initial']);
+assert.deepEqual(Array.from(changesBetween('2.0.4', '2.0.8', simulated)), missed);
+assert.deepEqual(Array.from(minorHistory(simulated).get('2.0')), [...missed, 'Four', 'Initial']);
+assert.deepEqual(Array.from(changesBetween(current, '2.0.0', simulated)), ['Initial']);

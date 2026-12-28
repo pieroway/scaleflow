@@ -1,10 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const app = fs.readFileSync('app.js', 'utf8');
-const start = app.indexOf('function reflowDisplay()');
-const code = app.slice(start, app.indexOf("$('mode').addEventListener", start));
+const { createDisplay } = require('../app/scroll.mjs');
+const { createPlaybackStart } = require('../app/playback.mjs');
 const noop = () => {};
 const state = {
     pos: 96 * 4 + 2.5,
@@ -35,15 +32,7 @@ const state = {
         state.origin = state.top;
     },
 };
-vm.runInNewContext(
-    app.slice(app.indexOf('function playbackScrollTop('), app.indexOf('function maximumVerticalStart(')) +
-        app.slice(
-            app.indexOf('function cancelVerticalShuffleForUser('),
-            app.indexOf('function animateVerticalShuffle(')
-        ) +
-        code,
-    state
-);
+Object.assign(state, createDisplay(state, state));
 state.verticalResumeBar = 33;
 state.verticalSelectedBar = 33;
 state.verticalShuffleTarget = 42;
@@ -88,15 +77,7 @@ const test = require('node:test');
 test('paint the current note before scheduling the count-in', async () => {
     const frames = [],
         order = [];
-    const click = app.indexOf("$('start').addEventListener('click', async");
-    const handler = app.slice(click, app.indexOf('async function hear(', click));
-    let startPlayback;
     const context = {
-        $: () => ({
-            addEventListener: (_, fn) => {
-                startPlayback = fn;
-            },
-        }),
         verticalShufflePreviewOrigin: null,
         verticalResumeBar: null,
         verticalMode: () => true,
@@ -124,7 +105,7 @@ test('paint the current note before scheduling the count-in', async () => {
         setInterval: noop,
         tick: noop,
     };
-    vm.runInNewContext(handler, context);
+    const startPlayback = createPlaybackStart(context, context);
     const pending = startPlayback();
     frames.shift()();
     await Promise.resolve();
@@ -133,4 +114,23 @@ test('paint the current note before scheduling the count-in', async () => {
     frames.shift()();
     await pending;
     assert.deepEqual(order, ['highlight', 'position', 'clock', 'schedule']);
+});
+
+test('replacing the score during audio startup cancels the old count-in', async () => {
+    const session = { version: 1, verticalShufflePreviewOrigin: null, countIn: null };
+    let scheduled = false;
+    const start = createPlaybackStart(session, {
+        verticalMode: () => false,
+        enableAudio: async () => true,
+        stopSounds: noop,
+        updateActive: noop,
+        positionScore: noop,
+        requestAnimationFrame: (callback) => callback(),
+        schedule: () => (scheduled = true),
+    });
+    const pending = start();
+    session.version++;
+    await pending;
+    assert.equal(session.countIn, null);
+    assert.equal(scheduled, false);
 });

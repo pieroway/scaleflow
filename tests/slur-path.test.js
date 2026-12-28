@@ -1,13 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
-const start = app.indexOf('    function slurPath(');
-const end = app.indexOf('    function drawBar(', start);
-assert(start >= 0 && end > start);
-const slurPath = vm.runInNewContext(`${app.slice(start, end)}; slurPath`, {
+const { createSlurPath } = require('../app/notation.mjs');
+const slurPath = createSlurPath({
     pitchY: (e) => e.y,
     bottom: () => 30,
 });

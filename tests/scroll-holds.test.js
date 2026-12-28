@@ -1,10 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const app = fs.readFileSync('app.js', 'utf8');
+const { createHolds } = require('../app/scroll.mjs');
 const { createGenerator } = require('../app/music/generation.mjs');
-const source = app.slice(app.indexOf('function scrollHoldsEnabled('), app.indexOf('function barAt('));
+
 function generate(mode, whole, rests, M = 4, height = 400) {
     const settings = { mode, restChance: rests ? 10 : 0 };
     const state = {
@@ -25,7 +23,7 @@ function generate(mode, whole, rests, M = 4, height = 400) {
         metrics: () => ({ H: 100 }),
         targetWidth: () => 600,
     };
-    vm.runInNewContext(source, state);
+    Object.assign(state, createHolds(state, state));
     // With durations ordered longest first, 0.8 always picks a quarter and avoids random rests.
     state.generator = createGenerator(
         { ...settings, inst: 'flute', key: 'C', range: '28,28', meter: M, durations: state.durs },

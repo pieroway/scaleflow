@@ -1,9 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
+const { createFollow } = require('../app/scroll.mjs');
 const shuffles = [];
 const state = {
     scrollHoldsEnabled: () => false,
@@ -30,13 +27,7 @@ const state = {
     maximumVerticalStart: () => Infinity,
     draw: () => {},
 };
-const follow = vm.runInNewContext(
-    app.slice(app.indexOf('function smartScrollProgress('), app.indexOf('function followVerticalPlayback(')) +
-        app.slice(app.indexOf('function followVerticalShuffle('), app.indexOf('function apply(data)')) +
-        '; followVerticalShuffle',
-    state
-);
-const chordProgress = vm.runInNewContext('smartScrollProgress', state);
+const { followVerticalShuffle: follow, smartScrollProgress: chordProgress } = createFollow(state, state);
 assert.equal(chordProgress({ chord: 'G', local: 0, b: 0, d: 2 }, 1), null);
 assert.equal(chordProgress({ chord: 'D', local: 2, b: 2, d: 2 }, 3.9), 1);
 function scroll(measure, elapsed, rest = false, d = state.M, local = 0) {

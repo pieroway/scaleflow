@@ -1,9 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const app = fs.readFileSync('app.js', 'utf8');
-const part = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
+const { validSavedSection } = require('../app/passages.mjs');
+const { midi } = require('../app/music/theory.mjs');
 const settings = {
     inst: 'piano',
     pianoPractice: 'chords',
@@ -28,15 +26,7 @@ const state = {
     generated: 0,
 };
 const { startExercise, makeBar } = require('./exercise')(state, settings);
-const { drawBar, layout, needed, midi, validSavedSection } = vm.runInNewContext(
-    part('const guitar =', 'const presets =') +
-        part('const grandStaff =', 'let ctx =') +
-        part('function ghostKeyEnabled(', 'function rangeName(') +
-        part('const glyph =', 'const enlargement =') +
-        part('function validSavedSection(', 'function refreshSavedSections(') +
-        '({drawBar,layout,needed,midi,validSavedSection})',
-    state
-);
+const { drawBar, layout, needed } = state;
 for (const clef of ['treble', 'bass', 'grand']) {
     settings.clef = clef;
     startExercise();

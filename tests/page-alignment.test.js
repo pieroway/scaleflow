@@ -1,9 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const app = fs.readFileSync('app.js', 'utf8');
-const part = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
+const { createPages } = require('../app/pages.mjs');
 const settings = { systems: '2', spacing: 'equal' };
 const widths = [170, 180, 380, 170, 170, 170];
 const marks = [];
@@ -29,12 +26,7 @@ const state = {
         return '';
     },
 };
-const { packPage, renderPage } = vm.runInNewContext(
-    part('function systemWidth(', 'function packedAt(') +
-        part('function renderPage(', 'function renderVertical(') +
-        '({packPage,renderPage})',
-    state
-);
+const { packPage, renderPage } = createPages(state, state);
 for (const spacing of ['equal', 'proportional']) {
     settings.spacing = spacing;
     // The second system cannot fit two bars at the enlarged size.

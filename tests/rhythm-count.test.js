@@ -1,13 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
-const start = app.indexOf('    function rhythmCount(');
-const end = app.indexOf('    function head(', start);
-assert(start >= 0 && end > start);
-const count = vm.runInNewContext(app.slice(start, end) + '; rhythmCount');
+const { rhythmCount: count } = require('../app/notation.mjs');
 
 assert.deepEqual(
     [0, 0.25, 0.5, 0.75, 1].map((local) => count({ local, d: 0.25 })),

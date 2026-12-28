@@ -4,7 +4,10 @@ const theory = require('../app/music/theory.mjs');
 
 // Keep the layout fixtures on the same event objects as the real generator.
 module.exports = function exercise(state, settings) {
-    Object.assign(state, theory, { maxPlayableFret: theory.fretCeiling });
+    Object.assign(state, require('../app/practice.mjs').createPractice(state));
+    Object.assign(state, require('../app/layout.mjs').createLayout(state, state));
+    Object.assign(state, require('../app/playback.mjs').createPlayhead(state, state));
+    Object.assign(state, require('../app/notation.mjs').createNotation(state, state));
     let generator;
     function startExercise() {
         const piano = settings.inst === 'piano';

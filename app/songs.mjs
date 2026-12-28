@@ -3,8 +3,7 @@
 // Uppercase = octave 4, lowercase = octave 5, digit = eighths. Spaces separate bars.
 // The upper voice is extracted from the printed settings. 2/4 and 6/8 use doubled
 // note values (4/4 and paired 3/4 bars). Sustain through short phrase-end rests.
-/* exported songBook, songMelody */
-const songBook = [
+export const songBook = [
     {
         id: 29,
         title: 'Baa, Baa, Black Sheep',
@@ -77,7 +76,7 @@ const songBook = [
     },
 ];
 
-function songMelody(song, key, clef, pitchFor) {
+export function songMelody(song, key, clef, pitchFor) {
     const steps = 'CDEFGAB';
     const difference = steps.indexOf(key[0]) - steps.indexOf(song.key[0]);
     let shift = ((difference + 10) % 7) - 3;

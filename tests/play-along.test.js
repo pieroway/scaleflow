@@ -1,9 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
+const { createPlayhead } = require('../app/playback.mjs');
 const notes = [0, 1, 2].map((b, i) => ({ b, i, d: 1 }));
 const state = {
     active: -1,
@@ -13,12 +10,7 @@ const state = {
     get: (i) => notes[i],
     v: (id) => (id === 'audio' ? 'along' : undefined),
 };
-const { updateActive, isRed } = vm.runInNewContext(
-    app.slice(app.indexOf('function updateActive('), app.indexOf('async function enableAudio(')) +
-        app.slice(app.indexOf('function isRed('), app.indexOf('const pitchY =')) +
-        '({ updateActive, isRed })',
-    state
-);
+const { updateActive, isRed } = createPlayhead(state, state);
 
 for (const [beat, expected] of [
     [-1, []],

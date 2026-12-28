@@ -1,17 +1,12 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
-const section = (start, end) => app.slice(app.indexOf(start), app.indexOf(end, app.indexOf(start)));
+const { createPractice } = require('../app/practice.mjs');
+const { createNotation } = require('../app/notation.mjs');
+const { createPlayhead } = require('../app/playback.mjs');
 const settings = { clef: 'grand', key: 'G', range: '21,35', scoreLabels: 'names' };
-const { drawStaves, pitchY, metrics, drawBar, prefixWidth } = vm.runInNewContext(
-    section('const grandStaff =', 'let ctx =') +
-        section('const glyph =', 'const enlargement =') +
-        '({ drawStaves, pitchY, metrics, drawBar, prefixWidth })',
-    { guitar: () => false, v: (id) => settings[id], sigs: { G: 1, D: 2 }, M: 4, active: 0 }
-);
+const state = { v: (id) => settings[id], M: 4, active: 0, manual: new Map(), c: () => false };
+Object.assign(state, createPractice(state), createPlayhead(state, state));
+const { drawStaves, pitchY, metrics, drawBar, prefixWidth } = createNotation(state, state);
 const y = (d) => pitchY({ p: { d } }, 100);
 const staff = () => drawStaves(500, 100, true, true, false);
 assert.match(staff(), /\uE050/);

@@ -1,9 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
+const { createNotation } = require('../app/notation.mjs');
+const { createPlayhead } = require('../app/playback.mjs');
 const state = {
     tabMode: () => 'standard',
     active: 0,
@@ -16,10 +14,8 @@ const state = {
     v: () => 'none',
     c: (id) => id === 'beams' || id === 'largeHighlight',
 };
-const drawBar = vm.runInNewContext(
-    app.slice(app.indexOf('const glyph ='), app.indexOf('function metrics()')) + '; drawBar',
-    state
-);
+Object.assign(state, createPlayhead(state, state));
+const { drawBar } = createNotation(state, state);
 
 for (const down of [false, true]) {
     for (const [d, tied] of [

@@ -187,12 +187,14 @@ Use **major.minor.patch** for each release. Increase the major number for an inc
 Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen `legacyPatches` table translates previously dismissed updates to the new numbering. Leave it unchanged for future releases.
 
 1. Update the app’s `data-version` and the CSS and JavaScript query versions in [index.html](index.html). Set the same `APP_VERSION` in [sw.js](sw.js) to refresh the offline cache.
-2. Prepend a `[version, ...changes]` entry to `releaseNotes` in [app.js](app.js) for each release, using its full version number. Give each user-visible change its own string. Keep earlier entries so What’s New and Help can group them for display.
-3. For a new major or minor version, add a short title to `featureNames` in [app.js](app.js).
-4. When changing a music module, update its versioned imports and the matching URL in `sw.js`. If the theory URL changes, also version the generation module that imports it.
+2. Prepend a `[version, ...changes]` entry to `releaseNotes` in [app/releases.mjs](app/releases.mjs) for each release, using its full version number. Give each user-visible change its own string. Keep earlier entries so What’s New and Help can group them for display.
+3. For a new major or minor version, add a short title to `featureNames` in [app/releases.mjs](app/releases.mjs).
+4. For each changed module, update its versioned imports and the matching URL in `sw.js`. If an import changes inside another module, update that module’s version too.
 5. Run `npm run check` and check the updated app in a browser, including an offline reload.
 
 ## Project files and credits
+
+[app.js](app.js) connects the controls to the [browser modules](app/). Each practice session shares a live state object across rendering, playback and scrolling. Module factories receive their dependencies separately so tests can supply a small set of controls, a clock or a mock audio device. Import the relevant module directly in a test to exercise the same code as the browser.
 
 [Music theory](app/music/theory.mjs) defines pitch spelling, fretboard positions and chord shapes. [Exercise generation](app/music/generation.mjs) keeps each exercise’s rhythm, pattern and chord sequence independent of the browser. The app supplies a settings snapshot and can request a scrolling hold. Each generated bar shares its note objects with the playback timeline.
 

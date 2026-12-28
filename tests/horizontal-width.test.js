@@ -1,9 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-const app = fs.readFileSync('app.js', 'utf8');
+const { createPages } = require('../app/pages.mjs');
+const { createLayout } = require('../app/layout.mjs');
 const drawn = [];
 const paper = { clientWidth: 1800, clientHeight: 180 };
 const state = {
@@ -28,11 +26,7 @@ const state = {
         return '';
     },
 };
-const render = vm.runInNewContext(
-    app.slice(app.indexOf('function renderScroll()'), app.indexOf('function verticalRowHeight()')) +
-        '; renderScroll',
-    state
-);
+const { renderScroll: render } = createPages(state, state);
 for (const H of [140, 300]) {
     for (const zoom of [false, true]) {
         state.metrics = () => ({ B: 100, H });
@@ -47,7 +41,7 @@ for (const H of [140, 300]) {
 }
 
 // Exercise the actual scroll renderer, including interpolation over the last beat.
-vm.runInNewContext(app.slice(app.indexOf('function staggerDiagrams('), app.indexOf('function slurPath(')), state);
+Object.assign(state, createLayout(state, state));
 const measures = [
     [{ local: 0, d: 4, accidental: true }],
     [

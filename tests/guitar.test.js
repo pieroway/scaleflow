@@ -1,9 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const app = fs.readFileSync('app.js', 'utf8');
-const part = (start, end) => app.slice(app.indexOf(start), app.indexOf(end, app.indexOf(start)));
+const { validSavedSection } = require('../app/passages.mjs');
 const settings = { inst: 'acoustic', pattern: 'up', chance: 100, fingering: 'full', guitarScale: 'normal' };
 const state = {
     v: (id) => settings[id],
@@ -19,19 +16,11 @@ const state = {
     idx: 0,
 };
 const { startExercise, makeBar } = require('./exercise')(state, settings);
-const { positionsFor, sigs, midi } = state;
+const { positionsFor, sigs, midi } = require('../app/music/theory.mjs');
 const open = [64, 59, 55, 50, 45, 40];
 Object.assign(state, { active: 0, manual: new Map(), performance });
-const { drawStaves, drawBar, layout, barline, validSavedSection } = vm.runInNewContext(
-    part('const guitar =', 'const presets =') +
-        part('const grandStaff =', 'let ctx =') +
-        part('function ghostKeyEnabled(', 'function name(') +
-        part('function name(', 'function rangeName(') +
-        part('const glyph =', 'function metrics()') +
-        part('function validSavedSection(', 'function refreshSavedSections(') +
-        '({drawStaves, drawBar, layout, barline, validSavedSection})',
-    Object.assign(state, { loop: null, presets: { acoustic: true } })
-);
+state.loop = null;
+const { drawStaves, drawBar, layout, barline } = state;
 Object.assign(settings, { clef: 'treble', key: 'C', scoreLabels: 'none' });
 const note = { i: 0, d: 1, local: 0, slurEnd: null, p: { d: 30, a: 0, m: 64, string: 6, fret: 12 } };
 for (const notation of ['both', 'standard', 'tab']) {
