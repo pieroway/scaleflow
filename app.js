@@ -1795,7 +1795,7 @@
             if (!['ArrowRight','ArrowLeft','Home','End'].includes(event.key)) return;
             event.preventDefault();
             const next = event.key === 'Home' ? helpTabs[0] : event.key === 'End' ? helpTabs.at(-1)
-                : helpTabs.find(other => other !== tab);
+                : helpTabs[(helpTabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : -1) + helpTabs.length) % helpTabs.length];
             selectHelpTab(next);
             next.focus();
         });
@@ -2498,6 +2498,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.30.1', 'Find guitar TAB instructions, fretboard exercises and printable studies in Help → Tabs.'],
         ['1.30.0', 'Choose whole, half, quarter, eighth or sixteenth-note strumming in Chords and Mixed guitar practice. Each chord starts a new stroke.'],
         ['1.29.1', 'TAB and grand staff systems now have a small left margin matching the right margin.'],
         ['1.29.0', 'Mixed chords last at least one beat while melodies can use sixteenth notes. Try sixteenth-note down-up strumming in Chords or Mixed mode.'],
