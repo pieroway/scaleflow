@@ -110,6 +110,12 @@ assert.ok(validSavedSection(saved));
 settings.chordStyle = 'alternate';
 assert.equal(drawBar(items, 90, 192).match(/class="patternStep"/g).length, 6);
 const { chordSteps } = state;
+for (const [style, actions] of Object.entries({whole:'D-------', half:'D---D---', down:'D-D-D-D-', alternate:'DUDUDUDU', sixteenth:'DU'.repeat(8)})) {
+    const steps = chordSteps({ ...am, d: 4 }, style);
+    assert.equal(steps.map(step => step.action).join(''), actions);
+    assert.ok(steps.every(step => (step.pitches.length === 0) === (step.action === '-')));
+}
+assert.equal(chordSteps({ ...am, local: 1, d: 3 }, 'half').map(step => step.action).join(''), 'D---D-');
 settings.chordStyle = 'sixteenth';
 const fastPattern = drawBar(items, 90, 192);
 assert.equal(fastPattern.match(/class="patternStep"/g).length, 12);

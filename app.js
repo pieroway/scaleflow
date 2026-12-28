@@ -24,11 +24,16 @@
         Dm7: ['xx0211', '000211']
     };
     const chordNames = Object.keys(chordLibrary);
-    const chordStyles = {
+    const strumStyles = {
         together: 'All strings together',
-        down: 'Strum · down on each beat',
-        alternate: 'Strum · down and up',
-        sixteenth: 'Strum · sixteenth notes',
+        whole: 'Strum · whole notes',
+        half: 'Strum · half notes',
+        down: 'Strum · quarter notes',
+        alternate: 'Strum · eighth notes',
+        sixteenth: 'Strum · sixteenth notes'
+    };
+    const chordStyles = {
+        ...strumStyles,
         folk: 'Strum · syncopated',
         rising: 'Arpeggio · low to high',
         falling: 'Arpeggio · high to low',
@@ -37,13 +42,15 @@
     // Strums follow the measure, picking starts on each new chord.
     function chordSteps(e, style) {
         const strings = e.pitches;
-        const pattern = { down: 'D-', alternate: 'DU', sixteenth: 'DU', folk: 'D-DU-UDU' }[style];
+        const pattern = { whole: 'D-------', half: 'D---', down: 'D-', alternate: 'DU', sixteenth: 'DU', folk: 'D-DU-UDU' }[style];
         const subdivisions = patternSlots(style);
         const steps = [];
         for (let slot = 0; slot < e.d * subdivisions; slot++) {
             const at = slot / subdivisions;
             if (pattern) {
-                let action = pattern[(e.local * subdivisions + slot) % pattern.length];
+                // Regular strums start with the chord. Syncopation follows the measure.
+                const offset = style === 'folk' ? e.local * subdivisions : 0;
+                let action = pattern[(offset + slot) % pattern.length];
                 if (!slot && action === '-') action = 'D';
                 const pitches = action === '-' ? [] : action === 'U' ? [...strings].reverse() : strings;
                 steps.push({ at, action, pitches });
@@ -191,9 +198,9 @@
             select('mixCount', 'Chords per selected measure', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], 1) +
             select('mixPlacement', 'Chord placement', [['end','End of measure'],['start','Start of measure'],['random','Random']], 'end') +
             select('mixLength', 'Chord duration', [['rhythm','Follow rhythm'],['1','One beat'],['2','Two beats'],['bar','Whole measure']], 'rhythm') +
-            select('mixStrum', 'Chord playback', [['together','All strings together'],['sixteenth',chordStyles.sixteenth]], 'together') +
+            select('mixStrum', 'Chord playback', Object.entries(strumStyles), 'together') +
             check('mixDiagrams', 'Show chord diagrams') +
-            '<p>Chords last at least one beat. Sixteenth-note strumming plays four strokes per beat on the same shape. Fret limits apply to single notes.</p></div>' +
+            '<p>Chords last at least one beat. Each new chord starts a fresh strum. Fret limits apply to single notes.</p></div>' +
             '<div id="chordSettings" hidden>' +
             select('chordChoice', 'Chord exercise', [['all', 'All 17 chords'], ['key', 'By key'], ['custom', 'Choose chords'], ['progression', 'Progression'], ...chordNames], 'all') +
             select('chordKey', 'Chord key', [['G','G major'], ['C','C major'], ['D','D major'], ['Am','A minor'], ['Em','E minor']], 'G') +
@@ -1660,10 +1667,14 @@
             $('progression').parentElement.hidden = choice !== 'progression';
             $('customChords').hidden = choice !== 'custom';
             $('chordOrder').parentElement.hidden = !['all','key','custom'].includes(choice);
-            const style = v('chordStyle');
-            $('patternHelp').hidden = mixed || style === 'together';
-            $('patternHelp').textContent = style === 'sixteenth' ? 'Count 1 e & a. Strum ↓ ↑ ↓ ↑ on each beat without changing the chord.'
-                : ['down','alternate','folk'].includes(style)
+            const style = v(mixed ? 'mixStrum' : 'chordStyle');
+            $('patternHelp').hidden = style === 'together';
+            $('patternHelp').textContent = style === 'whole' ? 'Strum down once every four beats or when the chord changes.'
+                : style === 'half' ? 'Strum down every two beats or when the chord changes.'
+                : style === 'down' ? 'Strum down once per beat.'
+                : style === 'alternate' ? 'Strum down on each beat and up on the “&”.'
+                : style === 'sixteenth' ? 'Count 1 e & a. Strum ↓ ↑ ↓ ↑ on each beat without changing the chord.'
+                : style === 'folk'
                 ? '↓ Downstroke · ↑ Upstroke · – Let ring. Count each beat and its “&”.'
                 : 'Pick the numbered strings on each beat and “&”. String 6 is low E. String 1 is high E.';
             const selected = selectedChords();
@@ -2243,7 +2254,7 @@
         if (s.guitarPractice === 'mixed') {
             if (!['10','25','50','75','100'].includes(s.mixFrequency) ||
                 !['1','2','3','4'].includes(s.mixCount ?? '1') || Number(s.mixCount ?? 1) > s.meter ||
-                !['together','sixteenth'].includes(s.mixStrum ?? 'together') ||
+                !Object.hasOwn(strumStyles, s.mixStrum ?? 'together') ||
                 !['start','end','random'].includes(s.mixPlacement) ||
                 !['rhythm','1','2','bar'].includes(s.mixLength) || typeof s.mixDiagrams !== 'boolean') return false;
             let next = 0;
@@ -2487,6 +2498,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.30.0', 'Choose whole, half, quarter, eighth or sixteenth-note strumming in Chords and Mixed guitar practice. Each chord starts a new stroke.'],
         ['1.29.1', 'TAB and grand staff systems now have a small left margin matching the right margin.'],
         ['1.29.0', 'Mixed chords last at least one beat while melodies can use sixteenth notes. Try sixteenth-note down-up strumming in Chords or Mixed mode.'],
         ['1.28.1', 'At 30% horizontal spacing, measures are another third narrower. Closely spaced chord diagrams alternate between two rows.'],
@@ -2619,6 +2631,7 @@
         '1.27': 'Adjustable horizontal spacing',
         '1.28': 'Multiple chords in mixed guitar practice',
         '1.29': 'Sixteenth-note strumming',
+        '1.30': 'Guitar strumming durations',
     };
     // Frozen mapping for browsers that saw the original 1.1.x builds.
     // Each row lists the original patch numbers in new patch order, starting at .0.

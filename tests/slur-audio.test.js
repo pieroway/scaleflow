@@ -146,8 +146,14 @@ for (const inst of ['acoustic', 'classical', 'electric']) {
         assert.ok(played.every(n => n.buffer && n.stopAt > n.startAt));
         assert.equal(new Set(played.map(n => n.startAt)).size, style === 'together' ? 1 : count);
     }
-    settings.mixStrum = 'sixteenth';
-    const beforeMixed = nodes.length;
-    playAlong({ ...am, mixed: true, d: 1 }, .1);
-    assert.equal(nodes.length - beforeMixed, 20);
+    for (const [style, strokes] of Object.entries({whole:1, half:2, down:4, alternate:8, sixteenth:16})) {
+        settings.mixStrum = style;
+        const beforeMixed = nodes.length;
+        playAlong({ ...am, mixed: true, d: 4 }, .1);
+        const strums = nodes.slice(beforeMixed);
+        assert.equal(strums.length, 5 * strokes);
+        for (let i = 1; i < strokes; i++) {
+            assert.ok(Math.abs(strums[i * 5].startAt - strums[0].startAt - i * 4 * state.beat / strokes) < 1e-6);
+        }
+    }
 }
