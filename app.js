@@ -3765,10 +3765,7 @@
         selection = keyboardAnchor = keyboardEnd = null;
         loop = null;
         if (!enabled) verticalSelectedBar = null;
-        verticalResumeBar = null;
-        verticalTouchDown = verticalTouchTap = null;
-        suppressVerticalTouchClick = false;
-        clearTimeout(verticalTouchClickTimer);
+        clearVerticalInput();
         audioShift = 0;
         repeatButton.setAttribute('aria-pressed', String(enabled));
         repeatButton.textContent = '↻ Repeat';
@@ -4100,42 +4097,43 @@
         }
         $('mixAdjustment').textContent = adjustments.join(' ');
     }
-    function reset() {
-        loadedSection = null;
-        pageLoops.clear();
-        scrollLoop = null;
-        setRepeatMode(false);
+    function resetScorePlayback() {
         version++;
-        starting = false;
-        started = false;
+        starting = started = false;
         halt();
-        cancelVerticalShuffleAnimation();
-        verticalShufflePreviewOrigin = null;
-        verticalResumeBar = verticalSelectedBar = null;
-        verticalTouchDown = verticalTouchTap = null;
-        suppressVerticalTouchClick = false;
-        clearTimeout(verticalTouchClickTimer);
-        verticalUserScrollUntil = 0;
-        verticalLastScrollTop = 0;
-        $('start').disabled = false;
-        beat = 60 / n('tempo');
-        pos = loopStart();
         active = -1;
-        nextAudio = 0;
-        generated = 0;
-        events = [];
-        bars.clear();
+        nextAudio = nextBeat = 0;
+    }
+
+    function resetScoreView() {
+        resetVerticalFollow();
+        verticalLastScrollTop = 0;
+        verticalSelectedBar = null;
         pages.length = pageIndex = 0;
         verticalStartSystem = verticalRenderedRows = 0;
-        smartFollow = null;
-        verticalFollowStart = null;
-        verticalFollowTop = 0;
-        verticalShuffleTarget = null;
         paper.scrollTop = 0;
         pageKey = '';
         pageSwipe = null;
         signature = '';
         seen = -1;
+    }
+
+    function beginScore(entry) {
+        resetScorePlayback();
+        loadedSection = entry;
+        pageLoops.clear();
+        scrollLoop = null;
+        setRepeatMode(entry !== null);
+        generated = 0;
+        events = [];
+        bars.clear();
+        resetScoreView();
+    }
+
+    function reset() {
+        beginScore(null);
+        beat = 60 / n('tempo');
+        pos = loopStart();
         syncMixedOptions();
         buildPool();
         idx = v('pattern') === 'down' ? pool.length - 1 : 0;
@@ -4148,9 +4146,7 @@
         steps = 0;
         limit = 2 + rand(6);
         get(0);
-        describe();
-        status();
-        draw(true);
+        refreshScore();
     }
     function tick(t) {
         if (!running && !countIn) return;
@@ -4511,7 +4507,7 @@
         const selected = library ? v('songId') : loadedSection.id;
         // A deleted passage can still be playing. Keep its score until the
         // player chooses another one, without offering it for reloading.
-        if (!library && !savedSections.some((entry) => entry.id === selected)) {
+        if (!library && !findSavedSection(selected)) {
             const current = new Option(loadedSection.name + ' (deleted)', selected);
             current.disabled = true;
             options.unshift(current);
@@ -4538,9 +4534,15 @@
             const option = new Option(`${section.name} (${count} ${label})`, section.id);
             selectEl.add(option);
         }
-        selectEl.value = savedSections.some((section) => section.id === selected) ? selected : '';
-        $('loadSection').disabled = $('deleteSection').disabled = !savedSectionsReady || !selectEl.value;
-        $('saveSection').disabled = !savedSectionsReady || !loop;
+        selectSavedSection(selected);
+    }
+    function findSavedSection(id) {
+        return savedSections.find((section) => section.id === id);
+    }
+    function selectSavedSection(id) {
+        const selected = findSavedSection(id)?.id ?? '';
+        $('savedSection').value = selected;
+        $('loadSection').disabled = $('deleteSection').disabled = !savedSectionsReady || !selected;
     }
     function readSavedSections(selected) {
         try {
@@ -4569,6 +4571,11 @@
             return false;
         }
     }
+    function remapSlurEndpoints(notes, indices) {
+        for (const note of notes) {
+            note.slurEnd = indices.get(note.slurEnd) ?? null;
+        }
+    }
     function captureSelectedSection(name) {
         const remap = new Map(),
             pendingSlurs = [],
@@ -4586,7 +4593,7 @@
                     legato: !!note.legato,
                     tenuto: !!note.tenuto,
                     accidental: note.accidental || '',
-                    slurEnd: note.slurEnd === null ? null : note.slurEnd,
+                    slurEnd: note.slurEnd,
                 };
                 if (note.p) saved.p = { ...note.p };
                 if (note.chord) saved.chord = note.chord;
@@ -4596,9 +4603,7 @@
             });
             result.push({ number: measure - loop.first, notes });
         }
-        for (const note of pendingSlurs) {
-            if (note.slurEnd !== null) note.slurEnd = remap.has(note.slurEnd) ? remap.get(note.slurEnd) : null;
-        }
+        remapSlurEndpoints(pendingSlurs, remap);
         return {
             id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
             name,
@@ -4659,9 +4664,7 @@
             savedSections.pop();
             return;
         }
-        refreshSavedSections();
-        $('savedSection').value = section.id;
-        refreshSavedSections();
+        refreshSavedSections(section.id);
         $('savedSectionName').value = '';
         save();
         const count = section.bars.length,
@@ -4735,7 +4738,7 @@
             $('songId').value = v('musicPicker');
             openSong(true);
         } else {
-            const entry = savedSections.find((item) => item.id === v('musicPicker'));
+            const entry = findSavedSection(v('musicPicker'));
             if (entry) loadSavedSection(entry);
         }
     });
@@ -4743,7 +4746,7 @@
         if (v('musicSource') === 'library') openSong(true);
         else if (v('musicSource') === 'generated') returnToExercises();
         else if (savedSections.length) {
-            const selected = savedSections.find((entry) => entry.id === v('savedSection'));
+            const selected = findSavedSection(v('savedSection'));
             loadSavedSection(selected ?? savedSections.at(-1));
             panel(false, true);
         } else {
@@ -4758,9 +4761,7 @@
             return;
         }
         if (!entry.library) exerciseDefaults = null;
-        version++;
-        starting = false;
-        halt();
+        beginScore(entry);
         const s = entry.settings;
         $('inst').value = s.instrument;
         if (s.instrument === 'piano') {
@@ -4818,9 +4819,6 @@
         if (presets[s.instrument]) $('tone').value = v('source') === 'synth' ? 'pure' : presets[s.instrument][4];
         ranges(s.range, !!presets[s.instrument]);
         syncMixedOptions();
-        loadedSection = entry;
-        events = [];
-        bars.clear();
         const remap = new Map(),
             pendingSlurs = [];
         for (const bar of entry.bars) {
@@ -4852,44 +4850,16 @@
             });
             bars.set(bar.number, { number: bar.number, notes });
         }
-        for (const note of pendingSlurs) {
-            if (note.slurEnd !== null) note.slurEnd = remap.has(note.slurEnd) ? remap.get(note.slurEnd) : null;
-        }
+        remapSlurEndpoints(pendingSlurs, remap);
         generated = entry.bars.length;
-        pageLoops.clear();
-        scrollLoop = null;
-        pages.length = pageIndex = 0;
-        verticalStartSystem = verticalRenderedRows = 0;
-        cancelVerticalShuffleAnimation();
-        verticalShufflePreviewOrigin = null;
-        verticalUserScrollUntil = 0;
-        verticalLastScrollTop = 0;
-        smartFollow = null;
-        verticalFollowStart = null;
-        verticalFollowTop = 0;
-        verticalShuffleTarget = null;
-        paper.scrollTop = 0;
-        pageKey = '';
-        signature = '';
-        seen = -1;
-        active = -1;
-        nextAudio = nextBeat = 0;
-        audioShift = 0;
-        started = false;
-        setRepeatMode(true);
         loop = { first: 0, end: entry.bars.length, firstNote: 0, lastNote: events.length - 1 };
         keyboardAnchor = 0;
         keyboardEnd = entry.bars.length - 1;
         pos = loopStart();
         showRange(0, entry.bars.length - 1);
-        describe();
-        status();
-        draw(true);
+        refreshScore();
         if (v('source') === 'sample') loadSamples();
-        if (!entry.library) {
-            $('savedSection').value = entry.id;
-            refreshSavedSections();
-        }
+        if (!entry.library) selectSavedSection(entry.id);
         save();
         if (entry.library) return;
         savedSectionMessage(
@@ -4903,16 +4873,16 @@
     });
     $('saveSection').addEventListener('click', saveSelectedSection);
     $('savedSection').addEventListener('change', () => {
-        refreshSavedSections();
+        selectSavedSection(v('savedSection'));
         save();
     });
     $('loadSection').addEventListener('click', () => {
-        const entry = savedSections.find((section) => section.id === $('savedSection').value);
+        const entry = findSavedSection(v('savedSection'));
         if (entry) loadSavedSection(entry);
     });
     $('deleteSection').addEventListener('click', () => {
-        const id = $('savedSection').value,
-            entry = savedSections.find((section) => section.id === id);
+        const id = v('savedSection');
+        const entry = findSavedSection(id);
         if (!entry || !savedSectionsReady) return;
         savedSections = savedSections.filter((section) => section.id !== id);
         if (!writeSavedSections()) {
@@ -4925,6 +4895,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.8', 'Shared score reset and passage handling now keep exercise and playback controls consistent.'],
         ['1.36.7', 'Added automated code style and quality checks for development.'],
         ['1.36.6', 'Reloading the app now preserves your last saved passage selection.'],
         ['1.36.5', 'Desktop dropdown arrows now match the inset of the text on the left.'],
@@ -5654,18 +5625,29 @@
         positionScore();
         save();
     }
-    function positionScore() {
-        cancelVerticalShuffleAnimation();
-        verticalShufflePreviewOrigin = null;
-        verticalResumeBar = verticalSelectedBar = null;
+    function clearVerticalInput() {
+        verticalResumeBar = null;
         verticalTouchDown = verticalTouchTap = null;
         suppressVerticalTouchClick = false;
         clearTimeout(verticalTouchClickTimer);
+    }
+    function resetVerticalFollow() {
+        cancelVerticalShuffleForUser();
         verticalUserScrollUntil = 0;
         smartFollow = null;
         verticalFollowStart = null;
         verticalFollowTop = 0;
         verticalShuffleTarget = null;
+    }
+    function refreshScore() {
+        describe();
+        status();
+        draw(true);
+    }
+    function positionScore() {
+        clearVerticalInput();
+        verticalSelectedBar = null;
+        resetVerticalFollow();
 
         // Render around the playhead before measuring the new rows. Scrolling
         // here must never seek playback or round the position to a barline.
@@ -5673,9 +5655,7 @@
         verticalStartSystem = Math.min(maximumVerticalStart(), Math.max(0, system - verticalWindowStep));
         seen = -1;
         signature = '';
-        describe();
-        status();
-        draw(true);
+        refreshScore();
         if (verticalMode()) {
             const row = verticalRowHeight();
             const top = row && scrollHoldsEnabled() ? readingTop(system, row) : system;
@@ -5705,9 +5685,7 @@
         $(id).addEventListener('change', () => {
             seen = -1;
             signature = '';
-            describe();
-            status();
-            draw(true);
+            refreshScore();
             save();
         });
     for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal'])

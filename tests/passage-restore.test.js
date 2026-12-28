@@ -65,3 +65,11 @@ function reload(selected, ids) {
 assert.deepEqual(reload('A', ['A', 'B']), ['A', false, false]);
 assert.deepEqual(reload('deleted', ['B']), ['', true, true]);
 assert.deepEqual(reload('A', []), ['', true, true]);
+
+// Saving a subset renumbers notes. A slur ending outside that subset must be dropped.
+const { remapSlurEndpoints } = vm.runInNewContext(
+    part('function remapSlurEndpoints(', 'function captureSelectedSection(') + '({ remapSlurEndpoints })'
+);
+const notes = [{ slurEnd: 19 }, { slurEnd: null }, { slurEnd: 22 }];
+remapSlurEndpoints(notes, new Map([[19, 1]]));
+assert.deepEqual(notes, [{ slurEnd: 1 }, { slurEnd: null }, { slurEnd: null }]);

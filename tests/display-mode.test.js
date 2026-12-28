@@ -36,10 +36,21 @@ const state = {
     },
 };
 vm.runInNewContext(
-    app.slice(app.indexOf('function playbackScrollTop('), app.indexOf('function maximumVerticalStart(')) + code,
+    app.slice(app.indexOf('function playbackScrollTop('), app.indexOf('function maximumVerticalStart(')) +
+        app.slice(
+            app.indexOf('function cancelVerticalShuffleForUser('),
+            app.indexOf('function animateVerticalShuffle(')
+        ) +
+        code,
     state
 );
+state.verticalResumeBar = 33;
+state.verticalSelectedBar = 33;
+state.verticalShuffleTarget = 42;
 state.reflowDisplay();
+assert.equal(state.verticalResumeBar, null);
+assert.equal(state.verticalSelectedBar, null);
+assert.equal(state.verticalShuffleTarget, null);
 assert.equal(state.first, 40);
 assert.equal(state.origin, 48 * 125);
 assert.equal(state.pos, 386.5);
