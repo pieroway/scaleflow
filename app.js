@@ -209,6 +209,7 @@
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
     const settingsLevels = ['Beginner', 'Intermediate', 'Expert'];
+    const hintsByLevel = { Beginner: true, Intermediate: false, Expert: false };
     let settingsLevel = 'Beginner';
     const setup = '<div class="settingSection fields setupFields">' +
         '<div><div id="levelLabel">Settings level</div><div id="settingsLevels" role="group" aria-labelledby="levelLabel">' +
@@ -354,7 +355,10 @@
     $('hear').after(addSettingHint($('soundSettings'), 'Hear next plays the upcoming note or chord without advancing the music.'));
     $('metro').closest('.grid2').after(addSettingHint($('groupSound'), 'The metronome keeps clicking during playback, even through rests.'));
     addSettingHint($('reset').parentElement, 'Use Repeat to practice a difficult passage. A new session returns to measure 1 and keeps your settings and named passages.');
-    $('showHints').addEventListener('change', save);
+    $('showHints').addEventListener('change', () => {
+        hintsByLevel[settingsLevel] = $('showHints').checked;
+        save();
+    });
 
     // Level filtering is independent of instrument and exercise visibility.
     // Keep controls mounted so hidden values still apply to practice and saved music.
@@ -386,6 +390,7 @@
     function setSettingsLevel(level) {
         settingsLevel = settingsLevels.includes(level) ? level : 'Beginner';
         $('fields').dataset.level = settingsLevel;
+        $('showHints').checked = hintsByLevel[settingsLevel];
         for (const button of $('settingsLevels').children) {
             button.setAttribute('aria-pressed', String(button.dataset.level === settingsLevel));
         }
@@ -2889,6 +2894,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.12', 'Hints start on for Beginner and off for Intermediate and Expert. Your choice is saved separately for each level.'],
         ['1.34.11', 'Desktop Settings sections have clearer borders and more space beside the scrollbar. Restored the previous mobile drawer layout.'],
         ['1.34.10', 'Settings sections and controls now fit narrow drawers without horizontal scrolling.'],
         ['1.34.9', 'Settings section headers leave room for the scrollbar and wrap long summaries inside the drawer.'],
@@ -3168,11 +3174,12 @@
         try {
             if (page() || verticalMode()) pageDisplaySettings = { barsper: v('barsper'), systems: v('systems') };
             const values = {};
-            for (const el of document.querySelectorAll('input[id],select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+            for (const el of document.querySelectorAll('input[id]:not(#showHints),select[id]')) values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
             localStorage.setItem('scaleflow.settings.v1', JSON.stringify({
                 values,
                 durations: checks.map(el => el.checked),
                 settingsLevel,
+                hintsByLevel,
                 expandedSections: Object.fromEntries(sectionHeaders.map(header => [header.id, isExpanded(header)])),
                 syncOpen: $('syncSettings').open,
                 displayModes: { page: pageDisplaySettings }
@@ -3186,6 +3193,9 @@
             const s = JSON.parse(localStorage.getItem('scaleflow.settings.v1') || 'null');
             if (!s) return;
             const values = s.values || {}, displayModes = s.displayModes || {};
+            for (const level of settingsLevels) {
+                if (typeof s.hintsByLevel?.[level] === 'boolean') hintsByLevel[level] = s.hintsByLevel[level];
+            }
             setSettingsLevel(s.settingsLevel ?? 'Expert');
             if (values.mode === 'smart') {
                 values.mode = 'shuffle';
@@ -3200,7 +3210,7 @@
             pageDisplaySettings = { barsper: pageBars, systems: pageSystems };
             for (const [id, val] of Object.entries(values)) {
                 const el = $(id);
-                if (!el || ['range', 'mode', 'barsper', 'systems'].includes(id)) continue;
+                if (!el || ['range', 'mode', 'barsper', 'systems', 'showHints'].includes(id)) continue;
                 if (el.type === 'checkbox') el.checked = !!val;
                 else if (el.tagName === 'SELECT') {
                     if ([...el.options].some(o => o.value === String(val))) el.value = val;

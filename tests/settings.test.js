@@ -51,21 +51,24 @@ const buttons = ['Beginner','Intermediate','Expert'].map(level => ({
 }));
 const drawer = {
     fields:{dataset:{}}, settingsLevels:{children:buttons}, moreSettings:{},
-    chordChoice:{options}
+    chordChoice:{options}, showHints:{}
 };
 const levels = { $: id => drawer[id] };
 vm.runInNewContext(part('const settingsLevels =', 'const setup =') +
     part('function updateChordChoices()', "$('settingsLevels').addEventListener"), levels);
 levels.setSettingsLevel('Beginner');
+assert.equal(drawer.showHints.checked, true);
 assert.deepEqual(options.filter(o => !o.hidden).map(o => o.value), ['all','custom','Am']);
 assert.match(drawer.moreSettings.textContent, /Intermediate/);
 options[2].selected = false;
 levels.updateChordChoices();
 assert.equal(options[2].hidden, true);
 levels.setSettingsLevel('Intermediate');
+assert.equal(drawer.showHints.checked, false);
 assert.deepEqual(options.filter(o => !o.hidden).map(o => o.value), ['all','key','progression','Am']);
 assert.match(drawer.moreSettings.textContent, /Expert/);
 levels.setSettingsLevel('Expert');
+assert.equal(drawer.showHints.checked, false);
 assert.ok(options.every(o => !o.hidden));
 assert.equal(drawer.moreSettings.hidden, true);
 assert.deepEqual(buttons.map(b => b['aria-pressed']), ['false','false','true']);
