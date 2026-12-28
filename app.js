@@ -2498,6 +2498,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.30.3', 'Open Help → Chords for a printable one-page chart of all 17 guitar chords, with fingerings and note names.'],
         ['1.30.2', 'Added space between Help text, study links and the section dividers on all three tabs.'],
         ['1.30.1', 'Find guitar TAB instructions, fretboard exercises and printable studies in Help → Tabs.'],
         ['1.30.0', 'Choose whole, half, quarter, eighth or sixteenth-note strumming in Chords and Mixed guitar practice. Each chord starts a new stroke.'],
