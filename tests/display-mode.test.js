@@ -8,7 +8,7 @@ const code = app.slice(start, app.indexOf("$('mode').addEventListener", start));
 const noop = () => {};
 const state = {
     pos: 96 * 4 + 2.5, measuresPerSystem: () => 2, measure: () => Math.floor(state.pos / 4),
-    verticalMode: () => true, verticalWindowStep: 8, maximumVerticalStart: () => Infinity,
+    verticalMode: () => true, scrollHoldsEnabled: () => false, verticalWindowStep: 8, maximumVerticalStart: () => Infinity,
     cancelVerticalShuffleAnimation: noop, clearTimeout: noop, verticalTouchClickTimer: 0,
     describe: noop, status: noop, save: noop,
     draw: () => { state.first = state.verticalStartSystem; state.height = 125; },

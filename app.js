@@ -620,6 +620,25 @@
         }
         return slots;
     }
+    function scrollHoldsEnabled() {
+        return (v('mode') === 'vertical' || v('mode') === 'shuffle') &&
+            !chordPractice() && !pianoChords() && (M === 4 && durs.includes(4) || n('restChance') > 0);
+    }
+    function needsScrollHold(number) {
+        if (!number || !scrollHoldsEnabled()) return false;
+        const perSystem = measuresPerSystem();
+        // Taller views can wait longer for a natural hold. Estimate row height
+        // from the layout because bars are generated before the SVG is drawn.
+        const row = metrics().H * (paper.clientWidth || 360) / targetWidth();
+        const systems = 1 + Math.floor(paper.clientHeight / row / 4);
+        const gap = Math.max(2, perSystem * systems);
+        if (number < gap - 1) return false;
+        for (let i = number - 1; i > number - gap; i--) {
+            const first = bars.get(i)?.notes[0];
+            if (first?.rest || first?.d === 4) return false;
+        }
+        return true;
+    }
     function makeBar() {
         if (chordPractice() || pianoChords()) {
             const number = generated++;
@@ -636,7 +655,10 @@
         const number = generated++, notes = [], acc = new Map();
         const plan = mixedPractice() ? mixedPlan(number) : null;
         // Start with a pitch. A rest occupies the whole measure without advancing the pitch pattern.
-        if (!plan && number > 0 && n('restChance') && Math.random() < n('restChance') / 100) {
+        const hold = !plan && needsScrollHold(number);
+        const restChance = n('restChance');
+        const requireRest = hold && !(M === 4 && durs.includes(4));
+        if (!plan && number > 0 && restChance && (requireRest || Math.random() < restChance / 100)) {
             const rest = { i: events.length, rest: true, d: M, b: number * M, local: 0, measure: number };
             events.push(rest);
             bars.set(number, { number, notes: [rest] });
@@ -653,7 +675,7 @@
                 b += slot.d;
                 continue;
             }
-            const d = slot?.d ?? chooseDuration(b, M);
+            const d = hold ? M : slot?.d ?? chooseDuration(b, M);
             const i = events.length;
             const prev = notes.at(-1);
             const tie = !!(c('ties') && prev?.p && !prev.tieFrom && prev.d !== .25 && d !== .25 && Math.random() < .18);
@@ -1727,10 +1749,15 @@
         const t = Math.max(0, Math.min(1, (position - note.b) / (note.d * 0.9)));
         return t * t * (3 - 2 * t);
     }
-    function followSmartScroll(row) {
+    function readingTop(system, row) {
+        // Place the center of the staff a third of the way down the viewport.
+        return Math.max(0, system - Math.max(0, paper.clientHeight / row / 3 - 0.5));
+    }
+    function followSmartScroll(row, catchUp = false) {
         const note = events[active];
         const end = loop?.end ?? loadedSection?.bars.length ?? Infinity;
-        const progress = note && note.measure + 1 < end
+        const eligible = note && (!note.chord || (shuffleMode() && c('smartScroll')));
+        const progress = eligible && note.measure + 1 < end
             ? smartScrollProgress(note, pos) : null;
         if (progress === null) {
             smartFollow = null;
@@ -1741,7 +1768,7 @@
             const start = paper.scrollTop / row;
             // A mid-system hold must leave the rest of that system visible.
             const nextSystem = Math.floor((note.measure + 1) / measuresPerSystem());
-            const target = Math.min(start + 1, nextSystem);
+            const target = catchUp ? readingTop(nextSystem, row) : Math.min(start + 1, nextSystem);
             const skip = !!verticalShuffleAnimation || (target - start) * row < 1;
             smartFollow = { note, skip, start, target, lastTop: paper.scrollTop };
         }
@@ -1775,9 +1802,13 @@
             beginVerticalFollow();
             return;
         }
-        const movement = systemPosition - verticalFollowStart - 2;
+        const catchUp = scrollHoldsEnabled();
+        if (catchUp && followSmartScroll(row, true)) return;
+        const movement = catchUp ? systemPosition - paper.clientHeight / row / 3 - verticalFollowTop
+            : systemPosition - verticalFollowStart - 2;
         if (movement <= 0) return;
         const desiredTop = verticalFollowTop + movement;
+        if (catchUp && desiredTop * row <= paper.scrollTop) return;
         const visibleRows = paper.clientHeight / row;
         const windowBuffer = Math.max(0, (verticalRenderedRows - visibleRows) / 2);
         const nextStart = Math.max(0, Math.min(maximumVerticalStart(),
@@ -1799,7 +1830,8 @@
     function followVerticalShuffle() {
         const row = verticalRowHeight();
         if (!row) return;
-        if (c('smartScroll') && followSmartScroll(row)) return;
+        const catchUp = scrollHoldsEnabled();
+        if ((catchUp || c('smartScroll')) && followSmartScroll(row, catchUp)) return;
         const currentSystem = Math.floor(measure() / measuresPerSystem());
         const lastVisible = Math.floor((paper.scrollTop + paper.clientHeight - 1) / row);
         const secondLastVisible = Math.max(0, lastVisible - 1);
@@ -1809,7 +1841,7 @@
         }
         if (verticalShuffleTarget === currentSystem) return;
         verticalShuffleTarget = currentSystem;
-        scrollVerticalShuffleSystem(currentSystem);
+        scrollVerticalShuffleSystem(catchUp ? readingTop(currentSystem, row) : currentSystem);
     }
     function apply(data) {
         const vertical = verticalMode(), width = paper.clientWidth || 360, height = paper.clientHeight || 300;
@@ -2309,7 +2341,7 @@
         if (!verticalMode() || verticalScrollAdjusting) return;
         const scrollTop = paper.scrollTop;
         // An automatic move can carry the sounding note above the viewport. Never seek on that scroll.
-        if (shuffleMode() && smartFollow && !smartFollow.skip) {
+        if (smartFollow && !smartFollow.skip) {
             if (scrollTop === smartFollow.lastTop) return;
             smartFollow = null;
         }
@@ -2783,6 +2815,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.2', 'Continuous and Vertical Shuffle use enabled whole notes and whole-bar rests to give the score time to scroll and keep the current system near the upper third.'],
         ['1.34.1', 'Continuous and Vertical Shuffle now jump directly to the current staff when you change display mode or measures per system, before playback resumes.'],
         ['1.34.0', 'Choose Beginner, Intermediate or Expert at the top of Settings. Each level reveals more controls while keeping your exercise and preferences.'],
         ['1.33.0', 'Settings now starts with instrument and practice mode. Expand Melody, Chords, Rhythm, Layout, Notation and Sound, or collapse them to see live summaries. Mixed practice previews when chords will play.'],
@@ -3189,7 +3222,9 @@
         status();
         draw(true);
         if (verticalMode()) {
-            setVerticalScrollTop(system * verticalRowHeight());
+            const row = verticalRowHeight();
+            const top = row && scrollHoldsEnabled() ? readingTop(system, row) : system;
+            setVerticalScrollTop(top * row);
             beginVerticalFollow();
         }
         save();

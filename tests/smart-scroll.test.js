@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const app = fs.readFileSync('app.js', 'utf8');
 const shuffles = [];
 const state = {
+    scrollHoldsEnabled: () => false,
     measuresPerSystem: () => state.n('barsper'),
     enabled: true, verticalShuffleTarget: null, verticalShuffleAnimation: 0,
     c: () => state.enabled, measure: () => state.events[0].measure,
@@ -71,3 +72,13 @@ for (const rest of [false, true]) {
     assert.equal(scroll(6, 3.9, rest), 100); // Keep the last measure visible.
     assert.equal(scroll(7, 3.9, rest), 200);
 }
+
+// A late hold can catch up more than one row, even without Intelligent scroll.
+state.scrollHoldsEnabled = () => true;
+state.enabled = false;
+state.paper.clientHeight = 600;
+state.n = () => 2;
+state.paper.scrollTop = 0;
+state.smartFollow = null;
+assert.equal(scroll(9, 3.9), 350);
+assert.equal(scroll(11, 3.9, true), 450);
