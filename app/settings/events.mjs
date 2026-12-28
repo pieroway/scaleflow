@@ -1,6 +1,6 @@
 import { presets } from '../library/passages.mjs?v=1.36.14';
 
-export function bindSettings(api) {
+export function createSettingsEvents(api) {
     const {
         $,
         session,
@@ -13,14 +13,14 @@ export function bindSettings(api) {
         closeDesktopSettings,
         rangeName,
         positionRangeBubble,
-        ranges,
+        updateRangeControls,
         stopSounds,
         invalidatePages,
         updateSettingsSummaries,
-        describe,
-        reset,
-        rhythms,
-        sync,
+        refreshControls,
+        resetExercise,
+        applyRhythmSettings,
+        setAudioSync,
         openSong,
         returnToExercises,
     } = api;
@@ -32,46 +32,46 @@ export function bindSettings(api) {
     }
     $('theme').addEventListener('change', () => {
         applyTheme();
-        save();
+        savePreferences();
     });
     $('scrollSpacing').addEventListener('input', () => {
         $('scrollSpacingval').textContent = v('scrollSpacing') + '%';
         api.draw(true);
-        save();
+        savePreferences();
     });
-    function save() {
+    function savePreferences() {
         updateSettingsSummaries();
         api.saveSettings();
     }
     $('reset').addEventListener('click', () => {
         if (session.exerciseDefaults) returnToExercises();
-        else reset();
+        else resetExercise();
         closeDesktopSettings();
     });
-    checks.forEach((el) => el.addEventListener('change', rhythms));
-    $('meter').addEventListener('change', rhythms);
-    $('restChance').addEventListener('change', rhythms);
+    checks.forEach((el) => el.addEventListener('change', applyRhythmSettings));
+    $('meter').addEventListener('change', applyRhythmSettings);
+    $('restChance').addEventListener('change', applyRhythmSettings);
     $('quarter').addEventListener('click', () => {
         checks.forEach((el) => (el.checked = Number(el.dataset.d) === 1));
-        rhythms();
+        applyRhythmSettings();
     });
     $('all').addEventListener('click', () => {
         checks.forEach((el) => (el.checked = !el.disabled));
-        rhythms();
+        applyRhythmSettings();
     });
-    $('sync').addEventListener('input', () => sync(n('sync')));
-    $('earlier').addEventListener('click', () => sync(n('sync') - 5));
-    $('later').addEventListener('click', () => sync(n('sync') + 5));
-    $('zero').addEventListener('click', () => sync(0));
+    $('sync').addEventListener('input', () => setAudioSync(n('sync')));
+    $('earlier').addEventListener('click', () => setAudioSync(n('sync') - 5));
+    $('later').addEventListener('click', () => setAudioSync(n('sync') + 5));
+    $('zero').addEventListener('click', () => setAudioSync(0));
     $('inst').addEventListener('change', () => {
         const p = presets[v('inst')];
         if (p) {
             $('clef').value = p[1];
-            ranges(p[2], true);
+            updateRangeControls(p[2], true);
             $('trans').value = String(p[3]);
             $('tone').value = v('source') === 'synth' ? 'pure' : p[4];
         } else {
-            ranges('', false);
+            updateRangeControls('', false);
         }
         if (v('source') === 'sample') api.loadSamples();
         if (session.exerciseDefaults) {
@@ -79,25 +79,25 @@ export function bindSettings(api) {
             openSong();
             return;
         }
-        reset();
-        save();
+        resetExercise();
+        savePreferences();
     });
     $('clef').addEventListener('change', () => {
         const expandPiano = grandStaff() && v('inst') === 'piano' && v('range') === '28,35';
-        ranges(expandPiano ? '21,35' : v('range'));
+        updateRangeControls(expandPiano ? '21,35' : v('range'));
         if (session.exerciseDefaults) {
             session.exerciseDefaults.values.range = v('range');
             openSong();
             return;
         }
-        reset();
-        save();
+        resetExercise();
+        savePreferences();
     });
     for (const id of ['minFret', 'maxFret'])
         $(id).addEventListener('change', () => {
             if (n('minFret') > n('maxFret')) $(id === 'minFret' ? 'maxFret' : 'minFret').value = v(id);
-            reset();
-            save();
+            resetExercise();
+            savePreferences();
         });
     function writtenRangeChanged(changed) {
         let lo = Number($('lowerRange').value),
@@ -113,8 +113,8 @@ export function bindSettings(api) {
         positionRangeBubble('lowerRange');
         positionRangeBubble('upperRange');
         $('range').value = lo + ',' + hi;
-        reset();
-        save();
+        resetExercise();
+        savePreferences();
     }
     $('lowerRange').addEventListener('input', () => writtenRangeChanged('lower'));
     $('upperRange').addEventListener('input', () => writtenRangeChanged('upper'));
@@ -123,13 +123,13 @@ export function bindSettings(api) {
             // Keep the generated chord sequence when trying a different picking pattern.
             stopSounds();
             invalidatePages();
-            describe();
+            refreshControls();
             if (session.running) {
                 api.syncPosition();
                 api.requeue();
             }
             api.draw(true);
-            save();
+            savePreferences();
         });
     for (const id of [
         'pianoPractice',
@@ -148,14 +148,14 @@ export function bindSettings(api) {
         'customChords',
     ]) {
         $(id).addEventListener('change', () => {
-            reset();
-            save();
+            resetExercise();
+            savePreferences();
         });
     }
     $('guitarScale').addEventListener('change', () => {
         if (v('guitarScale') !== 'normal' && v('key') === 'Chromatic') $('key').value = 'C';
-        reset();
-        save();
+        resetExercise();
+        savePreferences();
     });
     $('key').addEventListener('change', () => {
         if (guitar() && v('key') === 'Chromatic') $('guitarScale').value = 'normal';
@@ -179,22 +179,22 @@ export function bindSettings(api) {
         $(id).addEventListener('change', () => {
             if (session.exerciseDefaults) openSong();
             else {
-                reset();
-                save();
+                resetExercise();
+                savePreferences();
             }
         });
-    $('countInMode').addEventListener('change', save);
+    $('countInMode').addEventListener('change', savePreferences);
     $('smartScroll').addEventListener('change', () => {
         session.smartFollow = null;
-        save();
+        savePreferences();
     });
     $('shuffleDuration').addEventListener('input', () => {
         $('shuffleDurationval').textContent = n('shuffleDuration').toFixed(1) + ' sec';
-        save();
+        savePreferences();
     });
     $('shufflePreview').addEventListener('click', () => {
         if (api.viewport.previewShuffle()) panel(false, true);
     });
 
-    return { hasOption, applyTheme, save };
+    return { hasOption, applyTheme, savePreferences };
 }

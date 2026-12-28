@@ -17,7 +17,7 @@ test('switching songs preserves exercise settings and horizontal mode keeps page
     const session = createSession();
     const fields = {};
     const $ = (id) => (fields[id] ??= { id, value: '' });
-    const { v, rememberExercise, restoreExercise } = createControls(session, $);
+    const { v, rememberExercise, restoreExercise } = createControls({ session, $ });
     const checks = [{ checked: true }];
     $('key').value = 'D';
     $('barsper').value = '4';

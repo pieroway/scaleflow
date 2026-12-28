@@ -12,7 +12,7 @@ export function createTimeline({ session, n }) {
 }
 
 export function createPlaybackActions(api) {
-    const { $, session, v, n, c, verticalMode, measure, barAt, get } = api;
+    const { $, session, v, n, c, verticalMode, measure, barAt, eventAt } = api;
     async function enableAudio() {
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
@@ -42,9 +42,9 @@ export function createPlaybackActions(api) {
         $('tempo').value = bpm;
         $('bpm').textContent = bpm + ' BPM';
         api.setBeatDuration(60 / bpm);
-        api.status();
+        api.updateStatus();
         api.draw(true);
-        api.save();
+        api.savePreferences();
     }
     function setVerticalCurrentBar(barNumber) {
         const note = barAt(barNumber).notes[0];
@@ -56,7 +56,7 @@ export function createPlaybackActions(api) {
         session.verticalFollowTop = 0;
         session.verticalShuffleTarget = null;
         session.verticalSelectedBar = null;
-        api.status();
+        api.updateStatus();
         api.draw(true);
     }
 
@@ -75,24 +75,24 @@ export function createPlaybackActions(api) {
         if (session.repeatEnabled && !session.loadedSection) api.setRepeatMode(false);
         api.seekToNote(note);
         if (resume) api.resumeFromPosition();
-        api.status();
+        api.updateStatus();
         api.draw(true);
     }
 
     function onPositionChange() {
-        api.status();
+        api.updateStatus();
         api.draw(true);
     }
 
     // Follow before drawing so the right systems are mounted. Visibility checks need the new SVG dimensions.
     function onFrame() {
         api.followVerticalPlayback();
-        api.status();
+        api.updateStatus();
         api.draw();
         if (verticalMode()) api.keepPlaybackVisible();
     }
-    async function hear(i) {
-        const e = get(i),
+    async function previewEvent(i) {
+        const e = eventAt(i),
             g = session.version;
         if (session.countIn || !e || e.rest || v('audio') === 'silent') return;
         if (!(await enableAudio()) || g !== session.version || session.countIn) return;
@@ -126,7 +126,7 @@ export function createPlaybackActions(api) {
             dur * 1000 + 15
         );
     }
-    function sync(value) {
+    function setAudioSync(value) {
         $('sync').value = Math.max(-300, Math.min(300, value));
         const a = n('sync');
         $('syncval').textContent = (a < 0 ? '−' : a > 0 ? '+' : '') + Math.abs(a) + ' ms';
@@ -135,7 +135,7 @@ export function createPlaybackActions(api) {
             stopSounds();
             api.requeue();
         }
-        api.save();
+        api.savePreferences();
     }
     return {
         enableAudio,
@@ -145,7 +145,7 @@ export function createPlaybackActions(api) {
         seekVerticalToBar,
         onPositionChange,
         onFrame,
-        hear,
-        sync,
+        previewEvent,
+        setAudioSync,
     };
 }

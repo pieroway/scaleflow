@@ -119,7 +119,7 @@ export function createStorage(session, api) {
                         : 'page';
             api.$('barsper').value = session.pageDisplaySettings.barsper;
             api.$('systems').value = session.pageDisplaySettings.systems;
-            api.ranges(values.range);
+            api.updateRangeControls(values.range);
             if (Array.isArray(s.durations)) api.checks.forEach((el, i) => (el.checked = !!s.durations[i]));
             for (const header of api.sectionHeaders)
                 api.setSection(header, s.expandedSections?.[header.id] !== false);
@@ -133,11 +133,11 @@ export function createStorage(session, api) {
     }
     // Populate the saved choices before any settings change can overwrite their stored ID.
     function restoreSession() {
-        api.ranges(defaultRange, true);
+        api.updateRangeControls(defaultRange, true);
         api.setSettingsLevel(settingsLevels[0]);
         const savedPassageId = restore();
         api.applyTheme();
-        api.describe();
+        api.refreshControls();
         readSavedSections(savedPassageId);
     }
     return { saveSettings, refreshSavedSections, findSavedSection, selectSavedSection, restoreSession };

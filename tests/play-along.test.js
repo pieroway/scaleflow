@@ -7,7 +7,7 @@ const state = {
     loop: null,
     manual: new Map(),
     performance,
-    get: (i) => notes[i],
+    eventAt: (i) => notes[i],
     v: (id) => (id === 'audio' ? 'along' : undefined),
 };
 const { updateActive } = createPlayhead(state, state);

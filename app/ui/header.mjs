@@ -1,6 +1,6 @@
 export function createHeader(api) {
     const { $, session, loopStart, page, shuffleMode, continuous, measure, section, pageSystems } = api;
-    function status() {
+    function updateStatus() {
         const s = session.countIn
             ? session.countIn.visual
                 ? 'Count-in ' + session.countIn.remaining
@@ -37,5 +37,5 @@ export function createHeader(api) {
         $('slower').disabled = fraction <= 0;
         $('faster').disabled = fraction >= 1;
     }
-    return { status };
+    return { updateStatus };
 }

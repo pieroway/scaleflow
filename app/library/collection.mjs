@@ -22,11 +22,11 @@ export function createCollection(api) {
         writtenAccidental,
         checks,
         panel,
-        ranges,
+        updateRangeControls,
         exerciseSettings,
         barAt,
         beginScore,
-        rhythms,
+        applyRhythmSettings,
         selectPassageLoop,
     } = api;
     const savedSectionsKey = 'scaleflow.sections.v1';
@@ -153,7 +153,7 @@ export function createCollection(api) {
         }
         api.refreshSavedSections(section.id);
         $('savedSectionName').value = '';
-        api.save();
+        api.savePreferences();
         const count = section.bars.length,
             label = count === 1 ? 'bar' : 'bars';
         savedSectionMessage(`Saved “${name}” (${count} ${label}) in this browser.`);
@@ -194,8 +194,8 @@ export function createCollection(api) {
         });
     }
     function returnToExercises() {
-        restoreExercise(checks, ranges, presets);
-        rhythms();
+        restoreExercise(checks, updateRangeControls, presets);
+        applyRhythmSettings();
     }
     $('musicPicker').addEventListener('change', () => {
         if (session.loadedSection?.library) {
@@ -237,7 +237,7 @@ export function createCollection(api) {
         api.refreshScore();
         if (v('source') === 'sample') api.loadSamples();
         if (!entry.library) api.selectSavedSection(entry.id);
-        api.save();
+        api.savePreferences();
         if (entry.library) return;
         savedSectionMessage(
             `Loaded “${entry.name}” as a standalone score. It will repeat until Repeat is turned off.`
@@ -263,7 +263,7 @@ export function createCollection(api) {
         $('trans').value = String(s.trans);
         applyPassageRhythm(s);
         if (presets[s.instrument]) $('tone').value = v('source') === 'synth' ? 'pure' : presets[s.instrument][4];
-        ranges(s.range, !!presets[s.instrument]);
+        updateRangeControls(s.range, !!presets[s.instrument]);
         api.syncMixedOptions();
     }
 
@@ -352,7 +352,7 @@ export function createCollection(api) {
     $('saveSection').addEventListener('click', saveSelectedSection);
     $('savedSection').addEventListener('change', () => {
         api.selectSavedSection(v('savedSection'));
-        api.save();
+        api.savePreferences();
     });
     $('loadSection').addEventListener('click', () => {
         const entry = api.findSavedSection(v('savedSection'));

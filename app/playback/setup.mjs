@@ -1,14 +1,14 @@
-import { createScheduler } from './scheduler.mjs?v=1.36.14';
-import { createAudio } from './audio.mjs?v=1.36.14';
+import { createScheduler } from './scheduler.mjs?v=1.36.16';
+import { createAudio } from './audio.mjs?v=1.36.16';
 
-export function createSound(api) {
-    const { session, v, n, c, loopLength, clock, offset, get, updateHeading } = api;
+export function createAudioPipeline(api) {
+    const { session, v, n, c, loopLength, clock, offset, eventAt, updateHeading } = api;
     const { held, sampleInstrument, unavailableSamples, loadSamples, sound, playAlong, advanceAudio } =
-        createAudio(session, { v, get, updateHeading, n, loopLength });
+        createAudio(session, { v, eventAt, updateHeading, n, loopLength });
     const { schedule, requeue } = createScheduler(session, {
         clock,
         offset,
-        get,
+        eventAt,
         v,
         c,
         sound,

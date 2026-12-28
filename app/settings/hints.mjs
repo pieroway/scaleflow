@@ -1,6 +1,6 @@
 import { settingsLevels } from '../state.mjs?v=1.36.13';
 
-export function installHints(api) {
+export function createSettingsHints(api) {
     const { $, session, setSettingsLevel } = api;
     // Keep hints inside the same containers as their controls so instrument,
     // practice mode and settings level visibility also apply to the hints.
@@ -129,7 +129,7 @@ export function installHints(api) {
     );
     $('showHints').addEventListener('change', () => {
         session.hintsByLevel[session.settingsLevel] = $('showHints').checked;
-        api.save();
+        api.savePreferences();
     });
 
     // Level filtering is independent of instrument and exercise visibility.
@@ -194,13 +194,13 @@ export function installHints(api) {
     $('settingsLevels').addEventListener('click', (event) => {
         if (!event.target.dataset.level) return;
         setSettingsLevel(event.target.dataset.level);
-        api.save();
+        api.savePreferences();
     });
     $('moreSettings').addEventListener('click', () => {
         setSettingsLevel(settingsLevels[settingsLevels.indexOf(session.settingsLevel) + 1]);
         $('fields').scrollTop = 0;
         $('settingsLevels').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
-        api.save();
+        api.savePreferences();
     });
     return { modeHint, countsHint };
 }

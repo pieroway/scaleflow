@@ -24,7 +24,7 @@ export function createRenderer(
         horizontalScrollMode,
         v,
         c,
-        get,
+        eventAt,
         isRed,
         mixedPractice,
     }
@@ -97,7 +97,7 @@ export function createRenderer(
             }
         } else {
             for (const el of svg.querySelectorAll('[data-note]')) {
-                const e = get(Number(el.dataset.note));
+                const e = eventAt(Number(el.dataset.note));
                 if (e) el.classList.toggle('red', isRed(e));
             }
         }

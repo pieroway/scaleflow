@@ -8,9 +8,9 @@ export function bindControls(api) {
         loopStart,
         stopSounds,
         changeTempo,
-        describe,
-        hear,
-        save,
+        refreshControls,
+        previewEvent,
+        savePreferences,
         loadSamples,
         draw,
         requeue,
@@ -20,7 +20,7 @@ export function bindControls(api) {
         syncPosition,
     } = api;
     $('hear').addEventListener('click', () =>
-        hear(
+        previewEvent(
             session.loop && (session.active < 0 || session.active === session.loop.lastNote)
                 ? session.loop.firstNote
                 : Math.max(0, session.active + 1)
@@ -50,7 +50,7 @@ export function bindControls(api) {
     ])
         $(id).addEventListener('change', () => {
             refreshScore();
-            save();
+            savePreferences();
         });
     for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal'])
         $(id).addEventListener('change', async () => {
@@ -59,28 +59,28 @@ export function bindControls(api) {
                 if (v('source') === 'sample') await loadSamples();
                 else $('tone').value = 'pure';
             }
-            describe();
+            refreshControls();
             if (session.running) {
                 syncPosition();
                 stopSounds();
                 requeue();
             } else if (!session.started) session.pos = loopStart();
             draw(true);
-            save();
+            savePreferences();
         });
     $('vol').addEventListener('input', () => {
         $('volval').textContent = v('vol') + '%';
-        save();
+        savePreferences();
     });
     $('metro').addEventListener('change', () => {
         $('accent').disabled = $('accent').parentElement.hidden = !c('metro');
-        save();
+        savePreferences();
     });
-    $('accent').addEventListener('change', save);
+    $('accent').addEventListener('change', savePreferences);
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             pause();
-            save();
+            savePreferences();
         }
     });
 }

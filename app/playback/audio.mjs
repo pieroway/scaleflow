@@ -11,7 +11,7 @@ export function createAudio(session, api) {
     }
     function held(e) {
         let last = e;
-        while (last.tieTo) last = api.get(last.i + 1);
+        while (last.tieTo) last = api.eventAt(last.i + 1);
         return last.b - e.b + last.d * (audioSlur(last) ? 1 : last.tenuto ? 0.995 : 0.92);
     }
     const sampleInstrument = () =>

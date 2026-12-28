@@ -1,5 +1,5 @@
 // All score positions, including nextBeat, are in beats. Only the audio clock and its lookahead use seconds.
-export function createScheduler(session, { clock, offset, get, v, c, sound, playAlong, advanceAudio, held }) {
+export function createScheduler(session, { clock, offset, eventAt, v, c, sound, playAlong, advanceAudio, held }) {
     function schedule() {
         if (session.countIn) {
             const now = clock();
@@ -17,7 +17,7 @@ export function createScheduler(session, { clock, offset, get, v, c, sound, play
         if (v('audio') === 'along') {
             for (let guard = 0; guard < 128; guard++) {
                 if (session.loadedSection && !session.loop && session.nextAudio >= session.events.length) break;
-                const e = get(session.nextAudio);
+                const e = eventAt(session.nextAudio);
                 const at = session.anchor + (e.b + session.audioShift) * session.beat + offset();
                 if (at > horizon) break;
                 if (!e.rest && !e.tieFrom && at >= now - 0.1) playAlong(e, at - now);
@@ -46,7 +46,7 @@ export function createScheduler(session, { clock, offset, get, v, c, sound, play
         let previous = null,
             previousShift = 0;
         while (true) {
-            const next = get(session.nextAudio);
+            const next = eventAt(session.nextAudio);
             if (!next || next.b + session.audioShift >= threshold - 0.00001) break;
             previous = next;
             previousShift = session.audioShift;
@@ -54,7 +54,7 @@ export function createScheduler(session, { clock, offset, get, v, c, sound, play
         }
         session.nextBeat = Math.ceil(session.pos - offset() / session.beat - 0.00001);
         if (v('audio') === 'along' && previous) {
-            while (previous.tieFrom && previous.i > first) previous = get(previous.i - 1);
+            while (previous.tieFrom && previous.i > first) previous = eventAt(previous.i - 1);
             const rem = (previous.b + previousShift + held(previous) - threshold) * session.beat;
             if (!previous.rest && rem > 0.025) playAlong(previous, 0, rem);
         }

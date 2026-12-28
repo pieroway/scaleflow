@@ -1,10 +1,10 @@
-import { createPlayhead } from '../playback/transport.mjs?v=1.36.14';
-import { createRenderer, createHighlight } from './renderer.mjs?v=1.36.14';
+import { createPlayhead } from '../playback/transport.mjs?v=1.36.16';
+import { createRenderer, createHighlight } from './renderer.mjs?v=1.36.16';
 import { createLayout } from './layout.mjs?v=1.36.14';
 import { createNotation } from './notation.mjs?v=1.36.14';
 import { createPages } from '../display/pages.mjs?v=1.36.14';
 
-export function createScore(api) {
+export function createScoreRenderer(api) {
     const {
         $,
         paper,
@@ -38,7 +38,7 @@ export function createScore(api) {
         measure,
         section,
         barAt,
-        get,
+        eventAt,
         enlargement,
         measuresPerSystem,
         systemsPerPage,
@@ -51,7 +51,7 @@ export function createScore(api) {
     const { updateActive } = createPlayhead(session, {
         loopStart,
         loopLength,
-        get,
+        eventAt,
         onLoopWrap: () => api.viewport.onLoopWrap(),
     });
     const isRed = createHighlight(session);
@@ -124,7 +124,7 @@ export function createScore(api) {
         horizontalScrollMode,
         v,
         c,
-        get,
+        eventAt,
         isRed,
         mixedPractice,
     });

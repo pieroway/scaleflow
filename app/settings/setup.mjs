@@ -1,6 +1,6 @@
-import { createMixControls } from './controls.mjs?v=1.36.14';
+import { createMixControls } from './controls.mjs?v=1.36.16';
 import { validSavedSection } from '../library/passages.mjs?v=1.36.14';
-import { createStorage } from './storage.mjs?v=1.36.14';
+import { createStorage } from './storage.mjs?v=1.36.16';
 
 export function createPreferences(api) {
     const {
@@ -17,8 +17,8 @@ export function createPreferences(api) {
         setSection,
         page,
         verticalMode,
-        ranges,
-        describe,
+        updateRangeControls,
+        refreshControls,
         savedSectionsKey,
         savedSectionMessage,
         refreshMusicPicker,
@@ -36,7 +36,7 @@ export function createPreferences(api) {
             savedSectionMessage,
             setSettingsLevel,
             hasOption,
-            ranges,
+            updateRangeControls,
             checks,
             sectionHeaders,
             setSection,
@@ -49,7 +49,7 @@ export function createPreferences(api) {
             writeStorage: (key, value) => localStorage.setItem(key, value),
             readStorage: (key) => localStorage.getItem(key),
             applyTheme,
-            describe,
+            refreshControls,
         });
     return {
         mixedPreview,

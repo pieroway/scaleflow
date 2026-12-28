@@ -17,10 +17,10 @@ const state = {
     cancelVerticalShuffleAnimation: noop,
     clearTimeout: noop,
     verticalTouchClickTimer: 0,
-    describe: noop,
+    refreshControls: noop,
     invalidate: noop,
-    status: noop,
-    save: noop,
+    updateStatus: noop,
+    savePreferences: noop,
     draw: () => {
         state.first = state.verticalStartSystem;
         state.height = 125;
@@ -103,7 +103,7 @@ test('paint the current note before scheduling the count-in', async () => {
             order.push('clock');
             return 0;
         },
-        status: noop,
+        updateStatus: noop,
         updatePlaybackCue: noop,
         schedule: () => order.push('schedule'),
         startTimers: noop,

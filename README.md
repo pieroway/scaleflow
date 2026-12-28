@@ -192,6 +192,15 @@ Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen 
 4. For each changed module, update its versioned imports and the matching URL in `sw.js`. If an import changes inside another module, update that module’s version too.
 5. Run `npm run check` and check the updated app in a browser, including an offline reload.
 
+## Module interfaces
+
+[Startup](app/main.mjs) passes one session and an ordered list of factories to [connectModules](app/modules.mjs). Each factory receives the shared API and returns the named functions or values it provides. Duplicate names stop startup. Keep mutable practice data in the session.
+
+- Use `create…` for factories. Destructure dependencies that are already available. For callbacks provided later, read them from `api` when the handler runs. Keep the smaller factories inside each module independent by passing only the dependencies they need.
+- Use `bind…` for listeners that publish no API. Restore settings after all modules connect. Applying rhythm settings generates a fresh exercise and saves preferences.
+- Use `barAt(index)` for layout and `eventAt(index)` for playback. Both use zero-based indices and can extend generated music. For a fixed passage, bar lookup wraps and event lookup returns `null` at the end.
+- Use `reflowDisplay()` for layout changes that preserve the current beat. Use `resetExercise()` to replace the music. The playhead position is in beats, the audio clock is in seconds, and `session.beat` is seconds per beat.
+
 ## Project files and credits
 
 [app/main.mjs](app/main.mjs) connects the controls to the [browser modules](app/). Each practice session shares a [live state object](app/state.mjs) across rendering, playback and scrolling. Module factories receive their dependencies separately so tests can supply a small set of controls, a clock or a mock audio device. Import the relevant module directly in a test to exercise the same code as the browser.

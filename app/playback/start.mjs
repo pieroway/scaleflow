@@ -1,6 +1,6 @@
-import { createPlaybackStart, createTransport } from './transport.mjs?v=1.36.14';
+import { createPlaybackStart, createTransport } from './transport.mjs?v=1.36.16';
 
-export function bindPlayback(api) {
+export function createPlaybackControls(api) {
     const {
         $,
         session,
@@ -12,7 +12,7 @@ export function bindPlayback(api) {
         stopSounds,
         onPositionChange,
         onFrame,
-        status,
+        updateStatus,
         guide,
         updateActive,
         hideCountIn,
@@ -48,7 +48,7 @@ export function bindPlayback(api) {
         onPlaying: () => {
             if (verticalMode()) beginVerticalFollow();
         },
-        status,
+        updateStatus,
         updatePlaybackCue,
         hideCountIn,
     });
@@ -64,7 +64,7 @@ export function bindPlayback(api) {
             positionScore,
             requestAnimationFrame: frames.requestAnimationFrame,
             blocked: () => guide.open || document.hidden,
-            status,
+            updateStatus,
             v,
             clock,
             updatePlaybackCue,

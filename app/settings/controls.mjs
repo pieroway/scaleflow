@@ -1,7 +1,8 @@
 import { settingsLevels } from '../state.mjs?v=1.36.13';
-export function createLevels(session, api) {
+
+export function createLevels({ session, $ }) {
     function updateChordChoices() {
-        for (const option of api.$('chordChoice').options) {
+        for (const option of $('chordChoice').options) {
             const advanced =
                 option.value === 'custom'
                     ? session.settingsLevel !== 'Expert'
@@ -11,14 +12,14 @@ export function createLevels(session, api) {
     }
     function setSettingsLevel(level) {
         session.settingsLevel = settingsLevels.includes(level) ? level : settingsLevels[0];
-        api.$('fields').dataset.level = session.settingsLevel;
-        api.$('showHints').checked = session.hintsByLevel[session.settingsLevel];
-        for (const button of api.$('settingsLevels').children) {
+        $('fields').dataset.level = session.settingsLevel;
+        $('showHints').checked = session.hintsByLevel[session.settingsLevel];
+        for (const button of $('settingsLevels').children) {
             button.setAttribute('aria-pressed', String(button.dataset.level === session.settingsLevel));
         }
         const next = settingsLevels[settingsLevels.indexOf(session.settingsLevel) + 1];
-        api.$('moreSettings').hidden = !next;
-        if (next) api.$('moreSettings').textContent = 'Show more settings → ' + next;
+        $('moreSettings').hidden = !next;
+        if (next) $('moreSettings').textContent = 'Show more settings → ' + next;
         updateChordChoices();
     }
     return { updateChordChoices, setSettingsLevel };
@@ -87,7 +88,7 @@ export function createMixControls(session, api) {
 }
 
 /** Controls hold live values. Keep the original exercise while songs temporarily override shared fields. */
-export function createControls(session, $) {
+export function createControls({ session, $ }) {
     const v = (id) => $(id).value,
         n = (id) => Number(v(id)),
         c = (id) => $(id).checked;
@@ -111,11 +112,11 @@ export function createControls(session, $) {
             };
         }
     }
-    function restoreExercise(checks, ranges, presets) {
+    function restoreExercise(checks, updateRangeControls, presets) {
         if (session.exerciseDefaults) {
             for (const [id, value] of Object.entries(session.exerciseDefaults.values)) $(id).value = value;
             checks.forEach((box, i) => (box.checked = session.exerciseDefaults.durations[i]));
-            ranges(v('range'), !!presets[v('inst')]);
+            updateRangeControls(v('range'), !!presets[v('inst')]);
             session.exerciseDefaults = null;
         }
     }

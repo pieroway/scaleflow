@@ -11,7 +11,7 @@ import {
 import { presets } from '../library/passages.mjs?v=1.36.14';
 import { songBook } from '../library/songs.mjs?v=1.36.14';
 
-export function buildSettings(api) {
+export function createSettingsForm(api) {
     const { $ } = api;
     const tr = [
             [28, 35],

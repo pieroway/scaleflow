@@ -37,6 +37,7 @@ export function createExercise(api) {
         };
     }
 
+    /** Bar indices wrap for fixed passages. Generated exercises grow to the requested bar. */
     function barAt(m) {
         if (session.loadedSection)
             return session.bars.get(
@@ -46,7 +47,8 @@ export function createExercise(api) {
         while (session.bars.size <= m) api.makeBar();
         return session.bars.get(m);
     }
-    function get(i) {
+    /** Event indices stay absolute so playback can detect the end of a fixed passage. */
+    function eventAt(i) {
         if (i < 0) return null;
         if (session.loadedSection) return session.events[i] || null;
         while (session.events.length <= i) api.makeBar();
@@ -66,7 +68,7 @@ export function createExercise(api) {
     }
 
     /** Use for a new exercise. For layout changes use reflowDisplay() to keep the current music and beat. */
-    function reset() {
+    function resetExercise() {
         beginScore(null);
         session.beat = 60 / n('tempo');
         session.pos = loopStart();
@@ -75,11 +77,11 @@ export function createExercise(api) {
         session.events = session.generator.events;
         const pool = session.generator.pool;
         if (guitar()) $('range').value = pool[0].d + ',' + pool.at(-1).d;
-        get(0);
+        eventAt(0);
         api.refreshScore();
     }
 
-    function rhythms() {
+    function applyRhythmSettings() {
         session.M = n('meter');
         let msg = '';
         for (const el of checks) {
@@ -94,8 +96,8 @@ export function createExercise(api) {
         }
         session.durs = chosen.map((el) => Number(el.dataset.d));
         $('rhythmmsg').textContent = msg + session.M + ' beats / bar';
-        reset();
-        api.save();
+        resetExercise();
+        api.savePreferences();
     }
-    return { exerciseSettings, barAt, get, beginScore, reset, rhythms };
+    return { exerciseSettings, barAt, eventAt, beginScore, resetExercise, applyRhythmSettings };
 }

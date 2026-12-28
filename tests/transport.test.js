@@ -74,7 +74,7 @@ test('wrapping a loop preserves fractional beats and the queued audio time', () 
     const { updateActive } = createPlayhead(state, {
         loopStart: () => 4,
         loopLength: () => 4,
-        get: (i) => ({ i, b: i }),
+        eventAt: (i) => ({ i, b: i }),
         onLoopWrap: () => wraps++,
     });
     updateActive();
@@ -100,7 +100,7 @@ test('a tempo change and a seek keep one scheduler and one frame loop', () => {
         onFrame: noop,
         onPositionChange: noop,
         onPlaying: noop,
-        status: noop,
+        updateStatus: noop,
         updatePlaybackCue: noop,
         hideCountIn: noop,
         setInterval: (fn) => {

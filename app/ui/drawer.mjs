@@ -57,7 +57,7 @@ export function createDrawer(api) {
         header.addEventListener('click', () => {
             setSection(header, !isExpanded(header));
             updateSectionToggle();
-            api.save();
+            api.savePreferences();
         })
     );
     $('sectionToggle').addEventListener('click', () => {
@@ -67,15 +67,15 @@ export function createDrawer(api) {
         if (open) $('syncSettings').open = true;
         else $('fields').scrollTop = 0;
         updateSectionToggle();
-        api.save();
+        api.savePreferences();
     });
-    $('syncSettings').addEventListener('toggle', () => api.save());
+    $('syncSettings').addEventListener('toggle', () => api.savePreferences());
     $('chordTiming').addEventListener('click', () => {
         setSection($('sectionChords'), true);
         updateSectionToggle();
         $('whenToChange').focus();
         $('whenToChange').scrollIntoView({ block: 'center' });
-        api.save();
+        api.savePreferences();
     });
     const isPanelOpen = () => panelOpen;
     let panelOpen = false,
@@ -96,7 +96,7 @@ export function createDrawer(api) {
             }
         } else if (orientationDialog.open) orientationDialog.close();
     }
-    function orient() {
+    function updateOrientation() {
         const next = matchMedia('(orientation: landscape)').matches;
         if (drag && (next !== side || !drag.target.offsetWidth)) endDrag(null, true);
         if (next !== side) {
@@ -196,7 +196,7 @@ export function createDrawer(api) {
         updateSectionToggle,
         setSection,
         isPanelOpen,
-        orient,
+        updateOrientation,
         panel,
         closeDesktopSettings,
     };

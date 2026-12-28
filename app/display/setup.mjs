@@ -1,5 +1,5 @@
 import { createViewport } from './viewport.mjs?v=1.36.14';
-import { createHolds, createFollow, createDisplay } from './scroll.mjs?v=1.36.14';
+import { createHolds, createFollow, createDisplay } from './scroll.mjs?v=1.36.16';
 
 export function createDisplayModes(api) {
     const {
@@ -20,9 +20,9 @@ export function createDisplayModes(api) {
         targetWidth,
         setVerticalCurrentBar,
         seekVerticalToBar,
-        describe,
-        status,
-        save,
+        refreshControls,
+        updateStatus,
+        savePreferences,
         metrics,
         draw,
         invalidate,
@@ -104,9 +104,9 @@ export function createDisplayModes(api) {
         draw,
         verticalRowHeight,
         setVerticalScrollTop,
-        save,
-        describe,
-        status,
+        savePreferences,
+        refreshControls,
+        updateStatus,
         verticalMode,
         scrollHoldsEnabled,
         readingTop,

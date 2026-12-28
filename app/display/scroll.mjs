@@ -140,7 +140,7 @@ export function createDisplay(session, api) {
     }
     function reflowDisplay() {
         positionScore();
-        api.save();
+        api.savePreferences();
     }
     function clearVerticalInput() {
         session.verticalResumeBar = null;
@@ -158,8 +158,8 @@ export function createDisplay(session, api) {
     }
     function refreshScore() {
         api.invalidate();
-        api.describe();
-        api.status();
+        api.refreshControls();
+        api.updateStatus();
         api.draw(true);
     }
     function positionScore() {

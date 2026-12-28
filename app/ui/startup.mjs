@@ -1,22 +1,36 @@
+/** Restore preferences after all factories connect. Applying the rhythm starts a fresh score and saves settings. */
 export function startInterface(api) {
-    const { $, app, paper, v, n, orient, status, rhythms, sync, showWhatsNew, draw, restoreSession } = api;
+    const {
+        $,
+        app,
+        paper,
+        v,
+        n,
+        updateOrientation,
+        updateStatus,
+        applyRhythmSettings,
+        setAudioSync,
+        showWhatsNew,
+        draw,
+        restoreSession,
+    } = api;
     restoreSession();
     $('tone').disabled = v('source') === 'sample';
     $('bpm').textContent = v('tempo') + ' BPM';
     $('chanceval').textContent = v('chance') + '%';
     $('volval').textContent = v('vol') + '%';
-    sync(n('sync'));
-    rhythms();
+    setAudioSync(n('sync'));
+    applyRhythmSettings();
     showWhatsNew();
-    orient();
+    updateOrientation();
     let dimensions = '';
     if (window.ResizeObserver) {
         const ro = new ResizeObserver(() => {
-            orient();
+            updateOrientation();
             const key = paper.clientWidth + 'x' + paper.clientHeight;
             if (key !== dimensions) {
                 dimensions = key;
-                status();
+                updateStatus();
                 draw(true);
             }
         });
@@ -24,7 +38,7 @@ export function startInterface(api) {
         ro.observe(paper);
     }
     window.addEventListener('resize', () => {
-        orient();
+        updateOrientation();
         draw(true);
     });
 }

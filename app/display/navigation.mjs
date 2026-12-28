@@ -22,9 +22,9 @@ export function createNavigation(api) {
         packedAt,
         pageSystems,
         setVerticalCurrentBar,
-        status,
+        updateStatus,
         guide,
-        hear,
+        previewEvent,
     } = api;
     // Anchor saved passages to the music, since resizing can change page numbers.
     const pageLoops = new Map();
@@ -119,7 +119,7 @@ export function createNavigation(api) {
             api.updateActive();
             session.started = true;
         }
-        status();
+        updateStatus();
         api.draw(true);
         if (session.running) api.requeue();
     });
@@ -150,7 +150,7 @@ export function createNavigation(api) {
         session.pos = loopStart();
         session.active = -1;
         showRange(from, to);
-        status();
+        updateStatus();
         api.draw(true);
     }
     function barUnderPointer(e, nearest) {
@@ -337,7 +337,7 @@ export function createNavigation(api) {
         session.started = true;
         session.nextAudio = session.active;
         session.audioShift = 0;
-        status();
+        updateStatus();
         api.draw(true);
     }
     $('prevPage').addEventListener('click', () => browsePage(-1));
@@ -420,7 +420,7 @@ export function createNavigation(api) {
         if (isPanelOpen() || performance.now() < ignoreNoteUntil || (verticalMode() && e.detail > 1)) return;
         if (session.repeatEnabled) return;
         const el = e.target.closest('[data-note]');
-        if (el) hear(Number(el.dataset.note));
+        if (el) previewEvent(Number(el.dataset.note));
     });
     return { clearPageLoops, repeatMark, setRepeatMode, cancelPageSwipe, selectPassageLoop };
 }

@@ -129,7 +129,7 @@ export function createVisibility(api) {
         );
     }
     /** Use after settings changes that affect several panels. This keeps the current exercise and playhead. */
-    function describe() {
+    function refreshControls() {
         updateChordChoices();
         const piano = pianoChords(),
             chords = chordPractice() || piano,
@@ -316,5 +316,5 @@ export function createVisibility(api) {
         $('pianoPedal').parentElement.hidden = $('pianoPedal').disabled;
         $('accent').parentElement.hidden = !c('metro');
     }
-    return { updateHeading, updateSettingsSummaries, describe };
+    return { updateHeading, updateSettingsSummaries, refreshControls };
 }

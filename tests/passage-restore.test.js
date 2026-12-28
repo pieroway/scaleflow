@@ -42,10 +42,10 @@ function reload(selected, ids) {
         settingsLevels: [],
         sectionHeaders: [],
         hasOption: () => false,
-        describe: noop,
+        refreshControls: noop,
         applyTheme: noop,
         refreshMusicPicker: noop,
-        ranges: noop,
+        updateRangeControls: noop,
         setSettingsLevel: noop,
         updateSectionToggle: noop,
         readStorage: (key) =>

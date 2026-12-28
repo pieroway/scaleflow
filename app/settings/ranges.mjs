@@ -17,7 +17,7 @@ export function createRanges(api) {
         bubble.textContent = rangeName(value);
         bubble.style.left = `calc(9px + ${fraction} * (100% - 18px))`;
     }
-    function ranges(wanted, preset = false) {
+    function updateRangeControls(wanted, preset = false) {
         if (guitar()) {
             $('clef').value = 'treble';
             $('trans').value = '-12';
@@ -44,5 +44,5 @@ export function createRanges(api) {
         positionRangeBubble('upperRange');
         $('range').value = lo + ',' + hi;
     }
-    return { rangeName, positionRangeBubble, ranges };
+    return { rangeName, positionRangeBubble, updateRangeControls };
 }

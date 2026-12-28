@@ -16,7 +16,7 @@ export function createPlayhead(session, api) {
         }
         let guard = 0;
         while (guard++ < 5000) {
-            const next = api.get(session.active + 1);
+            const next = api.eventAt(session.active + 1);
             if (!next || next.b > session.pos + 0.000001) break;
             session.active++;
         }
@@ -49,7 +49,7 @@ export function createPlaybackStart(session, api) {
         if (g !== session.version) return;
         session.starting = false;
         if (api.blocked()) {
-            api.status();
+            api.updateStatus();
             return;
         }
         session.ac = ok;
@@ -63,7 +63,7 @@ export function createPlaybackStart(session, api) {
             visual: mode !== 'sound',
         };
         session.lastFrame = 0;
-        api.status();
+        api.updateStatus();
         api.updatePlaybackCue(0);
         api.schedule();
         api.startTimers();
@@ -84,7 +84,7 @@ export function createTransport(session, api) {
         onFrame,
         onPositionChange,
         onPlaying,
-        status,
+        updateStatus,
         updatePlaybackCue,
     } = api;
 
@@ -172,7 +172,7 @@ export function createTransport(session, api) {
             const remaining = session.M - Math.floor(elapsed);
             if (remaining !== session.countIn.remaining) {
                 session.countIn.remaining = remaining;
-                status();
+                updateStatus();
             }
             updatePlaybackCue(elapsed / session.M);
             return false;
