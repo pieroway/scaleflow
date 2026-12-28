@@ -11,7 +11,7 @@ const { releaseNotes, validVersion, releasesBetween, compareVersions, changesBet
     app.slice(app.indexOf('const releaseNotes ='), app.indexOf('function renderReleases(')) +
     '; ({releaseNotes, validVersion, releasesBetween, compareVersions, changesBetween, minorHistory, historyVersion, legacyPatches, featureNames})');
 assert.equal(releaseNotes[0][0], current, 'Add release notes for the current version');
-assert.ok(worker.includes("APP_VERSION='" + current + "'"));
+assert.equal(worker.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/)[1], current);
 for (const asset of ['style.css', 'app.js']) assert.ok(html.includes(asset + '?v=' + current));
 releaseNotes.forEach(([version, ...changes], index) => {
     assert.ok(validVersion(version));

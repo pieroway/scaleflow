@@ -1,0 +1,5 @@
+docs/
+samples/
+*.md
+package-lock.json
+manifest.webmanifest

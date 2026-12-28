@@ -1,0 +1,17 @@
+{
+    "name": "scaleflow",
+    "private": true,
+    "scripts": {
+        "test": "node --test --test-isolation=none \"tests/*.test.js\"",
+        "lint": "eslint .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "check": "npm run format:check && npm run lint && npm test"
+    },
+    "devDependencies": {
+        "@eslint/js": "10.0.1",
+        "eslint": "10.17.0",
+        "globals": "17.15.1",
+        "prettier": "3.10.3"
+    }
+}

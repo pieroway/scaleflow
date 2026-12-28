@@ -3,6 +3,7 @@
 // Uppercase = octave 4, lowercase = octave 5, digit = eighths. Spaces separate bars.
 // The upper voice is extracted from the printed settings. 2/4 and 6/8 use doubled
 // note values (4/4 and paired 3/4 bars). Sustain through short phrase-end rests.
+/* exported songBook, songMelody */
 const songBook = [
     { id: 29, title: 'Baa, Baa, Black Sheep', key: 'Eb', meter: 4,
       notes: 'E4E4 B4B4 c2d2e2c2 B8 A4A2A2 G4G4 F4F4 E8 B4B2B2 A4A2A2 G4G2G2 F6F2 B4B2B2 A2B2c2A2 G4F2F2 E8' },

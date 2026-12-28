@@ -6,7 +6,7 @@ const app = fs.readFileSync('app.js', 'utf8');
 const part = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
 const startup = part('function refreshSavedSections(', 'function writeSavedSections(') +
     part('function restore()', "$('reset').addEventListener") +
-    part("ranges('28,35', true); setSettingsLevel", "$('tone').disabled");
+    part("ranges('28,35', true);", "$('tone').disabled");
 
 function reload(selected, ids) {
     const noop = () => {};

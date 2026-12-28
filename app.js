@@ -833,7 +833,7 @@
         }
     }
     async function enableAudio() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw Error(); if (!ctx || ctx.state === 'closed') ctx = new AC(); if (ctx.state !== 'running') await ctx.resume(); if (v('source') === 'sample') await loadSamples(); return ctx.state === 'running'; } catch { return false; } }
-    function stopSounds() { for (const o of voices) { try { o.stop(); } catch { } } voices.clear(); manual.clear(); }
+    function stopSounds() { for (const o of voices) { try { o.stop(); } catch { /* Continue stopping the remaining voices if one fails. */ } } voices.clear(); manual.clear(); }
     function audioSlur(note) {
         if (note?.p?.string) return false; // Re-pluck each guitar note except tied continuations.
         if (!note?.legato || v('inst') === 'piano') return false;
@@ -3060,6 +3060,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.7', 'Added automated code style and quality checks for development.'],
         ['1.36.6', 'Reloading the app now preserves your last saved passage selection.'],
         ['1.36.5', 'Desktop dropdown arrows now match the inset of the text on the left.'],
         ['1.36.4', 'Desktop dropdown arrows now sit 15 pixels from the right edge.'],

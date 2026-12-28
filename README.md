@@ -2,6 +2,18 @@
 
 ScaleFlow is a browser-based sight-reading practice app for guitar, piano and wind instruments. Choose a range, a key and a rhythm, then follow the score at your own tempo. You can hear reference notes, loop a tricky passage or save it for your next practice session. ScaleFlow doesn’t use a microphone or grade your playing.
 
+## Development checks
+
+Use Node.js 24 or newer and run `npm ci` from the project root. The browser app runs without npm.
+
+- `npm run check` checks formatting, runs ESLint and runs the tests.
+- `npm run format` applies Prettier. Review the diff before committing.
+- `npm run lint` and `npm test` run individual checks.
+
+Prettier uses four spaces, single quotes in JavaScript, semicolons and a target width of 115 characters.
+Keep formatting-only commits separate from behavior changes. Documentation, samples and generated manifests
+are outside the formatting pass. ESLint uses separate globals for browser scripts, the service worker and Node tests.
+
 ## How I built ScaleFlow with Codex
 
 I used OpenAI Codex to program and test ScaleFlow. I described how I wanted the music to look and sound, tried each change in the browser and used what I saw and heard to guide the next revision. Codex wrote code, ran automated tests and checked the app in Chrome at desktop and phone sizes.

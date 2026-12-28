@@ -1,0 +1,5 @@
+*.js text eol=lf
+*.mjs text eol=lf
+/index.html text eol=lf
+/style.css text eol=lf
+/*.json text eol=lf
