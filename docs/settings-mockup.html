@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice settings · ScaleFlow preview</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+html,body{height:auto;overflow:visible}
+body{padding:22px 24px 35px}
+main{max-width:1330px;margin:auto}
+body.drawer main{max-width:460px}
+.top,.actions,.foot,.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top,.foot{justify-content:space-between}
+.top{margin-bottom:16px}
+h1{font-size:26px;letter-spacing:-.7px;line-height:1.25}
+.brandname,h4{color:var(--accent);font-size:12px;font-weight:750;letter-spacing:1.25px;text-transform:uppercase}
+.brandname{margin-bottom:4px}
+.actions button,.foot button,.fields button{font-size:14px}
+.actions button[aria-pressed=true]{background:var(--accent);color:white}
+.setup,.sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.setup{background:white;border:1px solid var(--border);border-radius:10px;padding:15px;margin-bottom:14px}
+.sections{align-items:start}
+.sections .settingSection{margin:0;min-width:0}
+.settingSection>.fields{gap:10px;padding:14px 16px 16px}
+.sectionHeader{font-size:17px}
+.sectionHeader small{display:block;font-weight:450;font-size:12px;line-height:1.45;margin-top:3px}
+.sectionHeader[aria-expanded=true] small{display:none}
+.fields label:not(.check),.setup label,.sliderLabel,.fields summary{font-size:13px;font-weight:620}
+.setup label{display:block;margin-bottom:5px}
+.fields select, .setup select{font-size:15px}
+.fields .check{min-height:32px;font-size:14px}
+.fields .check input{flex:none}
+.fields .grid2{row-gap:3px}
+.fields p{line-height:1.5}
+.fields h4:not(:first-child),.fields details{border-top:1px solid var(--border);margin:4px 0 0;padding-top:12px}
+.fields h4{margin:0}
+.fields .hint{background:var(--surface);border-left:3px solid var(--accent);padding:9px 11px}
+.fields .group>*{flex:1}
+.fields .group button{padding-inline:5px}
+.sliderLabel output{color:var(--accent);font-weight:700}
+summary{cursor:pointer}
+details .fields{padding-top:12px}
+.foot{margin-top:18px;border-top:1px solid var(--border);padding-top:15px}
+.foot p{font-size:13px;max-width:55ch}
+.drawer :is(.setup,.sections){grid-template-columns:1fr;gap:9px}
+.drawer .foot{gap:12px}
+.drawer .actions{margin-top:6px}
+@media(max-width:1060px){.sections{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){body{padding:14px 10px}.setup,.sections{grid-template-columns:1fr;gap:9px}.view{display:none}.actions button{min-height:38px}}
+@media print{body{padding:0;print-color-adjust:exact}.actions,.foot button{display:none}.sections{grid-template-columns:repeat(3,minmax(0,1fr))}.settingSection{break-inside:avoid}}
+</style>
+<main>
+  <div class="top">
+    <div><div class="brandname">ScaleFlow &nbsp; / &nbsp; Preview</div><h1>Practice settings</h1></div>
+    <div class="actions">
+      <button class="view" id="overview" aria-pressed="true">Overview</button>
+      <button class="view" id="drawerView" aria-pressed="false">Drawer</button>
+      <button id="toggle">Collapse all</button>
+    </div>
+  </div>
+  <div class="setup" id="setup"></div>
+  <div class="sections" id="sections"></div>
+  <div class="foot">
+    <p id="message" role="status">Preview only. These controls leave your practice session and saved settings unchanged.</p>
+    <button id="newSession">Start new session</button>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const values={instrument:'Piano',mode:'Mixed notes and chords',theme:'Classic'};
+const open=new Map();
+let syncOpen=true;
+const field=(id,label,items,initial=items[0])=>{
+  values[id]??=initial;
+  if(!items.includes(values[id])) values[id]=initial;
+  return `<div><label for="${id}">${label}</label><select id="${id}">${items.map(item=>`<option ${item===values[id]?'selected':''}>${item}</option>`).join('')}</select></div>`;
+};
+const check=(id,label,initial=false)=>{
+  values[id]??=initial;
+  return `<label class="check"><input type="checkbox" id="${id}" ${values[id]?'checked':''}>${label}</label>`;
+};
+const range=(id,label,min,max,initial,unit='',step=1)=>{
+  values[id]??=initial;
+  return `<div><div class="sliderLabel"><label for="${id}">${label}</label><output for="${id}" id="${id}Value">${values[id]}${unit}</output></div><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${values[id]}" data-unit="${unit}"></div>`;
+};
+const pair=(...items)=>'<div class="grid2">'+items.join('')+'</div>';
+const title=t=>'<h4>'+t+'</h4>';
+const hint=t=>'<p class="hint">'+t+'</p>';
+const actions=(...items)=>'<div class="group">'+items.map(([id,label])=>`<button id="${id}">${label}</button>`).join('')+'</div>';
+const durations=['Whole','Half','Quarter','Eighth','Sixteenth'];
+const keys=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const notes=Array.from({length:52},(_,i)=>'CDEFGAB'[(i+5)%7]+Math.floor((i+5)/7));
+const shapes='C G D A E Am Em Dm C7 G7 D7 A7 E7 B7 Am7 Em7 Dm7'.split(' ');
+function section(name,summary,content){
+  const expanded=open.get(name)??true;
+  return `<section class="settingSection"><h3><button class="sectionHeader" data-section="${name}" aria-controls="panel${name}" aria-expanded="${expanded}"><span>${name}<small>${summary}</small></span><span class="chevron"></span></button></h3><div class="fields" id="panel${name}" ${expanded?'':'hidden'}>${content}</div></section>`;
+}
+function render(){
+  const focus=document.activeElement.id;
+  const v=values, guitar=v.instrument.includes('guitar'), piano=v.instrument==='Piano';
+  const mode=guitar||piano?v.mode:'Single notes', melody=mode!=='Chords', chords=mode!=='Single notes', mixed=melody&&chords;
+  document.documentElement.dataset.theme=v.theme.toLowerCase();
+  $('setup').innerHTML=field('instrument','Instrument',['Piano','Acoustic guitar','Classical guitar','Electric guitar (clean)','Flute','Piccolo','Clarinet','Oboe','Bassoon','Alto saxophone','Tenor saxophone','Trumpet','French horn','Trombone','Bass trombone','Euphonium','Tuba','Custom'])+
+    (piano||guitar?field('mode','Practice mode',['Single notes','Mixed notes and chords','Chords']):'')+
+    (guitar?(melody?field('notation','Guitar notation',['TAB with standard notation','TAB only','Standard']):''):field('clef','Clef',['Treble','Bass','Grand staff'],piano?'Grand staff':'Treble'));
+  const meter=field('meter','Time signature',['4/4','3/4','2/4']),beats=Number(v.meter[0]);
+  let html='',body='';
+  if(melody){
+    body=title('Pitch and pattern')+
+      (guitar?field('scale','Scale type',['Major','Major pentatonic','Minor pentatonic']):'')+
+      field('key','Key',[...keys.map(k=>k+(guitar&&v.scale==='Minor pentatonic'?' minor':' major')),'Chromatic'],guitar&&v.scale==='Minor pentatonic'?'A minor':'D major')+
+      field('pattern','Practice pattern',['Ascending scales','Descending scales','Up and down','Random notes','Random walk']);
+    if(guitar){
+      const frets=Array.from({length:20},(_,i)=>String(i));
+      body+=title('Fretboard')+field('fingering','Fingering',['Full fretboard','Position-based','Lowest fret'])+
+        pair(field('minFret','Minimum fret',frets),field('maxFret','Maximum fret',frets.slice(+v.minFret),'19'));
+    }else{
+      body+=title('Note range')+pair(field('lo','Lower note',notes,'C3'),field('hi','Upper note',notes.slice(notes.indexOf(v.lo)),notes.indexOf(v.lo)>notes.indexOf('C5')?v.lo:'C5'));
+    }
+    if(v.key!=='Chromatic')body+=title('Accidentals')+check('extra','Include notes outside the key',true)+(v.extra?range('chance','Frequency',5,40,15,'%',5):'');
+    html+=section('Melody',v.key+' · '+v.pattern+' · '+(guitar?'Frets '+v.minFret+'–'+v.maxFret:v.lo+'–'+v.hi),body);
+  }
+  if(chords){
+    const choice=guitar?'guitarChoice':'pianoChoice';
+    body=title('Choose chords')+field(choice,'Chord exercise',guitar?['All 17 chords','By key','Choose chords','Progression',...shapes]:['All 24 triads','Major triads','Minor triads',...keys.map(k=>k+' major'),...keys.map(k=>k+' minor')]);
+    if(v[choice]==='By key')body+=pair(field('chordKey','Chord key',['G major','C major','D major','A minor','E minor']),field('level','Difficulty',['Beginner','Intermediate','Advanced']));
+    if(v[choice]==='Choose chords')body+=pair(...shapes.map((s,i)=>check('shape'+i,s,i<3)));
+    if(v[choice]==='Progression')body+=field('progression','Progression',['G – D – Em – C','G – Em – C – D','D – G – A – D','Dm7 – G7 – C – C','Am – Dm – Em – Am','12-bar blues in A']);
+    if(['All 24 triads','Major triads','Minor triads','All 17 chords','By key','Choose chords'].includes(v[choice]))body+=field('order','Order',['In order','Shuffle without repeats']);
+    body+=title('When to change');
+    if(mixed){
+      body+=field('freq','Measures with chords',['10%','25%','50%','75%','Every measure'],'50%')+
+        field('count','Chords per selected measure',['1','2','3','4'].slice(0,beats),'2')+
+        pair(field('placement','Placement',['Start','End','Random'],'End'),field('duration','Duration',['Follow rhythm','One beat',...(+v.count*2<=beats?['Two beats']:[]),...(v.count==='1'?['Whole measure']:[])],'One beat'));
+      const length={'One beat':1,'Two beats':2,'Whole measure':beats}[v.duration],total=length*v.count;
+      const first=v.placement==='End'?beats-total+1:1;
+      const when=v.freq==='50%'?'Every other measure':v.freq==='Every measure'?'Every measure':v.freq+' of measures';
+      const position=v.placement==='Random'?'at random positions':!length?'at the '+v.placement.toLowerCase():total===1?'on beat '+first:'on beats '+first+'–'+(first+total-1);
+      body+=hint(when+' · '+v.count+' chord'+(v.count==='1'?'':'s')+' '+position+'.');
+    }else body+=field('changes','Change chords',['Every measure','Every two beats','Every beat']);
+    if(guitar){
+      const styles=['All strings together',...durations.map(d=>'Strum · '+d.toLowerCase()+' notes')];
+      body+=title('How to play')+field('play',mixed?'Chord playback':'Playing pattern',mixed?styles:[...styles,'Syncopated strum','Arpeggio · low to high','Arpeggio · high to low','Arpeggio · up and back'])+(mixed?check('diagrams','Show chord diagrams',true):'');
+    }
+    html+=section('Chords',v[choice]+' · '+(mixed?v.count+' per selected measure':v.changes),body);
+  }
+  body=meter;
+  const available=durations.filter(d=>d!=='Whole'||beats===4);
+  if(melody){
+    body+=title('Note lengths')+pair(...available.map(d=>check(d,d,['Quarter','Eighth'].includes(d))))+
+      actions(['quarterOnly','Quarter only'],['allNotes','Select all'])+
+      field('rests','Whole-bar rests',['Off','10%','20%','25%','50%'])+title('Articulation')+
+      check('ties','Ties',true)+check('slurs','Legato slurs')+check('tenuto','Tenuto marks');
+  }else body+=hint('Choose how often chords change under Chords → When to change.');
+  html+=section('Rhythm',[v.meter,...(melody?available.filter(d=>v[d]):[])].join(' · '),body);
+  body=field('display','Display mode',['Page','Continuous','Vertical Shuffle','Horizontal scroll']);
+  const page=v.display==='Page',scroll=v.display==='Horizontal scroll',shuffle=v.display==='Vertical Shuffle';
+  if(!scroll)body+=pair(field('bars','Measures / system',['2','3','4']),page?field('rows','Systems / page',['2','3','4','5','Fill height']):'');
+  body+=check('zoom','Larger notation',true);
+  if(melody)body+=title('Spacing')+field('spacing','Measure spacing',['Traditional','Equal measures','Proportional'],'Proportional')+
+    (scroll&&v.spacing==='Proportional'?range('density','Horizontal spacing',30,160,80,'%',5):'');
+  if(shuffle)body+=title('Scrolling')+check('smart','Intelligent scroll',true)+range('speed','Shuffle duration',0.1,2,0.5,' s',0.1)+actions(['preview','Preview shuffle']);
+  if(page&&v.zoom)body+=hint('Larger notation may reduce the number of measures or systems to keep the page readable.');
+  html+=section('Layout',v.display+(scroll?'':' · '+v.bars+' measures')+(page?' × '+v.rows+' systems':''),body);
+  body=field('theme','Theme',['Classic','Grayscale'])+title('On the score')+
+    pair(check('lines','Barlines',true),check('numbers','Measure numbers',true))+
+    (melody?check('beams','Beam short notes',true)+(!['C major','Chromatic'].includes(v.key)?check('ghost','Ghost key signature'):''):'')+
+    check('highlight','Enlarge highlighted notes')+title('Labels')+
+    field('labels','Below the staff',['None','Note names','Rhythm counts'],'Note names')+
+    (v.labels==='Note names'?field('format','Name format',['Name and octave','Name only']):'');
+  html+=section('Notation',v.theme+' · '+v.labels,body);
+  body=title('Playback')+field('audio','Audio mode',['Play along','On demand','Silent'])+range('volume','Volume',0,100,75,'%')+
+    (v.audio!=='Silent'?actions(['hear',melody?'Hear next':'Hear next chord'])+title('Instrument sound')+
+    field('source','Sound source',['Sampled instrument','Synthesized'])+
+    (v.source==='Synthesized'&&!guitar?field('tone','Synthesized sound',['Pure tone','Piano-like','Flute-like','Trombone-like']):'')+
+    (piano&&v.source==='Sampled instrument'?field('pedal','Damper pedal',['Down (sustain)','Up (cut off)']):'')+
+    (!guitar&&!(piano&&chords)?field('pitch','Reference pitch',['Concert pitch','B♭ instrument','E♭ alto sax','B♭ tenor sax','F horn','Octave higher','Octave lower']):''):'')+
+    title('Keeping time')+field('countIn','Count-in',['Sound and visible countdown','Sound only','Visible countdown only'])+
+    pair(check('metro','Metronome',true),v.metro?check('accent','Accent first beat',true):'')+
+    `<details ${syncOpen?'open':''}><summary>Audio sync</summary><div class="fields">`+
+    range('sync','Timing adjustment',-300,300,-125,' ms',5)+actions(['earlier','−5 ms'],['later','+5 ms'],['zero','Zero'])+'</div></details>';
+  html+=section('Sound',[v.audio,v.volume+'%'].join(' · '),body);
+  $('sections').innerHTML=html;
+  $('toggle').textContent=document.querySelector('.sectionHeader[aria-expanded=true]')?'Collapse all':'Expand all';
+  $('sections').querySelector('details').ontoggle=e=>{if(e.target.isConnected)syncOpen=e.target.open};
+  if(focus)$(focus)?.focus({preventScroll:true});
+}
+document.addEventListener('input',({target:t})=>{
+  if(t.type==='range'){$(t.id+'Value').textContent=t.value+t.dataset.unit;values[t.id]=Number(t.value)}
+});
+document.addEventListener('change',({target:t})=>{
+  if(!t.matches('select,input'))return;
+  values[t.id]=t.type==='checkbox'?t.checked:t.value;
+  if(t.id==='instrument')values.clef=t.value==='Piano'?'Grand staff':['Trombone','Bass trombone','Euphonium','Tuba','Bassoon'].includes(t.value)?'Bass':'Treble';
+  if(t.type!=='range')render();
+});
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button');if(!button)return;
+  const id=button.id,name=button.dataset.section;
+  if(name)open.set(name,button.getAttribute('aria-expanded')!=='true');
+  else if(id==='toggle'){
+    const expand=button.textContent==='Expand all';
+    document.querySelectorAll('.sectionHeader').forEach(b=>open.set(b.dataset.section,expand));syncOpen=expand;
+  }else if(['drawerView','overview'].includes(id)){
+    document.body.classList.toggle('drawer',id==='drawerView');
+    for(const view of ['drawerView','overview'])$(view).setAttribute('aria-pressed',String(view===id));
+    return;
+  }else if(id==='quarterOnly'||id==='allNotes')durations.forEach(d=>values[d]=id==='allNotes'||d==='Quarter');
+  else if(['earlier','later','zero'].includes(id))values.sync=id==='zero'?0:Math.max(-300,Math.min(300,Number(values.sync)+(id==='earlier'?-5:5)));
+  else{
+    $('message').textContent='Preview only. “'+button.textContent+'” is available in the practice app.';
+    button.textContent='Preview only';setTimeout(()=>render(),1200);return;
+  }
+  render();
+  if(name)document.querySelector('[data-section="'+name+'"]').focus({preventScroll:true});
+});
+render();
+</script>
+</html>

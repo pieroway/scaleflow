@@ -2,6 +2,8 @@
 
 Proposal for review. No app behavior changes in this planning step. The [piano chord roadmap](piano-chord-roadmap.md) is parked separately.
 
+Open the [interactive settings mockup](settings-mockup.html) to switch between Overview and Drawer. All sections start expanded. The [Classic piano preview](screenshots/settings-piano-expanded.png) and [Grayscale guitar preview](screenshots/settings-guitar-expanded.png) show two example configurations. Playback, shuffle preview and session actions are illustrative.
+
 ## Recommended layout
 
 Keep the current drawer, accordion sections, themes and immediate updates. Put two decisions above the sections so a player can change the exercise without hunting inside a panel. Keep these controls in the scrollable area on small screens.
