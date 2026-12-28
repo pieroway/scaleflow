@@ -56,6 +56,7 @@
 .guideBody li+li,.guideBody p+p{margin-top:9px}
 .guideBody li::marker{font-weight:700;color:var(--accent)}
 .guideBody details{border-top:1px solid var(--border)}
+#guide .guideBody > :not(details):has(+ details){margin-bottom:16px}
 .guideBody details[open]{padding-bottom:16px}
 .guideBody summary{padding:13px 0;font-weight:650;cursor:pointer;color:var(--accent)}
 .guideBody dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;background:var(--surface);border-radius:8px;padding:12px}
