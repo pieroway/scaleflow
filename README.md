@@ -39,6 +39,10 @@ For a 4/4 exercise, select quarter notes, **Every measure**, **2** chords, **End
 
 ### Chords
 
+ScaleFlow currently supports **17 open guitar chords** in Chords and Mixed practice at every settings level. These common shapes let you practice changes near the nut without a full barre. Each chord has one fingering so the diagram, TAB and playback agree. Future versions will likely add more chords.
+
+See the [one-page chart of all 17 shapes](docs/full-chords.pdf). The [full fretboard studies](docs/full-fretboard.html) also use movable triads such as Bm and G/D that you cannot select in the app.
+
 Under **Settings → Instrument**, select a guitar and set **Practice mode** to **Chords**. Tap a diagram to hear the selected playing pattern. Under **Chord exercise**, pick a single shape, all 17, or one of these exercises.
 
 - **By key** offers C, G and D major, plus A and E minor. Beginner uses three chords. Intermediate adds more major or minor shapes. Advanced includes seventh chords. Each set uses shapes from the open chord library.

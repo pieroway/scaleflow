@@ -2819,6 +2819,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.4', 'Help and the printable guitar guides explain which 17 open chords you can practice and how they differ from the movable triads in the fretboard studies.'],
         ['1.34.3', 'Start and Resume now position and highlight the current note before the count-in begins.'],
         ['1.34.2', 'Continuous and Vertical Shuffle use enabled whole notes and whole-bar rests to give the score time to scroll and keep the current system near the upper third.'],
         ['1.34.1', 'Continuous and Vertical Shuffle now jump directly to the current staff when you change display mode or measures per system, before playback resumes.'],

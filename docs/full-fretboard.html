@@ -128,7 +128,10 @@ function page(index) {
     }
     s += line(54,1334,1025,1334,1,'#16686a');
     s += text(54,1364,'Play four eighth notes, then hold the chord for two beats. Hold the final chord for four beats.',18,'','start');
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1398" role="img" aria-label="Full fretboard study, strings ${6-index*2} and ${5-index*2}">${s}</svg>`;
+    s += text(54,1405,'GUITAR CHORDS IN SCALEFLOW',16,'label','start');
+    s += text(54,1430,'Practice currently offers 17 open chords for learning changes without a full barre. More chords are likely',18,'','start');
+    s += text(54,1455,'in future versions. This study also uses movable triads such as Bm and G/D that are unavailable in the app.',18,'','start');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1490" role="img" aria-label="Full fretboard study, strings ${6-index*2} and ${5-index*2}">${s}</svg>`;
 }
 let tabOnly;
 const view = document.querySelector('#view');
