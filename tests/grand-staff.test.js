@@ -2,10 +2,10 @@
 const assert = require('node:assert/strict');
 const { createPractice } = require('../app/practice.mjs');
 const { createNotation } = require('../app/notation.mjs');
-const { createPlayhead } = require('../app/playback.mjs');
+const { createHighlight } = require('../app/renderer.mjs');
 const settings = { clef: 'grand', key: 'G', range: '21,35', scoreLabels: 'names' };
 const state = { v: (id) => settings[id], M: 4, active: 0, manual: new Map(), c: () => false };
-Object.assign(state, createPractice(state), createPlayhead(state, state));
+Object.assign(state, createPractice(state), { isRed: createHighlight(state) });
 const { drawStaves, pitchY, metrics, drawBar, prefixWidth } = createNotation(state, state);
 const y = (d) => pitchY({ p: { d } }, 100);
 const staff = () => drawStaves(500, 100, true, true, false);

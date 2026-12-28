@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.36.12', 'The metronome follows a non-repeating song or passage through its final beat at any tempo.'],
     ['1.36.11', 'The test suite now imports the same modules used by the browser.'],
     ['1.36.10', 'Separated exercise generation and music theory from the interface for independent testing.'],
     ['1.36.9', 'Separated score generation, playback, settings and passage handling into documented functions.'],

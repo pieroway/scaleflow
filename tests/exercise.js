@@ -6,7 +6,7 @@ const theory = require('../app/music/theory.mjs');
 module.exports = function exercise(state, settings) {
     Object.assign(state, require('../app/practice.mjs').createPractice(state));
     Object.assign(state, require('../app/layout.mjs').createLayout(state, state));
-    Object.assign(state, require('../app/playback.mjs').createPlayhead(state, state));
+    state.isRed = require('../app/renderer.mjs').createHighlight(state);
     Object.assign(state, require('../app/notation.mjs').createNotation(state, state));
     let generator;
     function startExercise() {

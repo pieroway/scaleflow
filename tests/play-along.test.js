@@ -10,7 +10,8 @@ const state = {
     get: (i) => notes[i],
     v: (id) => (id === 'audio' ? 'along' : undefined),
 };
-const { updateActive, isRed } = createPlayhead(state, state);
+const { updateActive } = createPlayhead(state, state);
+const isRed = require('../app/renderer.mjs').createHighlight(state);
 
 for (const [beat, expected] of [
     [-1, []],

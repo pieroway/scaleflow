@@ -22,12 +22,15 @@ import {
 import { createGenerator, createChordBuilder } from './app/music/generation.mjs?v=1.36.10';
 import { createPractice } from './app/practice.mjs?v=1.36.11';
 import { createLevels, createMixControls } from './app/settings.mjs?v=1.36.11';
-import { createPlayhead, createPlaybackStart } from './app/playback.mjs?v=1.36.11';
+import { createPlayhead, createPlaybackStart, createTransport } from './app/playback.mjs?v=1.36.12';
+import { createScheduler } from './app/scheduler.mjs?v=1.36.12';
+import { createViewport } from './app/viewport.mjs?v=1.36.12';
+import { createRenderer, createHighlight } from './app/renderer.mjs?v=1.36.12';
 import { createLayout } from './app/layout.mjs?v=1.36.11';
 import { createNotation } from './app/notation.mjs?v=1.36.11';
 import { createPages } from './app/pages.mjs?v=1.36.11';
 import { createAudio } from './app/audio.mjs?v=1.36.11';
-import { createHolds, createFollow, createDisplay } from './app/scroll.mjs?v=1.36.11';
+import { createHolds, createFollow, createDisplay } from './app/scroll.mjs?v=1.36.12';
 import { presets, validSavedSection, remapSlurEndpoints } from './app/passages.mjs?v=1.36.11';
 import { createStorage } from './app/storage.mjs?v=1.36.11';
 import {
@@ -38,7 +41,7 @@ import {
     releasesBetween,
     changesBetween,
     minorHistory,
-} from './app/releases.mjs?v=1.36.11';
+} from './app/releases.mjs?v=1.36.12';
 import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
 /*
  * ScaleFlow keeps one active score. Generated exercises grow on demand, while songs
@@ -158,8 +161,6 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         nextAudio: 0,
         nextBeat: 0,
         manual: new Map(),
-        seen: -1,
-        signature: '',
         loop: null,
         audioShift: 0,
         loadedSection: null,
@@ -1241,94 +1242,12 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         session.voices.clear();
         session.manual.clear();
     }
-    function schedule() {
-        if (session.countIn) {
-            const now = clock();
-            while (session.countIn.next < session.M) {
-                const delay = session.countIn.start + session.countIn.next * session.beat - now;
-                if (delay > 0.12) break;
-                if (session.countIn.sound && delay >= -0.1) sound(null, true, delay, session.countIn.next === 0);
-                session.countIn.next++;
-            }
-            return;
-        }
-        if (!session.running) return;
-        const now = clock(),
-            horizon = now + 0.12;
-        if (v('audio') === 'along') {
-            for (let guard = 0; guard < 128; guard++) {
-                if (session.loadedSection && !session.loop && session.nextAudio >= session.events.length) break;
-                const e = get(session.nextAudio);
-                const at = session.anchor + (e.b + session.audioShift) * session.beat + offset();
-                if (at > horizon) break;
-                if (!e.rest && !e.tieFrom && at >= now - 0.1) playAlong(e, at - now);
-                advanceAudio();
-            }
-        }
-        let bt = session.anchor + session.nextBeat * session.beat + offset(),
-            guard = 0;
-        while (bt <= horizon && guard++ < 128) {
-            if (
-                session.loadedSection &&
-                !session.loop &&
-                session.nextBeat * session.beat >= session.loadedSection.bars.length * session.M
-            )
-                break;
-            if (c('metro') && bt >= now - 0.1)
-                sound(null, true, bt - now, c('accent') && session.nextBeat % session.M === 0);
-            bt = session.anchor + ++session.nextBeat * session.beat + offset();
-        }
-    }
-    function requeue() {
-        const threshold = session.pos - offset() / session.beat;
-        const first = session.loop ? session.loop.firstNote : 0;
-        session.nextAudio = Math.max(first, session.active - 32);
-        session.audioShift = 0;
-        let previous = null,
-            previousShift = 0;
-        while (true) {
-            const next = get(session.nextAudio);
-            if (!next || next.b + session.audioShift >= threshold - 0.00001) break;
-            previous = next;
-            previousShift = session.audioShift;
-            advanceAudio();
-        }
-        session.nextBeat = Math.ceil(session.pos - offset() / session.beat - 0.00001);
-        if (v('audio') === 'along' && previous) {
-            while (previous.tieFrom && previous.i > first) previous = get(previous.i - 1);
-            const rem = (previous.b + previousShift + held(previous) - threshold) * session.beat;
-            if (!previous.rest && rem > 0.025) playAlong(previous, 0, rem);
-        }
-        schedule();
-    }
     function changeTempo(value) {
         const bpm = Math.max(40, Math.min(180, Math.round(Number(value) / 5) * 5));
         if (!Number.isFinite(bpm)) return;
-        const nb = 60 / bpm;
         $('tempo').value = bpm;
         $('bpm').textContent = bpm + ' BPM';
-        if (nb !== session.beat) {
-            if (session.countIn) {
-                const now = clock(),
-                    elapsed = Math.max(0, (now - session.countIn.start) / session.beat);
-                stopSounds();
-                session.beat = nb;
-                session.countIn.start = now - elapsed * session.beat;
-                session.countIn.next = Math.ceil(elapsed);
-                schedule();
-            } else if (session.running) {
-                const now = clock();
-                session.pos = (now - session.anchor) / session.beat;
-                updateActive();
-                stopSounds();
-                session.beat = nb;
-                session.anchor = now - session.pos * session.beat;
-                requeue();
-            } else {
-                session.beat = nb;
-                if (!session.started) session.pos = loopStart();
-            }
-        }
+        setBeatDuration(60 / bpm);
         status();
         draw(true);
         save();
@@ -1347,8 +1266,6 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         pageIndex = 0;
     const verticalWindowSystems = 24,
         verticalWindowStep = 8;
-    let verticalScrollAdjusting = false;
-    let verticalShufflePreviewing = false;
     const pages = [];
     function systemsPerPage() {
         if (!adaptivePage()) return n('systems');
@@ -1450,43 +1367,11 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             (repeatEnabled && bar.number + 1 === session.loop?.end ? signs(x + w, -1) : '')
         );
     }
-    function renderVertical() {
-        const sets = verticalSystems();
-        session.verticalRenderedRows = sets.length;
-        return renderPage(0, sets, true);
-    }
-    function verticalRowHeight() {
-        return session.verticalRenderedRows
-            ? svg.getBoundingClientRect().height / session.verticalRenderedRows
-            : 0;
-    }
-    function maximumVerticalStart() {
-        return session.loadedSection
-            ? Math.max(
-                  0,
-                  Math.ceil(session.loadedSection.bars.length / measuresPerSystem()) - verticalWindowSystems
-              )
-            : Infinity;
-    }
-    function setVerticalScrollTop(value) {
-        verticalScrollAdjusting = true;
-        paper.scrollTop = Math.max(0, value);
-        session.verticalLastScrollTop = paper.scrollTop;
-        requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-                verticalScrollAdjusting = false;
-            })
-        );
-    }
     function setVerticalCurrentBar(barNumber) {
         const note = barAt(barNumber).notes[0];
         if (!note) return;
         session.verticalResumeBar = barNumber;
-        session.pos = barNumber * session.M;
-        session.active = note.i;
-        session.started = true;
-        session.nextAudio = session.active;
-        session.audioShift = 0;
+        seekToNote(note);
         session.smartFollow = null;
         session.verticalFollowStart = null;
         session.verticalFollowTop = 0;
@@ -1495,64 +1380,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         status();
         draw(true);
     }
-    function cancelVerticalShuffleAnimation() {
-        if (session.verticalShuffleAnimation) cancelAnimationFrame(session.verticalShuffleAnimation);
-        session.verticalShuffleAnimation = 0;
-        verticalShufflePreviewing = false;
-    }
-    function animateVerticalShuffle(target, preview = false) {
-        cancelVerticalShuffleAnimation();
-        const start = paper.scrollTop;
-        const destination = Math.min(Math.max(0, target), Math.max(0, paper.scrollHeight - paper.clientHeight));
-        if (Math.abs(destination - start) < 1) return;
-        verticalShufflePreviewing = preview;
-        const startedAt = performance.now(),
-            duration = n('shuffleDuration') * 1000;
-        function step(now) {
-            if (
-                (!preview && !session.running) ||
-                (preview && (session.running || session.countIn)) ||
-                !shuffleMode()
-            ) {
-                session.verticalShuffleAnimation = 0;
-                verticalShufflePreviewing = false;
-                return;
-            }
-            const progress = Math.min(1, (now - startedAt) / duration);
-            const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
-            const next = start + (destination - start) * eased;
-            paper.scrollTop = preview ? next : playbackScrollTop(next, verticalRowHeight());
-            if (progress < 1) session.verticalShuffleAnimation = requestAnimationFrame(step);
-            else {
-                session.verticalShuffleAnimation = 0;
-                verticalShufflePreviewing = false;
-            }
-        }
-        session.verticalShuffleAnimation = requestAnimationFrame(step);
-    }
-    function shiftVerticalWindow(delta) {
-        const row = verticalRowHeight();
-        if (!row) return false;
-        const globalTop = paper.scrollTop / row;
-        const next = Math.max(
-            0,
-            Math.min(maximumVerticalStart(), Math.floor(globalTop), session.verticalStartSystem + delta)
-        );
-        if (next === session.verticalStartSystem) return false;
-        session.verticalStartSystem = next;
-        draw(true);
-        setVerticalScrollTop(globalTop * (verticalRowHeight() || row));
-        return true;
-    }
-    function topVisibleVerticalSystem() {
-        const row = verticalRowHeight();
-        return row ? Math.floor((paper.scrollTop + row - 1) / row) : 0;
-    }
-    function beginVerticalFollow() {
-        session.verticalFollowStart = session.pos / (session.M * measuresPerSystem());
-        const row = verticalRowHeight();
-        session.verticalFollowTop = row ? paper.scrollTop / row : 0;
-    }
+
     function seekVerticalToBar(barNumber, force = false) {
         if (session.loadedSection && barNumber >= session.loadedSection.bars.length) return;
         const note = barAt(barNumber).notes[0];
@@ -1566,145 +1394,23 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         if (resume) pause();
         else halt();
         if (repeatEnabled && !session.loadedSection) setRepeatMode(false);
-        session.pos = barNumber * session.M;
-        session.active = note.i;
-        session.started = true;
-        session.nextAudio = session.active;
-        session.audioShift = 0;
-        if (resume) {
-            beginVerticalFollow();
-            session.running = true;
-            session.anchor = clock() - session.pos * session.beat;
-            session.lastFrame = 0;
-            requeue();
-            session.timer = setInterval(schedule, 25);
-            session.raf = requestAnimationFrame(tick);
-        }
+        seekToNote(note);
+        if (resume) resumeFromPosition();
         status();
         draw(true);
     }
-    function alignVerticalPlayhead() {
-        if (!verticalMode() || session.countIn) return;
-        const topSystem = topVisibleVerticalSystem(),
-            firstBar = topSystem * measuresPerSystem();
-        const note = session.active >= 0 ? svg.querySelector(`[data-note="${session.active}"]`) : null;
-        const noteAboveView = note && note.getBoundingClientRect().bottom < paper.getBoundingClientRect().top;
-        const playheadAboveSystem =
-            session.active >= 0 ? session.events[session.active]?.measure < topSystem : measure() < firstBar;
-        if (
-            (!noteAboveView && !playheadAboveSystem) ||
-            (session.loadedSection && firstBar >= session.loadedSection.bars.length)
-        )
-            return;
-        seekVerticalToBar(firstBar);
+
+    function onPositionChange() {
+        status();
+        draw(true);
     }
-    function followVerticalPlayback() {
-        if (!verticalMode() || !session.running) return;
-        if (shuffleMode()) {
-            followVerticalShuffle();
-            return;
-        }
-        const row = verticalRowHeight();
-        if (!row) return;
-        const systemPosition = session.pos / (session.M * measuresPerSystem());
-        if (session.verticalFollowStart === null) beginVerticalFollow();
-        if (systemPosition < session.verticalFollowStart) {
-            beginVerticalFollow();
-            return;
-        }
-        const catchUp = scrollHoldsEnabled();
-        if (catchUp && followSmartScroll(row, true)) return;
-        const movement = catchUp
-            ? systemPosition - paper.clientHeight / row / 3 - session.verticalFollowTop
-            : systemPosition - session.verticalFollowStart - 2;
-        if (movement <= 0) return;
-        const desiredTop = session.verticalFollowTop + movement;
-        if (catchUp && desiredTop * row <= paper.scrollTop) return;
-        const visibleRows = paper.clientHeight / row;
-        const windowBuffer = Math.max(0, (session.verticalRenderedRows - visibleRows) / 2);
-        const nextStart = Math.max(0, Math.min(maximumVerticalStart(), Math.floor(desiredTop - windowBuffer)));
-        if (nextStart !== session.verticalStartSystem)
-            shiftVerticalWindow(nextStart - session.verticalStartSystem);
-        const scrollTop = Math.max(0, desiredTop * row);
-        if (Math.abs(paper.scrollTop - scrollTop) > 0.5) paper.scrollTop = scrollTop;
-    }
-    function scrollVerticalShuffleSystem(system, preview = false) {
-        const row = verticalRowHeight();
-        if (!row) return;
-        const visibleRows = paper.clientHeight / row;
-        const requiredStart = Math.ceil(system - (session.verticalRenderedRows - visibleRows));
-        const nextStart = Math.max(
-            session.verticalStartSystem,
-            Math.min(maximumVerticalStart(), Math.floor(paper.scrollTop / row), requiredStart)
-        );
-        if (nextStart > session.verticalStartSystem) shiftVerticalWindow(nextStart - session.verticalStartSystem);
-        animateVerticalShuffle(system * row, preview);
-    }
-    function apply(data) {
-        const vertical = verticalMode(),
-            width = paper.clientWidth || 360,
-            height = paper.clientHeight || 300;
-        paper.classList.toggle('horizontalScroll', horizontalScrollMode());
-        paper.classList.toggle('verticalScroll', vertical);
-        svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`);
-        const rowHeight = vertical && session.verticalRenderedRows ? data.H / session.verticalRenderedRows : 0;
-        const rowsToFit = Math.min(2, session.verticalRenderedRows);
-        const fit = rowHeight
-            ? Math.min(width / data.W, Math.max(1, height - 3) / (rowsToFit * rowHeight))
-            : Math.min(width / data.W, height / data.H);
-        const displayWidth = horizontalScrollMode() ? width : Math.min(width, data.W * fit);
-        stage.style.width = displayWidth + 'px';
-        stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px';
-        stage.style.marginTop =
-            vertical && session.verticalRenderedRows
-                ? ((session.verticalStartSystem * data.H) / session.verticalRenderedRows) * fit + 'px'
-                : '0px';
-        svg.innerHTML = data.s;
-    }
-    function highlightPattern(index, elapsedBeats) {
-        const style = v(session.events[index]?.mixed ? 'mixStrum' : 'chordStyle');
-        const slot = Math.floor(elapsedBeats * patternSlots(style));
-        const selector = `[data-note="${index}"] .patternStep[data-slot="${slot}"]`;
-        if (svg.querySelector(selector + '.current')) return;
-        for (const step of svg.querySelectorAll('.patternStep.current')) step.classList.remove('current');
-        for (const step of svg.querySelectorAll(selector)) step.classList.add('current');
-    }
-    function draw(force = false) {
-        const p = section(),
-            sig = [
-                v('mode'),
-                p,
-                c('largeHighlight') ? session.active : '',
-                paper.clientWidth,
-                paper.clientHeight,
-                v('spacing'),
-                c('beams'),
-                v('scoreLabels'),
-                v('format'),
-                c('bars'),
-                c('numbers'),
-                c('zoom'),
-            ].join('|'),
-            changed = p !== session.seen;
-        if (horizontalScrollMode() || force || sig !== session.signature) {
-            apply(page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll());
-            session.signature = sig;
-            if (changed) {
-                session.seen = p;
-                if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0;
-            }
-        } else {
-            for (const el of svg.querySelectorAll('[data-note]')) {
-                const e = get(Number(el.dataset.note));
-                if (e) el.classList.toggle('red', isRed(e));
-            }
-        }
-        const current = session.events[session.active];
-        if (current?.chord && !current.piano && (!current.mixed || c('mixDiagrams'))) {
-            highlightPattern(session.active, session.pos - current.b);
-        } else if (mixedPractice()) {
-            svg.querySelector('.patternStep.current')?.classList.remove('current');
-        }
+
+    // Follow before drawing so the right systems are mounted. Visibility checks need the new SVG dimensions.
+    function onFrame() {
+        followVerticalPlayback();
+        status();
+        draw();
+        if (verticalMode()) keepPlaybackVisible();
     }
     function instrumentLabel() {
         const instrument = presets[v('inst')]?.[0];
@@ -2031,37 +1737,6 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         $('slower').disabled = fraction <= 0;
         $('faster').disabled = fraction >= 1;
     }
-    // Keep the cue outside the SVG, which horizontal scroll mode rebuilds every frame.
-    const playbackCue = $('playbackCue');
-    function clearCountIn() {
-        session.countIn = null;
-        $('countdown').hidden = true;
-        playbackCue.hidden = true;
-    }
-    function updatePlaybackCue(progress) {
-        if (!session.countIn.resume || session.active < 0) return;
-        const current = svg.querySelector(`[data-note="${session.active}"]`);
-        const symbol = current?.querySelector('ellipse') ?? current?.querySelector('rect');
-        if (!symbol) {
-            playbackCue.hidden = true;
-            return;
-        }
-        const box = symbol.getBoundingClientRect(),
-            origin = stage.getBoundingClientRect();
-        const diameter = Math.max(34, box.width + 22);
-        playbackCue.style.width = playbackCue.style.height = diameter + 'px';
-        playbackCue.style.left = box.left - origin.left + box.width / 2 + 'px';
-        playbackCue.style.top = box.top - origin.top + box.height / 2 + 'px';
-        playbackCue.style.opacity = Math.min(1, (1 - progress) * 2);
-        playbackCue.hidden = false;
-    }
-    function halt() {
-        clearCountIn();
-        session.running = false;
-        clearInterval(session.timer);
-        cancelAnimationFrame(session.raf);
-        stopSounds();
-    }
     const guide = $('guide');
     const helpTabs = [...guide.querySelectorAll('[role="tab"]')];
     function selectHelpTab(selected) {
@@ -2100,16 +1775,6 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     guide.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') e.stopPropagation();
     });
-    function pause() {
-        if (!session.running && !session.countIn) return;
-        if (session.running) {
-            session.pos = (clock() - session.anchor) / session.beat;
-            updateActive();
-        }
-        halt();
-        status();
-        draw(true);
-    }
     let repeatEnabled = false,
         selection = null,
         keyboardAnchor = null,
@@ -2136,8 +1801,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     repeatButton.addEventListener('click', () => {
         if (!repeatEnabled) pause();
         if (session.running) {
-            session.pos = (clock() - session.anchor) / session.beat;
-            updateActive();
+            syncPosition();
             stopSounds();
         }
         if (session.loop && session.pos < loopStart()) {
@@ -2424,35 +2088,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         ignoreNoteUntil = performance.now() + 400;
         browsePage(dx > 0 ? -1 : 1);
     });
-    paper.addEventListener(
-        'scroll',
-        () => {
-            if (!verticalMode() || verticalScrollAdjusting) return;
-            const scrollTop = paper.scrollTop;
-            // An automatic move can carry the sounding note above the viewport. Never seek on that scroll.
-            if (session.smartFollow && !session.smartFollow.skip) {
-                if (scrollTop === session.smartFollow.lastTop) return;
-                session.smartFollow = null;
-            }
-            const scrolledBack = scrollTop < session.verticalLastScrollTop - 1;
-            session.verticalLastScrollTop = scrollTop;
-            const row = verticalRowHeight();
-            if (!row) return;
-            const localTop = paper.scrollTop / row - session.verticalStartSystem;
-            const nearTop = localTop < 2;
-            const nearBottom = localTop + paper.clientHeight / row > session.verticalRenderedRows - 2;
-            if (nearTop && session.verticalStartSystem > 0) shiftVerticalWindow(-verticalWindowStep);
-            else if (nearBottom) shiftVerticalWindow(verticalWindowStep);
-            if (!verticalShufflePreviewing) {
-                if (scrolledBack && performance.now() < session.verticalUserScrollUntil && !session.countIn) {
-                    const firstBar = topVisibleVerticalSystem() * measuresPerSystem();
-                    session.verticalSelectedBar = session.started && !session.running ? firstBar : null;
-                    seekVerticalToBar(firstBar, true);
-                } else alignVerticalPlayhead();
-            }
-        },
-        { passive: true }
-    );
+    paper.addEventListener('scroll', () => viewport.onScroll(), { passive: true });
     paper.addEventListener(
         'wheel',
         (e) => {
@@ -2464,13 +2100,6 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     paper.addEventListener('pointercancel', () => {
         pageSwipe = null;
     });
-    function resetScorePlayback() {
-        session.version++;
-        session.starting = session.started = false;
-        halt();
-        session.active = -1;
-        session.nextAudio = session.nextBeat = 0;
-    }
 
     function resetScoreView() {
         resetVerticalFollow();
@@ -2481,8 +2110,6 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         paper.scrollTop = 0;
         pageKey = '';
         pageSwipe = null;
-        session.signature = '';
-        session.seen = -1;
     }
 
     function beginScore(entry) {
@@ -2512,57 +2139,6 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         refreshScore();
     }
 
-    function tick(t) {
-        if (!session.running && !session.countIn) return;
-        if (session.lastFrame && t - session.lastFrame > 3000) {
-            halt();
-            status();
-            draw(true);
-            return;
-        }
-        session.lastFrame = t;
-        const now = clock();
-        if (session.countIn) {
-            const elapsed = Math.max(0, (now - session.countIn.start) / session.beat);
-            if (elapsed < session.M) {
-                const remaining = session.M - Math.floor(elapsed);
-                if (remaining !== session.countIn.remaining) {
-                    session.countIn.remaining = remaining;
-                    status();
-                }
-                updatePlaybackCue(elapsed / session.M);
-                session.raf = requestAnimationFrame(tick);
-                return;
-            }
-            // Keep the playhead frozen until the last count-in beat has elapsed.
-            session.anchor = session.countIn.start + session.M * session.beat - session.pos * session.beat;
-            clearCountIn();
-            session.running = session.started = true;
-            requeue();
-            if (verticalMode()) beginVerticalFollow();
-        }
-        session.pos = (now - session.anchor) / session.beat;
-        if (
-            session.loadedSection &&
-            !session.loop &&
-            session.pos >= session.loadedSection.bars.length * session.M
-        ) {
-            halt();
-            session.started = false;
-            session.pos = 0;
-            session.active = -1;
-            session.nextAudio = session.nextBeat = 0;
-            status();
-            draw(true);
-            return;
-        }
-        updateActive();
-        followVerticalPlayback();
-        status();
-        draw();
-        if (verticalMode()) keepPlaybackVisible();
-        session.raf = requestAnimationFrame(tick);
-    }
     async function hear(i) {
         const e = get(i),
             g = session.version;
@@ -2621,8 +2197,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         const a = n('sync');
         $('syncval').textContent = (a < 0 ? '−' : a > 0 ? '+' : '') + Math.abs(a) + ' ms';
         if (session.running) {
-            session.pos = (clock() - session.anchor) / session.beat;
-            updateActive();
+            syncPosition();
             stopSounds();
             requeue();
         }
@@ -3194,8 +2769,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             pageKey = '';
             describe();
             if (session.running) {
-                session.pos = (clock() - session.anchor) / session.beat;
-                updateActive();
+                syncPosition();
                 requeue();
             }
             draw(true);
@@ -3263,28 +2837,17 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         save();
     });
     $('shufflePreview').addEventListener('click', () => {
-        if (session.running || session.countIn || !shuffleMode()) return;
-        const row = verticalRowHeight();
-        if (!row) return;
-        const lastVisible = Math.floor((paper.scrollTop + paper.clientHeight - 1) / row);
-        if (session.verticalShufflePreviewOrigin === null) session.verticalShufflePreviewOrigin = paper.scrollTop;
-        scrollVerticalShuffleSystem(Math.max(0, lastVisible - 1), true);
-        panel(false, true);
+        if (viewport.previewShuffle()) panel(false, true);
     });
-    // Bind the score pipeline once, before restoring settings or generating the first measure.
-    const { updateActive, isRed } = createPlayhead(session, {
+
+    // The transport owns musical time. Viewport callbacks run only after the pipeline is connected.
+    const { updateActive } = createPlayhead(session, {
         loopStart,
         loopLength,
-        shuffleMode,
-        c,
-        cancelVerticalShuffleAnimation,
-        measuresPerSystem,
-        draw,
-        setVerticalScrollTop,
-        paper,
-        verticalRowHeight,
         get,
+        onLoopWrap: () => viewport.onLoopWrap(),
     });
+    const isRed = createHighlight(session);
     const { needed, staggerDiagrams, layout, scrollWidth } = createLayout(session, {
         c,
         v,
@@ -3341,6 +2904,70 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     });
     const { held, sampleInstrument, unavailableSamples, loadSamples, sound, playAlong, advanceAudio } =
         createAudio(session, { v, get, updateHeading, n, loopLength });
+    const { draw, invalidate, highlightPattern, hideCountIn, updatePlaybackCue } = createRenderer(session, {
+        paper,
+        svg,
+        stage,
+        playbackCue: $('playbackCue'),
+        countdown: $('countdown'),
+        verticalSystems,
+        renderPage,
+        renderScroll,
+        page,
+        section,
+        verticalMode,
+        horizontalScrollMode,
+        v,
+        c,
+        get,
+        isRed,
+        mixedPractice,
+    });
+    const { schedule, requeue } = createScheduler(session, {
+        clock,
+        offset,
+        get,
+        v,
+        c,
+        sound,
+        playAlong,
+        advanceAudio,
+        held,
+    });
+    const frames = {
+        requestAnimationFrame: window.requestAnimationFrame.bind(window),
+        cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
+    };
+    const viewport = createViewport(session, {
+        paper,
+        svg,
+        verticalWindowSystems,
+        verticalWindowStep,
+        measuresPerSystem,
+        measure,
+        verticalMode,
+        shuffleMode,
+        draw,
+        n,
+        c,
+        ...frames,
+        now: () => performance.now(),
+        scrollHoldsEnabled: () => scrollHoldsEnabled(),
+        playbackScrollTop: (top, row) => playbackScrollTop(top, row),
+        followVerticalShuffle: () => followVerticalShuffle(),
+        followSmartScroll: (row, catchUp) => followSmartScroll(row, catchUp),
+        seekToBar: seekVerticalToBar,
+        selectBar: setVerticalCurrentBar,
+    });
+    const {
+        verticalRowHeight,
+        maximumVerticalStart,
+        setVerticalScrollTop,
+        cancelVerticalShuffleAnimation,
+        beginVerticalFollow,
+        followVerticalPlayback,
+        scrollVerticalShuffleSystem,
+    } = viewport;
     const { scrollHoldsEnabled, needsScrollHold, makeBar } = createHolds(session, {
         v,
         chordPractice,
@@ -3374,6 +3001,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         refreshScore,
         positionScore,
     } = createDisplay(session, {
+        invalidate,
         measuresPerSystem,
         measure,
         paper,
@@ -3412,28 +3040,52 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         applyTheme,
         describe,
     });
+    const {
+        startTimers,
+        halt,
+        resetScorePlayback,
+        pause,
+        syncPosition,
+        seekToNote,
+        resumeFromPosition,
+        setBeatDuration,
+    } = createTransport(session, {
+        clock,
+        stopSounds,
+        loopStart,
+        schedule,
+        requeue,
+        updateActive,
+        ...frames,
+        setInterval: window.setInterval.bind(window),
+        clearInterval: window.clearInterval.bind(window),
+        onFrame,
+        onPositionChange,
+        onPlaying: () => {
+            if (verticalMode()) beginVerticalFollow();
+        },
+        status,
+        updatePlaybackCue,
+        hideCountIn,
+    });
     $('start').addEventListener(
         'click',
         createPlaybackStart(session, {
-            cancelVerticalShuffleAnimation,
-            paper,
+            restorePreview: viewport.restorePreview,
+            prepareResume: viewport.prepareResume,
             pause,
-            verticalMode,
-            setVerticalCurrentBar,
             enableAudio,
             stopSounds,
             updateActive,
             positionScore,
-            requestAnimationFrame: requestAnimationFrame.bind(window),
-            guide,
-            document,
+            requestAnimationFrame: frames.requestAnimationFrame,
+            blocked: () => guide.open || document.hidden,
             status,
             v,
             clock,
             updatePlaybackCue,
             schedule,
-            setInterval: setInterval.bind(window),
-            tick,
+            startTimers,
         })
     );
     $('mode').addEventListener('change', () => {
@@ -3456,8 +3108,6 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         'systems',
     ])
         $(id).addEventListener('change', () => {
-            session.seen = -1;
-            session.signature = '';
             refreshScore();
             save();
         });
@@ -3470,8 +3120,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             }
             describe();
             if (session.running) {
-                session.pos = (clock() - session.anchor) / session.beat;
-                updateActive();
+                syncPosition();
                 stopSounds();
                 requeue();
             } else if (!session.started) session.pos = loopStart();

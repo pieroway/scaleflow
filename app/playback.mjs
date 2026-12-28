@@ -7,17 +7,7 @@ export function createPlayhead(session, api) {
             session.anchor += elapsed * session.beat;
             session.audioShift -= elapsed;
             session.nextBeat -= elapsed;
-            if (api.shuffleMode() && api.c('smartScroll')) {
-                api.cancelVerticalShuffleAnimation();
-                session.smartFollow = null;
-                session.verticalShuffleTarget = null;
-                const first = Math.floor(session.loop.first / api.measuresPerSystem());
-                if (first < session.verticalStartSystem) {
-                    session.verticalStartSystem = first;
-                    api.draw(true);
-                }
-                api.setVerticalScrollTop(Math.min(api.paper.scrollTop, first * api.verticalRowHeight()));
-            }
+            api.onLoopWrap();
             session.active = -1;
         }
         if (session.loop && session.active < 0) {
@@ -31,32 +21,19 @@ export function createPlayhead(session, api) {
             session.active++;
         }
     }
-    function isRed(e) {
-        return e.i === session.active || (session.manual.get(e.i) || 0) > performance.now();
-    }
-    return { updateActive, isRed };
+    return { updateActive };
 }
 
 /** The returned click handler also handles pause. A score reset invalidates any pending audio startup. */
 export function createPlaybackStart(session, api) {
     return async function startPlayback() {
-        if (session.verticalShufflePreviewOrigin !== null) {
-            api.cancelVerticalShuffleAnimation();
-            api.paper.scrollTop = session.verticalShufflePreviewOrigin;
-            session.verticalLastScrollTop = api.paper.scrollTop;
-            session.verticalUserScrollUntil = 0;
-            session.verticalShufflePreviewOrigin = null;
-        }
+        api.restorePreview();
         if (session.running || session.countIn) {
             api.pause();
             return;
         }
         if (session.starting) return;
-        if (api.verticalMode() && session.verticalResumeBar !== null) {
-            const selectedBar = session.verticalResumeBar;
-            api.setVerticalCurrentBar(selectedBar);
-            session.verticalResumeBar = null;
-        }
+        api.prepareResume();
         session.starting = true;
         const g = session.version,
             audioReady = api.enableAudio();
@@ -71,7 +48,7 @@ export function createPlaybackStart(session, api) {
         const [ok] = await Promise.all([audioReady, painted]);
         if (g !== session.version) return;
         session.starting = false;
-        if (api.guide.open || api.document.hidden) {
+        if (api.blocked()) {
             api.status();
             return;
         }
@@ -89,7 +66,165 @@ export function createPlaybackStart(session, api) {
         api.status();
         api.updatePlaybackCue(0);
         api.schedule();
-        session.timer = api.setInterval(api.schedule, 25);
-        session.raf = api.requestAnimationFrame(api.tick);
+        api.startTimers();
+    };
+}
+
+// The scheduler fills a short audio lookahead. Animation frames sample the same clock for the score.
+// Both normal starts and seeks must use this timer pair so a seek cannot leave a second scheduler running.
+export function createTransport(session, api) {
+    const {
+        clock,
+        stopSounds,
+        loopStart,
+        schedule,
+        requeue,
+        updateActive,
+        requestAnimationFrame,
+        onFrame,
+        onPositionChange,
+        onPlaying,
+        status,
+        updatePlaybackCue,
+    } = api;
+
+    function startTimers() {
+        session.timer = api.setInterval(schedule, 25);
+        session.raf = requestAnimationFrame(tick);
+    }
+
+    function clearCountIn() {
+        session.countIn = null;
+        api.hideCountIn();
+    }
+
+    function halt() {
+        clearCountIn();
+        session.running = false;
+        api.clearInterval(session.timer);
+        api.cancelAnimationFrame(session.raf);
+        stopSounds();
+    }
+    function resetScorePlayback() {
+        session.version++;
+        session.starting = session.started = false;
+        halt();
+        session.active = -1;
+        session.nextAudio = session.nextBeat = 0;
+    }
+
+    function syncPosition(now = clock()) {
+        session.pos = (now - session.anchor) / session.beat;
+        updateActive();
+    }
+
+    function pause() {
+        if (!session.running && !session.countIn) return;
+        if (session.running) syncPosition();
+        halt();
+        onPositionChange();
+    }
+
+    function seekToNote(note) {
+        session.pos = note.b;
+        session.active = note.i;
+        session.started = true;
+        session.nextAudio = note.i;
+        session.audioShift = 0;
+    }
+
+    function resumeFromPosition() {
+        onPlaying();
+        session.running = true;
+        session.anchor = clock() - session.pos * session.beat;
+        session.lastFrame = 0;
+        requeue();
+        startTimers();
+    }
+
+    function setBeatDuration(secondsPerBeat) {
+        if (secondsPerBeat !== session.beat) {
+            if (session.countIn) {
+                const now = clock(),
+                    elapsed = Math.max(0, (now - session.countIn.start) / session.beat);
+                stopSounds();
+                session.beat = secondsPerBeat;
+                session.countIn.start = now - elapsed * session.beat;
+                session.countIn.next = Math.ceil(elapsed);
+                schedule();
+            } else if (session.running) {
+                const now = clock();
+                syncPosition(now);
+                stopSounds();
+                session.beat = secondsPerBeat;
+                session.anchor = now - session.pos * session.beat;
+                requeue();
+            } else {
+                session.beat = secondsPerBeat;
+                if (!session.started) session.pos = loopStart();
+            }
+        }
+    }
+
+    function advanceCountIn(now) {
+        const elapsed = Math.max(0, (now - session.countIn.start) / session.beat);
+        if (elapsed < session.M) {
+            const remaining = session.M - Math.floor(elapsed);
+            if (remaining !== session.countIn.remaining) {
+                session.countIn.remaining = remaining;
+                status();
+            }
+            updatePlaybackCue(elapsed / session.M);
+            return false;
+        }
+        // Keep the playhead frozen until the last count-in beat has elapsed.
+        session.anchor = session.countIn.start + session.M * session.beat - session.pos * session.beat;
+        clearCountIn();
+        session.running = session.started = true;
+        requeue();
+        onPlaying();
+        return true;
+    }
+
+    function tick(t) {
+        if (!session.running && !session.countIn) return;
+        if (session.lastFrame && t - session.lastFrame > 3000) {
+            halt();
+            onPositionChange();
+            return;
+        }
+        session.lastFrame = t;
+        const now = clock();
+        if (session.countIn && !advanceCountIn(now)) {
+            session.raf = requestAnimationFrame(tick);
+            return;
+        }
+        session.pos = (now - session.anchor) / session.beat;
+        if (
+            session.loadedSection &&
+            !session.loop &&
+            session.pos >= session.loadedSection.bars.length * session.M
+        ) {
+            halt();
+            session.started = false;
+            session.pos = 0;
+            session.active = -1;
+            session.nextAudio = session.nextBeat = 0;
+            onPositionChange();
+            return;
+        }
+        updateActive();
+        onFrame();
+        session.raf = requestAnimationFrame(tick);
+    }
+    return {
+        startTimers,
+        halt,
+        resetScorePlayback,
+        pause,
+        syncPosition,
+        seekToNote,
+        resumeFromPosition,
+        setBeatDuration,
     };
 }

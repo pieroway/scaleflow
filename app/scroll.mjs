@@ -157,6 +157,7 @@ export function createDisplay(session, api) {
         session.verticalShuffleTarget = null;
     }
     function refreshScore() {
+        api.invalidate();
         api.describe();
         api.status();
         api.draw(true);
@@ -173,8 +174,6 @@ export function createDisplay(session, api) {
             api.maximumVerticalStart(),
             Math.max(0, system - api.verticalWindowStep)
         );
-        session.seen = -1;
-        session.signature = '';
         refreshScore();
         if (api.verticalMode()) {
             const row = api.verticalRowHeight();

@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { createNotation } = require('../app/notation.mjs');
-const { createPlayhead } = require('../app/playback.mjs');
+const { createHighlight } = require('../app/renderer.mjs');
 const state = {
     tabMode: () => 'standard',
     active: 0,
@@ -14,7 +14,7 @@ const state = {
     v: () => 'none',
     c: (id) => id === 'beams' || id === 'largeHighlight',
 };
-Object.assign(state, createPlayhead(state, state));
+Object.assign(state, { isRed: createHighlight(state) });
 const { drawBar } = createNotation(state, state);
 
 for (const down of [false, true]) {

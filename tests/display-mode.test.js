@@ -18,6 +18,7 @@ const state = {
     clearTimeout: noop,
     verticalTouchClickTimer: 0,
     describe: noop,
+    invalidate: noop,
     status: noop,
     save: noop,
     draw: () => {
@@ -86,6 +87,9 @@ test('paint the current note before scheduling the count-in', async () => {
         started: false,
         version: 1,
         countIn: null,
+        restorePreview: noop,
+        prepareResume: noop,
+        blocked: () => false,
         enableAudio: async () => true,
         stopSounds: noop,
         guide: {},
@@ -102,8 +106,7 @@ test('paint the current note before scheduling the count-in', async () => {
         status: noop,
         updatePlaybackCue: noop,
         schedule: () => order.push('schedule'),
-        setInterval: noop,
-        tick: noop,
+        startTimers: noop,
     };
     const startPlayback = createPlaybackStart(context, context);
     const pending = startPlayback();
@@ -121,6 +124,9 @@ test('replacing the score during audio startup cancels the old count-in', async 
     let scheduled = false;
     const start = createPlaybackStart(session, {
         verticalMode: () => false,
+        restorePreview: noop,
+        prepareResume: noop,
+        blocked: () => false,
         enableAudio: async () => true,
         stopSounds: noop,
         updateActive: noop,
