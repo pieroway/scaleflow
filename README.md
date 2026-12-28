@@ -14,7 +14,7 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 In **Settings → Music source**, select **Song library**. Choose a melody and written key. Guitar players can select TAB at Intermediate or Expert. Use the main tempo control and press Start. Turn off Repeat for a single playthrough. To loop a shorter passage, select its bars with Repeat on. Choose **Generated exercises** to return to your previous exercise settings.
 
-Use the **Song** or **Passage** dropdown above the score to switch pieces. Use **Save / Load** to manage saved passages.
+Use the **Song** or **Saved passage** dropdown above the score to switch pieces. Use **Save / Load** to manage saved passages.
 
 The ten offline studies use the melody line from Alfred Moffat’s public-domain [Our Old Nursery Rhymes](https://www.gutenberg.org/ebooks/61009) (Augener, 1911). The app shows the original page number for each tune. These historical tunes can differ from familiar versions. The studies double note lengths in 2/4 and 6/8 for 4/4 and paired 3/4 bars, tie dotted values and sustain through short phrase-end rests. They omit the accompaniment and lyrics. Playback uses ScaleFlow’s instruments.
 
@@ -72,7 +72,7 @@ The diagram runs from low E on the left to high E on the right. The thick top li
 
 ### Strumming and arpeggios
 
-Choose **Playing pattern** under Chords. Try Am in 4/4 at 60 BPM with one chord per measure. Tap the diagram or press **Start** and follow the highlighted beat. Switching patterns keeps your current chord sequence. Saved sections include the pattern, and older sections use **All strings together**.
+Choose **Playing pattern** under Chords. Try Am in 4/4 at 60 BPM with one chord per measure. Tap the diagram or press **Start** and follow the highlighted beat. Switching patterns keeps your current chord sequence. Saved passages include the pattern, and older sections use **All strings together**.
 
 - **Strumming** starts with a downstroke on each chord. Whole, half and quarter notes repeat every four, two and one beats respectively. Eighth and sixteenth notes alternate down and up with two or four strokes per beat. Count sixteenths *1 e & a*. A downstroke (↓) sweeps from low to high, an upstroke (↑) reverses direction and a dash lets the strings ring. A chord change on a dash adds a downstroke.
 - **Arpeggios** pick one string per eighth note, moving low to high, high to low, or up and back. Follow the string numbers under the diagram. String 6 is low E and string 1 is high E. The pattern skips muted strings and restarts on each chord.
@@ -140,7 +140,7 @@ The header shows the instrument and sound source. Adjusting your range keeps the
 
 Choose **Repeat** below the score. Tap one measure or drag across several, then press **Start**. The passage loops after one count-in. Turn Repeat off to continue through the score.
 
-To keep the passage, choose **Save / Load**, enter a name and select **Save selected bars**. Later, choose the passage under **Saved sections** and press **Load selected**. Settings and named passages stay in the current browser. Clearing site data removes them.
+To keep the passage, choose **Save / Load**, enter a name and select **Save selected bars**. Set **Music source** to **Saved passages** and choose from the header dropdown. You can also use **Save / Load** and press **Load selected**. Settings and named passages stay in the current browser. Clearing site data removes them.
 
 **Settings → Start New Session** generates fresh music and clears page history and repeat selections. Your settings and named passages remain available.
 

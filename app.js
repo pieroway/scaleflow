@@ -2745,7 +2745,7 @@
         $('musicPickerLabel').hidden = !loadedSection;
         if (!loadedSection) return;
         const library = !!loadedSection.library;
-        $('musicPickerTitle').textContent = library ? 'Song' : 'Passage';
+        $('musicPickerTitle').textContent = library ? 'Song' : 'Saved passage';
         const options = library
             ? songBook.map(song => new Option(song.title, song.id))
             : savedSections.map(entry => new Option(entry.name, entry.id));
@@ -2763,8 +2763,12 @@
     }
     function refreshSavedSections() {
         refreshMusicPicker();
+        const source = $('musicSource').querySelector('option[value="saved"]');
+        source.disabled = !savedSections.length;
+        source.textContent = savedSections.length || (loadedSection && !loadedSection.library)
+            ? 'Saved passages' : 'Saved passages (none saved)';
         const selectEl = $('savedSection'), selected = selectEl.value;
-        selectEl.replaceChildren(new Option(savedSections.length ? 'Choose a saved section' : 'No saved sections', ''));
+        selectEl.replaceChildren(new Option(savedSections.length ? 'Choose a saved passage' : 'No saved passages', ''));
         for (const section of savedSections) {
             const count = section.bars.length, label = count === 1 ? 'bar' : 'bars';
             const option = new Option(`${section.name} (${count} ${label})`, section.id);
@@ -2913,8 +2917,6 @@
         }
         else {
             $('musicSource').value = exerciseDefaults ? 'library' : loadedSection ? 'saved' : 'generated';
-            panel(false);
-            $('sectionsOpen').click();
         }
     });
     $('songId').addEventListener('change', () => openSong(true));
@@ -3058,6 +3060,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.2', 'The header dropdown switches between Song and Saved passage with Music source. Save / Load is also available for loading passages.'],
         ['1.36.1', 'Switch songs or saved passages directly above the score using the new Song or Passage dropdown.'],
         ['1.36.0', 'Choose Song library under Music source for ten public-domain melodies. Change the written key, play with TAB on guitar, or repeat a passage.'],
         ['1.35.2', 'In Mixed guitar practice, chord names now sit just above the staff or TAB, aligned with the notes even when diagrams are staggered.'],
