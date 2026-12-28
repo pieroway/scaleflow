@@ -1328,8 +1328,8 @@
         const scale = compactScale || (enlarged(e) ? 1.08 : 1);
         const hitRadius = compactScale ? 63 : 68;
         let s = `<g class="note chordDiagram${isRed(e) ? ' red' : ''}" data-note="${e.i}" transform="translate(${x} ${B}) scale(${scale})">
-            <title>${e.chord}. ${description}</title><rect x="-${hitRadius}" y="-72" width="${2 * hitRadius}" height="171" fill="transparent"/>`;
-        s += text(0, -48, e.chord, 28, 'currentColor');
+            <title>${e.chord}. ${description}</title><rect x="-${hitRadius}" y="${compactScale ? -37 : -72}" width="${2 * hitRadius}" height="${compactScale ? 123 : 171}" fill="transparent"/>`;
+        if (!compactScale) s += text(0, -48, e.chord, 28, 'currentColor');
         for (let fret = 0; fret <= 4; fret++) {
             const y = -8 + fret * 21;
             s += line(-50, y, 50, y, '#555', fret ? 1 : 4);
@@ -1363,10 +1363,15 @@
         const diagramScale = diagramX === undefined ? .62 : .8;
         const diagrams = !e.piano && c('mixDiagrams');
         const patternHeight = diagrams ? mixedPatternHeight() * diagramScale : 0;
-        const diagramY = header - 75 * diagramScale - patternHeight - (upper ? 132 + patternHeight : 0);
-        let s = diagrams ? chordDiagram({ e, x: diagramX ?? x }, diagramY, diagramScale)
-            : `<g class="note chordSymbol${red}" data-note="${e.i}">${text(x, header, e.chord, 22, color)}</g>`;
-        if (diagramX !== undefined && diagramX !== x) s += line(diagramX, header + 5, x, header + 23, '#69727a');
+        // The diagram can shift or stagger. Keep its name on the note's beat.
+        let s = '';
+        if (diagrams) {
+            const gap = diagramX === undefined ? 28 : 40;
+            const diagramY = header - gap - 76 * diagramScale - patternHeight - (upper ? 104 + patternHeight : 0);
+            s += chordDiagram({ e, x: diagramX ?? x }, diagramY, diagramScale);
+            if (!upper && diagramX !== undefined && diagramX !== x) s += line(diagramX, header - 36, x, header - 21, '#69727a');
+        }
+        s += `<g class="note chordSymbol${red}" data-note="${e.i}">${text(x, header, e.chord, 22, color)}</g>`;
         s += `<g class="note chordStack${red}" data-note="${e.i}"><title>${e.chord}</title>`;
         if (mode !== 'tab') {
             const base = e.bass && grandStaff() ? B + staffGap() : B;
@@ -1478,10 +1483,12 @@
         }
         const [lo, hi] = v('range').split(',').map(Number);
         const mixed = v('guitarPractice') === 'mixed' && guitar();
-        const stagger = mixed && horizontalScrollMode() && v('spacing') === 'proportional' && staggerDiagrams(scrollWidth());
         const diagrams = mixed && c('mixDiagrams');
-        const patternHeight = diagrams ? mixedPatternHeight() * (horizontalScrollMode() && v('spacing') === 'proportional' ? .8 : .62) : 0;
-        const extra = v('inst') === 'piano' && pianoMixed() ? 18 : diagrams ? 112 + patternHeight + (stagger ? 132 + patternHeight : 0) : mixed ? 32 : 0;
+        const scrollingDiagrams = diagrams && horizontalScrollMode() && v('spacing') === 'proportional';
+        const stagger = scrollingDiagrams && staggerDiagrams(scrollWidth());
+        const patternHeight = diagrams ? mixedPatternHeight() * (scrollingDiagrams ? .8 : .62) : 0;
+        const diagramSpace = scrollingDiagrams ? 138 : 106;
+        const extra = v('inst') === 'piano' && pianoMixed() ? 18 : diagrams ? diagramSpace + patternHeight + (stagger ? 104 + patternHeight : 0) : mixed ? 32 : 0;
         const B = Math.max(extra + (tabMode() === 'tab' ? 108 : 100), tabMode() === 'tab' ? 0 : 60 + (hi - bottom()) * 6);
         const below = tabMode() === 'standard' ? Math.max(52, ((grandStaff() ? 18 : bottom()) - (mixed ? Math.min(lo, 23) : lo)) * 6 + 36) : 32;
         const H = B + staffGap() + below + (v('scoreLabels') !== 'none' ? 18 : 0);
@@ -2949,6 +2956,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.35.2', 'In Mixed guitar practice, chord names now sit just above the staff or TAB, aligned with the notes even when diagrams are staggered.'],
         ['1.35.1', 'Continuous and Vertical Shuffle keep the current system and the next one in view, even at fast tempos. Tall systems scale down when needed to fit both.'],
         ['1.35.0', 'Mixed guitar diagrams now show strumming arrows and beat counts. The current stroke lights up during playback or when you tap a chord.'],
         ['1.34.12', 'Hints start on for Beginner and off for Intermediate and Expert. Your choice is saved separately for each level.'],

@@ -161,6 +161,9 @@ for (const meter of [2,3,4]) for (const placement of ['start','random','end']) {
                         assert.ok(diagramX >= 34 && diagramX <= width - 34);
                         assert.ok(rendered.includes('translate(' + diagramX + ' '));
                         assert.ok(rendered.includes('scale(0.8)'));
+                        const symbol = rendered.match(/class="note chordSymbol[^"]*"[^>]*>(.*?)<\/g>/)[1];
+                        assert.match(symbol, new RegExp(`<text x=['"]${x}['"][^>]*>${e.chord}</text>`));
+                        assert.equal(rendered.split('>' + e.chord + '</text>').length, 2);
                     }
                     if (notation !== 'standard') {
                         for (const p of e.pitches || [e.p]) {
@@ -201,6 +204,7 @@ for (const meter of [2,3,4]) for (let count = 2; count <= meter; count++) {
             const diagrams = items.filter(item => item.e.mixed);
             assert.ok(diagrams.every((item,j) => diagrams.slice(0,j).every(prev => item.upper !== prev.upper || item.diagramX - prev.diagramX >= 96)));
             assert.equal(drawBar(items, 220, 410).match(/chordDiagram/g).length, count);
+            assert.equal(drawBar(items, 220, 410).match(/chordSymbol/g).length, count);
         }
     }
 }
