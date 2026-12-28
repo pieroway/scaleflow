@@ -1,4 +1,5 @@
-'use strict';
+import { createSession, settingsLevels, defaultPage } from './app/state.mjs?v=1.36.13';
+('use strict');
 import {
     letters,
     sh,
@@ -21,7 +22,7 @@ import {
 } from './app/music/theory.mjs?v=1.36.10';
 import { createGenerator, createChordBuilder } from './app/music/generation.mjs?v=1.36.10';
 import { createPractice } from './app/practice.mjs?v=1.36.11';
-import { createLevels, createMixControls } from './app/settings.mjs?v=1.36.11';
+import { createControls, createLevels, createMixControls } from './app/settings.mjs?v=1.36.13';
 import { createPlayhead, createPlaybackStart, createTransport } from './app/playback.mjs?v=1.36.12';
 import { createScheduler } from './app/scheduler.mjs?v=1.36.12';
 import { createViewport } from './app/viewport.mjs?v=1.36.12';
@@ -32,7 +33,7 @@ import { createPages } from './app/pages.mjs?v=1.36.11';
 import { createAudio } from './app/audio.mjs?v=1.36.11';
 import { createHolds, createFollow, createDisplay } from './app/scroll.mjs?v=1.36.12';
 import { presets, validSavedSection, remapSlurEndpoints } from './app/passages.mjs?v=1.36.11';
-import { createStorage } from './app/storage.mjs?v=1.36.11';
+import { createStorage } from './app/storage.mjs?v=1.36.13';
 import {
     featureNames,
     historyVersion,
@@ -41,7 +42,7 @@ import {
     releasesBetween,
     changesBetween,
     minorHistory,
-} from './app/releases.mjs?v=1.36.12';
+} from './app/releases.mjs?v=1.36.13';
 import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
 /*
  * ScaleFlow keeps one active score. Generated exercises grow on demand, while songs
@@ -62,9 +63,8 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     const appVersion = app.dataset.version;
     $('guideVersion').textContent = 'version ' + appVersion;
     if (navigator.standalone) app.classList.add('ios-standalone');
-    const v = (id) => $(id).value,
-        n = (id) => Number(v(id)),
-        c = (id) => $(id).checked;
+    const session = createSession();
+    const { v, n, c, rememberExercise, restoreExercise } = createControls(session, $);
     const tr = [
             [28, 35],
             [28, 42],
@@ -134,58 +134,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     </div>`;
     const zoomHint =
         '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
-    // Factories share live score and playback state. Their other inputs are stable UI and platform callbacks.
-    const session = {
-        settingsLevel: 'Beginner',
-        ctx: null,
-        ac: false,
-        running: false,
-        starting: false,
-        started: false,
-        anchor: 0,
-        pos: -1,
-        beat: 1,
-        raf: 0,
-        timer: 0,
-        voices: new Set(),
-        version: 0,
-        lastFrame: 0,
-        sampleManifest: null,
-        sampleBank: new Map(),
-        generator: null,
-        durs: [4, 1, 0.5, 0.25],
-        M: 4,
-        events: [],
-        bars: new Map(),
-        active: -1,
-        nextAudio: 0,
-        nextBeat: 0,
-        manual: new Map(),
-        loop: null,
-        audioShift: 0,
-        loadedSection: null,
-        pageDisplaySettings: { barsper: '2', systems: '3' },
-        verticalStartSystem: 0,
-        verticalRenderedRows: 0,
-        verticalShuffleTarget: null,
-        verticalShuffleAnimation: 0,
-        verticalShufflePreviewOrigin: null,
-        verticalUserScrollUntil: 0,
-        verticalLastScrollTop: 0,
-        verticalSelectedBar: null,
-        verticalResumeBar: null,
-        verticalTouchDown: null,
-        verticalTouchTap: null,
-        suppressVerticalTouchClick: false,
-        verticalTouchClickTimer: 0,
-        smartFollow: null,
-        verticalFollowStart: null,
-        verticalFollowTop: 0,
-        countIn: null,
-        savedSections: [],
-        savedSectionsReady: true,
-    };
-    const { updateChordChoices, setSettingsLevel, settingsLevels, hintsByLevel } = createLevels(session, { $ });
+    const { updateChordChoices, setSettingsLevel } = createLevels(session, { $ });
     const setup =
         '<div class="settingSection fields setupFields">' +
         '<div><div id="levelLabel">Settings level</div><div id="settingsLevels" role="group" aria-labelledby="levelLabel">' +
@@ -556,8 +505,13 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             ) +
                 '<div id="pageCounts">' +
                 grid(
-                    select('barsper', 'Measures / system', [2, 3, 4], 2),
-                    select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)
+                    select('barsper', 'Measures / system', [2, 3, 4], defaultPage.barsper),
+                    select(
+                        'systems',
+                        'Systems / page',
+                        [2, 3, 4, 5, ['fill', 'Fill available height']],
+                        defaultPage.systems
+                    )
                 ) +
                 '</div>' +
                 zoomControl +
@@ -840,7 +794,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         'Use Repeat to practice a difficult passage. A new session returns to measure 1 and keeps your settings and named passages.'
     );
     $('showHints').addEventListener('change', () => {
-        hintsByLevel[session.settingsLevel] = $('showHints').checked;
+        session.hintsByLevel[session.settingsLevel] = $('showHints').checked;
         save();
     });
 
@@ -1101,11 +1055,10 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         }
     });
     let pool = [];
-    let scrollLoop = null;
     // Anchor saved passages to the music, since resizing can change page numbers.
     const pageLoops = new Map();
     function repeatForPage() {
-        if (!page()) return scrollLoop;
+        if (!page()) return session.scrollLoop;
         const index = section();
         const first = adaptivePage() ? packedAt(index).first : index * size();
         const end = adaptivePage() ? packedAt(index).next : first + size();
@@ -1350,21 +1303,24 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     }
     function repeatMark(bar, x, w, bottomY) {
         const selected =
-            repeatEnabled && session.loop && bar.number >= session.loop.first && bar.number < session.loop.end;
-        const hovered = !repeatEnabled && !session.running && session.verticalSelectedBar === bar.number;
+            session.repeatEnabled &&
+            session.loop &&
+            bar.number >= session.loop.first &&
+            bar.number < session.loop.end;
+        const hovered = !session.repeatEnabled && !session.running && session.verticalSelectedBar === bar.number;
         const signs = (at, direction) =>
             bar.notes[0].chord && !bar.notes[0].mixed && !bar.notes[0].piano
                 ? repeatSign(at, bottomY + 55, direction, 98)
                 : (tabMode() === 'tab' ? '' : repeatSign(at, bottomY, direction)) +
                   (grandStaff() ? repeatSign(at, bottomY + staffGap(), direction) : '') +
                   (tabMode() === 'standard' ? '' : repeatSign(at, bottomY + staffGap(), direction, 5 * stringGap));
-        const markClass = repeatEnabled
+        const markClass = session.repeatEnabled
             ? `repeatMark${selected ? ' selected' : ''}`
             : `barHit${hovered ? ' selectedBar' : ''}`;
         return (
             `<rect data-bar="${bar.number}" class="${markClass}" x="${x}" y="${bottomY - 62}" width="${w}" height="${bar.notes[0].chord && !bar.notes[0].mixed && !bar.notes[0].piano ? 154 : 88 + staffGap()}" rx="4"/>` +
-            (repeatEnabled && bar.number === session.loop?.first ? signs(x, 1) : '') +
-            (repeatEnabled && bar.number + 1 === session.loop?.end ? signs(x + w, -1) : '')
+            (session.repeatEnabled && bar.number === session.loop?.first ? signs(x, 1) : '') +
+            (session.repeatEnabled && bar.number + 1 === session.loop?.end ? signs(x + w, -1) : '')
         );
     }
     function setVerticalCurrentBar(barNumber) {
@@ -1393,7 +1349,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         const resume = session.running;
         if (resume) pause();
         else halt();
-        if (repeatEnabled && !session.loadedSection) setRepeatMode(false);
+        if (session.repeatEnabled && !session.loadedSection) setRepeatMode(false);
         seekToNote(note);
         if (resume) resumeFromPosition();
         status();
@@ -1718,12 +1674,12 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             'Measure ' +
             (measure() + 1) +
             (session.pos >= loopStart() ? ' · Beat ' + (Math.floor(session.pos % session.M) + 1) : '');
-        if (repeatEnabled && !session.loop) $('position').textContent = 'Tap a bar or drag across bars';
+        if (session.repeatEnabled && !session.loop) $('position').textContent = 'Tap a bar or drag across bars';
         if (session.countIn?.visual) {
             $('countdown').textContent = session.countIn.remaining;
             $('countdown').hidden = false;
         }
-        $('start').disabled = session.starting || (repeatEnabled && !session.loop);
+        $('start').disabled = session.starting || (session.repeatEnabled && !session.loop);
         $('repeat').disabled = session.starting || !!session.countIn;
         $('saveSection').disabled = session.starting || !session.savedSectionsReady || !session.loop;
         $('pageNav').hidden = !page();
@@ -1775,13 +1731,12 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     guide.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') e.stopPropagation();
     });
-    let repeatEnabled = false,
-        selection = null,
+    let selection = null,
         keyboardAnchor = null,
         keyboardEnd = null;
     const repeatButton = $('repeat');
     function setRepeatMode(enabled) {
-        repeatEnabled = enabled;
+        session.repeatEnabled = enabled;
         selection = keyboardAnchor = keyboardEnd = null;
         session.loop = null;
         if (!enabled) session.verticalSelectedBar = null;
@@ -1799,7 +1754,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         }
     }
     repeatButton.addEventListener('click', () => {
-        if (!repeatEnabled) pause();
+        if (!session.repeatEnabled) pause();
         if (session.running) {
             syncPosition();
             stopSounds();
@@ -1808,13 +1763,13 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             session.pos = loopStart();
             if (session.running) session.anchor = clock() - session.pos * session.beat;
         }
-        setRepeatMode(!repeatEnabled);
-        const savedLoop = repeatEnabled && repeatForPage();
+        setRepeatMode(!session.repeatEnabled);
+        const savedLoop = session.repeatEnabled && repeatForPage();
         if (savedLoop) {
             selectRange(savedLoop.first, savedLoop.end - 1, false);
             return;
         }
-        if (!repeatEnabled && (session.started || session.pos > 0)) {
+        if (!session.repeatEnabled && (session.started || session.pos > 0)) {
             session.active = barAt(measure()).notes[0].i - 1;
             updateActive();
             session.started = true;
@@ -1842,7 +1797,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             const previous = repeatForPage();
             if (previous) pageLoops.delete(previous.first);
             pageLoops.set(first, session.loop);
-        } else if (remember) scrollLoop = session.loop;
+        } else if (remember) session.scrollLoop = session.loop;
         keyboardAnchor = from;
         keyboardEnd = to;
         session.audioShift = 0;
@@ -1872,7 +1827,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         if (e.pointerType === 'touch') {
             const bar =
                 verticalMode() &&
-                !repeatEnabled &&
+                !session.repeatEnabled &&
                 !session.running &&
                 !session.countIn &&
                 !session.starting &&
@@ -1892,7 +1847,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             if (bar === null) session.verticalTouchTap = null;
         }
         if (
-            !repeatEnabled ||
+            !session.repeatEnabled ||
             session.countIn ||
             session.running ||
             session.starting ||
@@ -1917,7 +1872,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             dy = e.clientY - down.y;
         const bar =
             verticalMode() &&
-            !repeatEnabled &&
+            !session.repeatEnabled &&
             !session.running &&
             !session.countIn &&
             !session.starting &&
@@ -1955,7 +1910,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             if (
                 e.pointerType === 'mouse' &&
                 verticalMode() &&
-                !repeatEnabled &&
+                !session.repeatEnabled &&
                 !session.running &&
                 !session.countIn &&
                 !session.starting &&
@@ -1983,7 +1938,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     svg.addEventListener('dblclick', (e) => {
         if (
             !verticalMode() ||
-            repeatEnabled ||
+            session.repeatEnabled ||
             session.running ||
             session.countIn ||
             session.starting ||
@@ -2004,7 +1959,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     });
     svg.addEventListener('keydown', (e) => {
         if (
-            !repeatEnabled ||
+            !session.repeatEnabled ||
             session.countIn ||
             session.running ||
             session.starting ||
@@ -2026,7 +1981,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         if (session.loadedSection && !pageSystems(target).length) return;
         pause();
         halt();
-        if (repeatEnabled && !session.loadedSection) setRepeatMode(false);
+        if (session.repeatEnabled && !session.loadedSection) setRepeatMode(false);
         const first = adaptivePage() ? packedAt(target).first : target * size();
         const note = barAt(first).notes[0];
         session.pos = first * session.M;
@@ -2116,7 +2071,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         resetScorePlayback();
         session.loadedSection = entry;
         pageLoops.clear();
-        scrollLoop = null;
+        session.scrollLoop = null;
         setRepeatMode(entry !== null);
         session.generator = null;
         pool = [];
@@ -2332,27 +2287,9 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             label = count === 1 ? 'bar' : 'bars';
         savedSectionMessage(`Saved “${name}” (${count} ${label}) in this browser.`);
     }
-    let exerciseDefaults = null;
     function openSong(originalKey = false) {
         const song = songBook.find((item) => item.id === n('songId'));
-        if (!exerciseDefaults) {
-            const ids = [
-                'pianoPractice',
-                'guitarPractice',
-                'key',
-                'meter',
-                'range',
-                'chordChoice',
-                'fingering',
-                'minFret',
-                'maxFret',
-                'guitarScale',
-            ];
-            exerciseDefaults = {
-                values: Object.fromEntries(ids.map((id) => [id, v(id)])),
-                durations: checks.map((box) => box.checked),
-            };
-        }
+        rememberExercise(checks);
         if (originalKey) $('songKey').value = song.key;
         const key = v('songKey'),
             clef = guitar() ? 'treble' : v('clef');
@@ -2386,12 +2323,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         });
     }
     function returnToExercises() {
-        if (exerciseDefaults) {
-            for (const [id, value] of Object.entries(exerciseDefaults.values)) $(id).value = value;
-            checks.forEach((box, i) => (box.checked = exerciseDefaults.durations[i]));
-            ranges(v('range'), !!presets[v('inst')]);
-            exerciseDefaults = null;
-        }
+        restoreExercise(checks, ranges, presets);
         rhythms();
     }
     $('musicPicker').addEventListener('change', () => {
@@ -2411,7 +2343,11 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             loadSavedSection(selected ?? session.savedSections.at(-1));
             panel(false, true);
         } else {
-            $('musicSource').value = exerciseDefaults ? 'library' : session.loadedSection ? 'saved' : 'generated';
+            $('musicSource').value = session.exerciseDefaults
+                ? 'library'
+                : session.loadedSection
+                  ? 'saved'
+                  : 'generated';
         }
     });
     $('songId').addEventListener('change', () => openSong(true));
@@ -2422,7 +2358,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             savedSectionMessage('This saved section is invalid and cannot be loaded.');
             return;
         }
-        if (!entry.library) exerciseDefaults = null;
+        if (!entry.library) session.exerciseDefaults = null;
         beginScore(entry);
         applyPassageSettings(entry.settings);
         restorePassageBars(entry.bars);
@@ -2641,33 +2577,10 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     });
     function save() {
         updateSettingsSummaries();
-        try {
-            if (page() || verticalMode())
-                session.pageDisplaySettings = { barsper: v('barsper'), systems: v('systems') };
-            const values = {};
-            for (const el of document.querySelectorAll('input[id]:not(#showHints),select[id]:not(#musicPicker)'))
-                values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
-            if (exerciseDefaults) Object.assign(values, exerciseDefaults.values);
-            localStorage.setItem(
-                'scaleflow.settings.v1',
-                JSON.stringify({
-                    values,
-                    durations: exerciseDefaults?.durations ?? checks.map((el) => el.checked),
-                    settingsLevel: session.settingsLevel,
-                    hintsByLevel,
-                    expandedSections: Object.fromEntries(
-                        sectionHeaders.map((header) => [header.id, isExpanded(header)])
-                    ),
-                    syncOpen: $('syncSettings').open,
-                    displayModes: { page: session.pageDisplaySettings },
-                })
-            );
-        } catch (error) {
-            console.error('Unable to save settings', error);
-        }
+        saveSettings();
     }
     $('reset').addEventListener('click', () => {
-        if (exerciseDefaults) returnToExercises();
+        if (session.exerciseDefaults) returnToExercises();
         else reset();
         closeDesktopSettings();
     });
@@ -2685,7 +2598,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             return;
         }
         if (panelOpen || performance.now() < ignoreNoteUntil || (verticalMode() && e.detail > 1)) return;
-        if (repeatEnabled) return;
+        if (session.repeatEnabled) return;
         const el = e.target.closest('[data-note]');
         if (el) hear(Number(el.dataset.note));
     });
@@ -2718,8 +2631,8 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
             ranges('', false);
         }
         if (v('source') === 'sample') loadSamples();
-        if (exerciseDefaults) {
-            exerciseDefaults.values.range = v('range');
+        if (session.exerciseDefaults) {
+            session.exerciseDefaults.values.range = v('range');
             openSong();
             return;
         }
@@ -2729,8 +2642,8 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
     $('clef').addEventListener('change', () => {
         const expandPiano = grandStaff() && v('inst') === 'piano' && v('range') === '28,35';
         ranges(expandPiano ? '21,35' : v('range'));
-        if (exerciseDefaults) {
-            exerciseDefaults.values.range = v('range');
+        if (session.exerciseDefaults) {
+            session.exerciseDefaults.values.range = v('range');
             openSong();
             return;
         }
@@ -2821,7 +2734,7 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         'ghostKey',
     ])
         $(id).addEventListener('change', () => {
-            if (exerciseDefaults) openSong();
+            if (session.exerciseDefaults) openSong();
             else {
                 reset();
                 save();
@@ -3020,26 +2933,31 @@ import { songBook, songMelody } from './app/songs.mjs?v=1.36.11';
         beginVerticalFollow,
     });
     const { mixedPreview, syncMixedOptions } = createMixControls(session, { n, v, mixedPractice, $ });
-    const { refreshSavedSections, findSavedSection, selectSavedSection, restoreSession } = createStorage(session, {
-        $,
-        refreshMusicPicker,
-        Option,
-        savedSectionsKey,
-        validSavedSection,
-        savedSectionMessage,
-        settingsLevels,
-        hintsByLevel,
-        setSettingsLevel,
-        hasOption,
-        ranges,
-        checks,
-        sectionHeaders,
-        setSection,
-        updateSectionToggle,
-        readStorage: (key) => localStorage.getItem(key),
-        applyTheme,
-        describe,
-    });
+    const { saveSettings, refreshSavedSections, findSavedSection, selectSavedSection, restoreSession } =
+        createStorage(session, {
+            $,
+            refreshMusicPicker,
+            Option,
+            savedSectionsKey,
+            validSavedSection,
+            savedSectionMessage,
+            setSettingsLevel,
+            hasOption,
+            ranges,
+            checks,
+            sectionHeaders,
+            setSection,
+            updateSectionToggle,
+            page,
+            verticalMode,
+            v,
+            isExpanded,
+            controls: () => document.querySelectorAll('input[id]:not(#showHints),select[id]:not(#musicPicker)'),
+            writeStorage: (key, value) => localStorage.setItem(key, value),
+            readStorage: (key) => localStorage.getItem(key),
+            applyTheme,
+            describe,
+        });
     const {
         startTimers,
         halt,

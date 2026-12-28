@@ -64,7 +64,7 @@ const drawer = {
     chordChoice: { options },
     showHints: {},
 };
-const levels = { $: (id) => drawer[id] };
+const levels = { ...require('../app/state.mjs').createSession(), $: (id) => drawer[id] };
 Object.assign(levels, createLevels(levels, levels));
 levels.setSettingsLevel('Beginner');
 assert.equal(drawer.showHints.checked, true);

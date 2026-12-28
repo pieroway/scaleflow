@@ -1,4 +1,4 @@
-const APP_VERSION = '1.36.12';
+const APP_VERSION = '1.36.13';
 const CACHE = `scaleflow-v${APP_VERSION}`;
 const FILES = [
     './',
@@ -9,7 +9,8 @@ const FILES = [
     './docs/full-fretboard-tab.pdf',
     `./style.css?v=${APP_VERSION}`,
     './app/practice.mjs?v=1.36.11',
-    './app/settings.mjs?v=1.36.11',
+    './app/state.mjs?v=1.36.13',
+    './app/settings.mjs?v=1.36.13',
     './app/playback.mjs?v=1.36.12',
     './app/scheduler.mjs?v=1.36.12',
     './app/viewport.mjs?v=1.36.12',
@@ -20,8 +21,8 @@ const FILES = [
     './app/audio.mjs?v=1.36.11',
     './app/scroll.mjs?v=1.36.12',
     './app/passages.mjs?v=1.36.11',
-    './app/storage.mjs?v=1.36.11',
-    './app/releases.mjs?v=1.36.12',
+    './app/storage.mjs?v=1.36.13',
+    './app/releases.mjs?v=1.36.13',
     './app/songs.mjs?v=1.36.11',
     `./app.js?v=${APP_VERSION}`,
     './app/music/theory.mjs?v=1.36.10',

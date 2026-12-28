@@ -1,3 +1,5 @@
+import { defaultPage, defaultRange, settingsLevels } from './state.mjs?v=1.36.13';
+const settingsKey = 'scaleflow.settings.v1';
 export function createStorage(session, api) {
     function refreshSavedSections(selected = api.$('savedSection').value) {
         api.refreshMusicPicker();
@@ -45,14 +47,40 @@ export function createStorage(session, api) {
             return false;
         }
     }
+    function saveSettings() {
+        try {
+            if (api.page() || api.verticalMode())
+                session.pageDisplaySettings = { barsper: api.v('barsper'), systems: api.v('systems') };
+            const values = {};
+            for (const el of api.controls()) values[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+            if (session.exerciseDefaults) Object.assign(values, session.exerciseDefaults.values);
+            api.writeStorage(
+                settingsKey,
+                JSON.stringify({
+                    values,
+                    durations: session.exerciseDefaults?.durations ?? api.checks.map((el) => el.checked),
+                    settingsLevel: session.settingsLevel,
+                    hintsByLevel: session.hintsByLevel,
+                    expandedSections: Object.fromEntries(
+                        api.sectionHeaders.map((header) => [header.id, api.isExpanded(header)])
+                    ),
+                    syncOpen: api.$('syncSettings').open,
+                    displayModes: { page: session.pageDisplaySettings },
+                })
+            );
+        } catch (error) {
+            console.error('Unable to save settings', error);
+        }
+    }
     function restore() {
         try {
-            const s = JSON.parse(api.readStorage('scaleflow.settings.v1') || 'null');
+            const s = JSON.parse(api.readStorage(settingsKey) || 'null');
             if (!s) return;
             const values = s.values || {},
                 displayModes = s.displayModes || {};
-            for (const level of api.settingsLevels) {
-                if (typeof s.hintsByLevel?.[level] === 'boolean') api.hintsByLevel[level] = s.hintsByLevel[level];
+            for (const level of settingsLevels) {
+                if (typeof s.hintsByLevel?.[level] === 'boolean')
+                    session.hintsByLevel[level] = s.hintsByLevel[level];
             }
             api.setSettingsLevel(s.settingsLevel ?? 'Expert');
             if (values.mode === 'smart') {
@@ -65,12 +93,12 @@ export function createStorage(session, api) {
                 ? String(savedPage.barsper)
                 : values.mode !== 'scroll' && api.hasOption('barsper', values.barsper)
                   ? String(values.barsper)
-                  : '2';
+                  : defaultPage.barsper;
             const pageSystems = api.hasOption('systems', savedPage.systems)
                 ? String(savedPage.systems)
                 : api.hasOption('systems', values.systems)
                   ? String(values.systems)
-                  : '3';
+                  : defaultPage.systems;
             session.pageDisplaySettings = { barsper: pageBars, systems: pageSystems };
             for (const [id, val] of Object.entries(values)) {
                 const el = api.$(id);
@@ -105,12 +133,12 @@ export function createStorage(session, api) {
     }
     // Populate the saved choices before any settings change can overwrite their stored ID.
     function restoreSession() {
-        api.ranges('28,35', true);
-        api.setSettingsLevel('Beginner');
+        api.ranges(defaultRange, true);
+        api.setSettingsLevel(settingsLevels[0]);
         const savedPassageId = restore();
         api.applyTheme();
         api.describe();
         readSavedSections(savedPassageId);
     }
-    return { refreshSavedSections, findSavedSection, selectSavedSection, restoreSession };
+    return { saveSettings, refreshSavedSections, findSavedSection, selectSavedSection, restoreSession };
 }

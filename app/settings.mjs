@@ -1,6 +1,5 @@
+import { settingsLevels } from './state.mjs?v=1.36.13';
 export function createLevels(session, api) {
-    const settingsLevels = ['Beginner', 'Intermediate', 'Expert'];
-    const hintsByLevel = { Beginner: true, Intermediate: false, Expert: false };
     function updateChordChoices() {
         for (const option of api.$('chordChoice').options) {
             const advanced =
@@ -11,9 +10,9 @@ export function createLevels(session, api) {
         }
     }
     function setSettingsLevel(level) {
-        session.settingsLevel = settingsLevels.includes(level) ? level : 'Beginner';
+        session.settingsLevel = settingsLevels.includes(level) ? level : settingsLevels[0];
         api.$('fields').dataset.level = session.settingsLevel;
-        api.$('showHints').checked = hintsByLevel[session.settingsLevel];
+        api.$('showHints').checked = session.hintsByLevel[session.settingsLevel];
         for (const button of api.$('settingsLevels').children) {
             button.setAttribute('aria-pressed', String(button.dataset.level === session.settingsLevel));
         }
@@ -22,7 +21,7 @@ export function createLevels(session, api) {
         if (next) api.$('moreSettings').textContent = 'Show more settings → ' + next;
         updateChordChoices();
     }
-    return { updateChordChoices, setSettingsLevel, settingsLevels, hintsByLevel };
+    return { updateChordChoices, setSettingsLevel };
 }
 
 export function createMixControls(session, api) {
@@ -85,4 +84,40 @@ export function createMixControls(session, api) {
         api.$('mixAdjustment').textContent = adjustments.join(' ');
     }
     return { mixedPreview, syncMixedOptions };
+}
+
+/** Controls hold live values. Keep the original exercise while songs temporarily override shared fields. */
+export function createControls(session, $) {
+    const v = (id) => $(id).value,
+        n = (id) => Number(v(id)),
+        c = (id) => $(id).checked;
+    function rememberExercise(checks) {
+        if (!session.exerciseDefaults) {
+            const ids = [
+                'pianoPractice',
+                'guitarPractice',
+                'key',
+                'meter',
+                'range',
+                'chordChoice',
+                'fingering',
+                'minFret',
+                'maxFret',
+                'guitarScale',
+            ];
+            session.exerciseDefaults = {
+                values: Object.fromEntries(ids.map((id) => [id, v(id)])),
+                durations: checks.map((box) => box.checked),
+            };
+        }
+    }
+    function restoreExercise(checks, ranges, presets) {
+        if (session.exerciseDefaults) {
+            for (const [id, value] of Object.entries(session.exerciseDefaults.values)) $(id).value = value;
+            checks.forEach((box, i) => (box.checked = session.exerciseDefaults.durations[i]));
+            ranges(v('range'), !!presets[v('inst')]);
+            session.exerciseDefaults = null;
+        }
+    }
+    return { v, n, c, rememberExercise, restoreExercise };
 }
