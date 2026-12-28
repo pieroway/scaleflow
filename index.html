@@ -1,246 +1,852 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#153d49"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ScaleFlow"><title>ScaleFlow · Music practice</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=1.36.7"></head><body>
-<main id="app" data-version="1.36.7"><header><div class="brand"><span class="mark">♫</span><div><h1>ScaleFlow</h1><div id="heading">Flute · C major · 4/4 · Page · Play along</div></div><button id="help" aria-haspopup="dialog" aria-controls="guide">Help</button><button id="settings" aria-controls="drawer" aria-expanded="false">⚙ Settings</button></div><div class="transport"><button id="start" class="primary">▶ Start</button><div class="tempo"><label for="tempo">Tempo <strong id="bpm">100 BPM</strong></label><div><button id="slower" aria-label="Decrease tempo">−5</button><input id="tempo" type="range" min="40" max="180" step="5" value="100"><button id="faster" aria-label="Increase tempo">+5</button></div></div></div><div class="status"><div id="pageNav" role="group" aria-label="Browse pages"><button id="prevPage" aria-label="Previous page" title="Previous page" disabled><span class="pageArrow" aria-hidden="true"></span></button><button id="nextPage" aria-label="Next page" title="Next page"><span class="pageArrow" aria-hidden="true"></span></button></div><span id="position">Page 1 · Measure 1</span><label id="musicPickerLabel" for="musicPicker" hidden><span id="musicPickerTitle">Song</span><select id="musicPicker"></select></label><span id="status" aria-live="polite">Ready</span></div></header>
-<section class="practice" id="practice"><div id="paper" class="paper"><div id="stage"><svg id="score" role="img" aria-label="Generated sheet music" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"></svg><span id="playbackCue" aria-hidden="true" hidden></span></div></div><span id="countdown" aria-hidden="true" hidden></span></section>
-<footer><button id="repeat" type="button" aria-pressed="false" aria-controls="score">↻ Repeat</button><button id="sectionsOpen" type="button" aria-haspopup="dialog" aria-controls="sectionsDialog" aria-label="Save or load music sections">Save / Load</button><span id="offline">ScaleFlow · Practice anywhere</span><button id="edge" aria-controls="drawer" aria-expanded="false">SETTINGS</button></footer>
-<div id="shade" aria-hidden="true"></div><aside id="drawer" inert aria-hidden="true" aria-label="Practice settings"><div id="grip" class="grip"><i></i></div><div class="drawerTitle"><h2>Practice settings</h2><label class="hintToggle"><input type="checkbox" id="showHints" aria-controls="fields">Hints</label><button id="sectionToggle" type="button" aria-label="Collapse all sections" title="Collapse all sections" aria-controls="fields"><span class="doubleChevron" aria-hidden="true"></span></button><button id="close" aria-label="Close settings">✕ Close</button></div><div id="fields"></div></aside>
-</main>
-<dialog id="orientationDialog" aria-labelledby="orientationTitle" aria-describedby="orientationMessage">
-  <div class="orientationContent">
-    <div class="orientationPhone" aria-hidden="true"><span></span></div>
-    <h2 id="orientationTitle">Rotate your device</h2>
-    <p id="orientationMessage">Horizontal scroll mode requires landscape orientation. Rotate your device back to landscape to continue.</p>
-    <button id="exitHorizontal" class="primary" type="button">Exit to Page mode</button>
-  </div>
-</dialog>
-<dialog id="guide" aria-labelledby="guideTitle">
-  <div class="guideBar">
-    <div>
-      <h2 id="guideTitle">ScaleFlow help</h2>
-      <small id="guideVersion" class="guideVersion"></small>
-    </div>
-    <form method="dialog"><button autofocus aria-label="Close help">Close</button></form>
-  </div>
-  <div class="guideTabs" role="tablist" aria-label="Help topics">
-    <button type="button" role="tab" id="practiceTab" aria-controls="practiceGuide" aria-selected="true">Practice guide</button>
-    <button type="button" role="tab" id="tabsTab" aria-controls="tabsGuide" aria-selected="false" tabindex="-1">Tabs</button>
-    <button type="button" role="tab" id="chordsTab" aria-controls="chordsGuide" aria-selected="false" tabindex="-1">Chords</button>
-  </div>
-  <div id="practiceGuide" class="guideBody" tabindex="0" role="tabpanel" aria-labelledby="practiceTab">
-    <h3>Play your first exercise</h3>
-    <p>ScaleFlow generates music for you to sight-read. Follow the score and play along with the reference notes. ScaleFlow does not listen to or grade your playing.</p>
-    <ol>
-      <li>Choose your instrument at the top of Settings. Under <strong>Melody</strong>, choose a comfortable range and a familiar key.</li>
-      <li>Under <strong>Rhythm</strong>, choose <strong>4/4</strong> and check only <strong>Quarter</strong>. For a fresh note on each beat, choose Intermediate and turn off Ties.</li>
-      <li>Under <strong>Sound</strong>, choose <strong>Play along</strong> and turn on the metronome. Close Settings<span class="mobileTip"> by swiping down on the handle at the top of the panel</span>.</li>
-      <li>Set <strong>Tempo</strong> to 60 BPM and press <strong>Start</strong>. Count four beats with the clicks or countdown, then play one note per click. Count “1, 2, 3, 4” and repeat.</li>
-    </ol>
-    <p>Try eight measures. Then press <strong>Pause</strong>. When that feels comfortable, add eighth notes or increase the tempo by 5 BPM.</p>
-    <h3>Play a song</h3>
-    <p>Choose <strong>Settings → Music source → Song library</strong>, then choose a melody and written key. Adjust the tempo and press Start. Guitar TAB is available at Intermediate and Expert. Songs repeat by default. Turn Repeat off to play once, or select fewer bars to practise a passage.</p>
-    <p>Choose <strong>Generated exercises</strong> to return to your settings. Choose <strong>Saved passages</strong> for the selected passage or the most recently saved one. The dropdown above the score shows Song or Saved passage according to Music source. You can also load a passage from Save / Load.</p>
-    <details><summary>About the ten melodies</summary>
-      <p>These offline studies use Alfred Moffat’s public-domain <a href="https://www.gutenberg.org/ebooks/61009" target="_blank" rel="noopener">Our Old Nursery Rhymes</a> (Augener, 1911). Settings shows the source page. Some tunes, including Twinkle, differ from versions you may know.</p>
-      <p>Play the melody alone. For easier counting, 2/4 becomes 4/4 and each 6/8 bar becomes two 3/4 bars. Ties show dotted lengths and you hold the last note through short phrase-end rests.</p>
-    </details>
-    <h3>Explore the controls</h3>
-    <details><summary>Playback and Settings</summary>
-      <p><strong>Start</strong> and <strong>Resume</strong> count you in with one measure at the selected tempo. At Intermediate or Expert, use <strong>Sound → Count-in</strong> to choose sound, a visible countdown or both. Come in on the beat after the last click or the number 1. The clicks stop unless the metronome is on.</p>
-      <p><strong>Pause</strong> holds your place. <strong>Resume</strong> continues the same exercise. Opening Help pauses playback too. Music keeps generating until you pause.</p>
-      <p><strong>BPM</strong> means beats per minute. Use the slider or the ±5 buttons to change speed without changing the notes. A sounding note may briefly break. The status line shows the current page or system, measure and beat.</p>
-      <p class="mobileTip">Tap <strong>SETTINGS</strong> at the bottom. To close it, swipe down on the short handle at the top of the panel, even when holding your phone sideways.</p>
-      <p class="desktopTip">Use <strong>Settings</strong> at the top. To dismiss the panel, use <strong>Close</strong>, press Escape or click outside it.</p>
-      <p><strong>Settings level</strong> controls how many options you see. Beginner shows the basics. Intermediate adds options such as clef, guitar TAB, strumming and sixteenth notes. Expert adds custom chords, placement, spacing and audio sync. Hidden settings stay active. Switching levels keeps your current music.</p>
-      <p>Choose a level above Instrument or use <strong>Show more settings</strong> at the bottom. ScaleFlow remembers your choice on this device.</p>
-      <p><strong>Hints</strong> starts on for Beginner and off for Intermediate and Expert. Use the Settings header to show or hide explanations. Your choice is saved separately for each level in this browser.</p>
-      <p>Tap a section heading to open or close it. Closed sections summarize your choices. The double chevron collapses all visible sections or expands them when all are closed. Some controls become available only when a related option is selected.</p>
-    </details>
-    <details><summary>Go back to earlier music</summary>
-      <p>In Page mode, swipe right across the score for the previous page or left for the next. You can also use the arrows above the music or the Page Up and Page Down keys.</p>
-      <p>Turning a page by hand pauses playback at its first measure. Press <strong>Resume</strong> to play from there, or choose <strong>Repeat</strong> and drag across the passage you want to practice.</p>
-      <p>Turning a page manually switches Repeat off. Turn it back on to recall the passage saved on that page or select a new one. While Repeat is on, drag across bars to select them. Use the arrows or swipe from a blank area to turn the page.</p>
-      <p>The original notes stay available throughout this exercise. Changing screen size can move measures between pages. Starting a new session or reloading starts a new history.</p>
-    </details>
-    <details><summary>Repeat a passage</summary>
-      <p>Choose <strong>↻ Repeat</strong> below the music. Playback pauses so you can select a passage. Drag your finger or mouse from the first bar to the last, across lines if needed. Tap a single bar to repeat just that bar.</p>
-      <p>The double barlines and inward-facing dots mark the beginning and end of the highlighted passage. Press <strong>Start</strong>. After one count-in, the same notes and rests repeat until you turn Repeat off. Pause to select a different passage. With the score focused, use the arrow keys to pick a bar and Shift + arrow to extend the selection.</p>
-      <p>Choose the highlighted Repeat button again to return to normal playback and note tapping. Each page remembers its own passage. Starting a new session clears all selections.</p>
-      <p>To keep a passage, select its bars with Repeat, then choose <strong>Save / Load</strong> below the score. Enter a name and select <strong>Save selected bars</strong>. Saved passages stay in this browser. Choose one under <strong>Saved passages</strong> and select <strong>Load selected</strong> to reopen the exact bars as a standalone score. Loaded sections repeat until you turn Repeat off.</p>
-    </details>
-    <details><summary>Reading the score</summary>
-      <p>Read from left to right, then move to the next line. A <strong>measure</strong> (bar) is a group of beats. Vertical barlines separate measures. A <strong>system</strong> is one line of music.</p>
-      <p>Higher positions on the five lines and spaces mean higher notes. The clef identifies the pitches. Short extra lines extend the staff. Turn on <strong>Notation → Below the staff → Note names</strong> for a guide. In C4, the 4 identifies the octave.</p>
-      <p>Under <strong>Notation → Theme</strong>, choose Classic or Grayscale. Both highlight the current note or rest in red. Tapping a note also highlights it. On Resume, a marker shows your position and fades during the count-in. In Horizontal scroll mode, follow the <strong>PLAY</strong> marker.</p>
-      <p>A hollow oval without a stem near the start of a bar is a <strong>whole note</strong>. Hold it for four beats. A centered black rectangle hanging below the second line from the top is a <strong>whole-bar rest</strong>. Stay silent and count every beat of that measure.</p>
-    </details>
-    <details><summary>Display modes</summary>
-      <p><strong>Page mode</strong> shows several lines together. Choose measures per system and systems per page. <strong>Fill available height</strong> fits complete lines into the space, including more than five when possible.</p>
-      <p><strong>Larger notation</strong> makes the music bigger when space allows. In Page mode your counts become maximums, so fewer measures or lines may appear. Turn it off to use your original counts again.</p>
-      <p><strong>Continuous</strong> follows the music smoothly. <strong>Vertical Shuffle</strong> moves in steps. Both modes keep the current system and the next one visible, reducing the notation size when necessary. In both modes, enable Whole in 4/4 or whole-bar rests under Rhythm to give the score time to catch up. New melody measures can include extra whole notes or rests, so rests may occur more often than the selected percentage. Play or count through the full measure as the next system moves toward the upper third of the score. Existing measures and scheduled chords stay intact. Intelligent scroll also uses held chords in Vertical Shuffle. In Settings, adjust Vertical Shuffle time from 2 to 15 seconds. Preview shuffle closes Settings to show the movement without starting playback. In either vertical mode, scrolling backward during playback moves the playhead to the first bar of the top visible system. While paused, hover a bar on desktop to highlight it, then double-click to make it current; on mobile, double-tap a bar. Selecting a bar in Repeat mode has the same effect. Selection keeps the current scroll position; playback resumes from that bar and then follows the normal scroll behavior.</p>
-      <p><strong>Horizontal scroll mode</strong> follows one infinite system continuously from right to left past the marker. You can select it in portrait, then close Settings and rotate to landscape when prompted.</p>
-      <p>Measures per system is shared by Page and all vertical modes. Systems per page applies only to Page mode. If you rotate to portrait while Horizontal scroll mode is active, a prompt will ask you to rotate back to landscape or exit to Page mode.</p>
-      <p>Page changes are instant. With Proportional spacing, the shortest enabled note sets the space needed per beat. Use Horizontal spacing to adjust all measures together. Choose 30% for the most compact layout. Horizontal scroll mode always moves continuously through its infinite system.</p>
-      <p>Turn on <strong>Enlarge highlighted notes</strong> to make highlighted noteheads larger during playback or when you tap a note. Under <strong>Below the staff</strong>, choose Off, Note names or Rhythm counts. Note names can include octaves. Rhythm counts restart at 1 in each measure. A label of 2–3 means to hold the note through beats 2 and 3. Count through rests without playing.</p>
-    </details>
-    <details><summary>Instrument and practice settings</summary>
-      <p>An instrument preset sets the clef, written range, reference pitch and sound. Choose <strong>Grand staff</strong> under Clef for one melody across two staves. Notes below middle C appear on bass, and middle C and higher appear on treble. Set a range spanning C4 to practice both. Piano is the default sample sound; choose <strong>Synthesized</strong> for simple tones. Choose <strong>Custom</strong> to set instrument details yourself. The written range limits the notes you see. <strong>Reference pitch</strong> changes what you hear. For example, a B♭ clarinet’s written C sounds a concert B♭.</p>
-      <p>Under <strong>Melody</strong>, the key signature sets sharps (♯) and flats (♭). A sharp raises a pitch a half step, a flat lowers it and a natural (♮) cancels an alteration. Choose <strong>Chromatic</strong> for half steps, or enable outside accidentals and set their frequency in a major key.</p>
-      <p>Choose a practice pattern to play ascending or descending scales, go continuously up and down, or try steps that change direction at random. Choose random notes and intervals to practice larger jumps.</p>
-    </details>
-    <details><summary>Rhythm, counting and rests</summary>
-      <p>In 2/4, 3/4 and 4/4, a quarter note gets one beat. The top number tells you how many beats to count per measure.</p>
-      <dl>
-        <dt>Whole</dt><dd>4 beats</dd><dt>Half</dt><dd>2 beats</dd><dt>Quarter</dt><dd>1 beat</dd>
-        <dt>Eighth</dt><dd>2 per beat · “1 and”</dd><dt>Sixteenth</dt><dd>4 per beat · “1 e and a”</dd>
-      </dl>
-      <p>Select the note lengths you want to practice. <strong>Select all</strong> includes every available length. ScaleFlow adds quarters if needed to fill a measure.</p>
-      <p><strong>Whole-bar rests</strong> sets the chance of a silent measure after the first one. At 25%, expect about one in four over time. The metronome keeps counting through rests. In 3/4, count three beats before coming back in.</p>
-    </details>
-    <details><summary>Engraving, beams, ties and slurs</summary>
-      <p><strong>Traditional</strong> gives busier measures more space. <strong>Equal measures</strong> uses the same width for each bar. In Page mode, Equal measures and Proportional align barlines across the page. With Larger notation, the busiest system can reduce the number of measures on every line. <strong>Proportional</strong> spaces notes according to their timing.</p>
-      <p><strong>Beams</strong> group short notes so you can see the beat. A <strong>tie</strong> connects two notes of the same pitch. Hold through both without starting the second note again. A <strong>slur</strong> connects different notes. Change pitch smoothly in one connected phrase. Piano and Piano-like sounds keep a separate attack for each pitch under a slur. ScaleFlow generates both markings within a measure.</p>
-    </details>
-    <details><summary>Audio, metronome and timing</summary>
-      <p><strong>Play along</strong> sounds the written part as you play.</p>
-      <p><strong>On demand</strong> lets you tap a note or use <strong>Hear next</strong> without automatic reference notes. <strong>Silent</strong> turns off reference notes. The metronome has its own switch. Set Volume to zero to mute everything, including the count-in.</p>
-      <p>Choose a sampled or synthesized reference sound and set the volume. <strong>Accent first beat</strong> makes the first click of each bar stand out. Reference tones use A = 440 Hz.</p>
-      <p><strong>When to adjust Sync</strong></p>
-      <p>In <strong>Play along</strong>, each note should start as it becomes highlighted.</p>
-      <p>Your device, headphones or earbuds can introduce a delay, especially over Bluetooth. If the timing feels off, try <strong>Play along</strong> at a slow tempo, such as 60 BPM. Watch the highlight and listen for the start of each note.</p>
-      <p>Open <strong>Sound → Audio sync</strong> while the music plays. If the sound is late, move the slider left to play it earlier. If the sound is early, move it right to play it later. Fine-tune in 5 millisecond (ms) steps. <strong>Zero</strong> removes the adjustment.</p>
-      <p>Return to your preferred audio mode and tempo. Check Sync again if you switch devices, headphones or speakers.</p>
-    </details>
-    <details><summary>Sessions, saved settings and offline use</summary>
-      <p><strong>Exercise → Start New Session</strong> stops playback and starts fresh music at measure 1. It clears page history and saved repeats while keeping your settings. Changing pitch or rhythm settings can also generate fresh music. Tempo and display changes keep the notes.</p>
-      <p>ScaleFlow saves your preferences, expanded Settings sections and named music sections in this browser when local storage is available. Reloading creates a new exercise; choose <strong>Save / Load</strong> below the score to reopen a saved section. No account or microphone is required.</p>
-      <p>Open ScaleFlow online and wait for <strong>Offline ready</strong> before disconnecting. On iPhone, use Safari’s Share menu to add ScaleFlow to your Home Screen. Launch it from the new icon once while online to prepare it for offline use.</p>
-    </details>
-    <details><summary>Full version history</summary>
-      <div id="versionHistory"></div>
-    </details>
-  </div>
-  <div id="tabsGuide" class="guideBody" tabindex="0" role="tabpanel" aria-labelledby="tabsTab" hidden>
-    <h3>Reading guitar tablature (TAB)</h3>
-    <p>Choose a guitar in <strong>Settings → Instrument</strong>. Under <strong>Practice mode</strong>, choose <strong>Single notes</strong> or <strong>Mixed notes and chords</strong>.</p>
-      <p>Start with <strong>TAB with standard notation</strong> and frets 0–4. Read each number on its string, with high E on top and low E on the bottom. A zero means play the open string. For example, 3 on the bottom line means play the low E string at the third fret.</p>
-    <p>Read from left to right. Numbers stacked vertically form a chord. Play the numbered strings together and skip blank strings.</p>
-    <h3>Notation and fret range</h3>
-      <p>Choose <strong>TAB only</strong> to see rhythm symbols above the strings, or <strong>Standard</strong> to hide TAB. Switching notation keeps your exercise. Changing fret limits generates a new one. Use <strong>Full fretboard</strong> with <strong>Chromatic</strong> to practice every position. <strong>Lowest fret</strong> favors open strings when allowed.</p>
-    <h3>Full fretboard study</h3>
-    <p>The fretboard studies use movable three-note shapes, including Bm and G/D. The app currently offers 17 open guitar chords for practice. See the Chords tab for the full list and why these shapes were chosen.</p>
-    <p><a href="docs/full-fretboard.html" target="_blank" rel="noopener">Open the full fretboard study</a> or <a href="docs/full-fretboard.pdf" target="_blank" rel="noopener">view the printable PDF</a>. Practice frets 0–19 on all six strings. Play four single notes, then play the three stacked TAB numbers together.</p>
-    <p><a href="docs/full-fretboard.html#tab" target="_blank" rel="noopener">TAB only with beat counts</a> · <a href="docs/full-fretboard-tab.pdf" target="_blank" rel="noopener">Printable TAB PDF</a></p>
-    <details><summary>Try A minor pentatonic</summary>
-      <p>For an A minor pentatonic exercise, choose <strong>Position-based</strong> and frets 5–8. Under Practice, choose <strong>Minor pentatonic</strong>, <strong>A minor</strong> and <strong>Ascending scales</strong>. Choose quarter notes and turn off ties, rests and extra accidentals for two notes per string.</p>
-    </details>
-    <details><summary>Guitar sounds and tuning</summary>
-      <p>In <strong>Settings → Instrument</strong>, choose Acoustic guitar, Classical guitar or Electric guitar (clean). Under <strong>Sound source</strong>, choose Sampled instrument for steel strings, nylon strings or clean electric guitar, respectively. Synthesized provides an alternative plucked tone. Standard tuning runs from low E2 to high E4. Guitar sounds one octave below the written treble notes.</p>
-    </details>
-  </div>
-  <div id="chordsGuide" class="guideBody" tabindex="0" role="tabpanel" aria-labelledby="chordsTab" hidden>
-    <h3>Piano chords</h3>
-    <p>Under <strong>Settings → Instrument</strong>, choose <strong>Piano</strong> and set <strong>Practice mode</strong> to <strong>Chords</strong>. Start with C major and press C, E and G together. The lowest note is the root. For C minor, lower E to E♭.</p>
-    <p>Choose a single triad, all major or minor triads, or all 24. Use <strong>Change chords</strong> to set the pace. In 3/4, Every two beats gives a two-beat chord followed by a one-beat chord.</p>
-    <p>Treble and bass use different registers. Grand staff keeps each chord together on one staff. Chords sound at concert pitch. Choose <strong>Sound → Sampled instrument</strong> to hear the piano, or tap a stack to hear it on demand.</p>
-    <h3>Mixed piano practice</h3>
-    <p>Set <strong>Practice mode</strong> to <strong>Mixed notes and chords</strong>. Choose your melody key and pattern under <strong>Melody</strong>. Choose your chords separately under <strong>Chords</strong>. The note range applies to the melody.</p>
-    <p>Try 4/4 with quarter notes. Choose <strong>Every measure</strong>, <strong>2</strong> chords, <strong>End of measure</strong> and <strong>One beat</strong>. Play single notes on beats 1 and 2, then a triad on beat 3 and another on beat 4. Set <strong>Measures with chords</strong> to 50% to try this every other bar.</p>
-    <h3>Guitar chords</h3>
-    <p><strong>ScaleFlow currently supports 17 open guitar chords</strong> in Chords and Mixed practice, at every settings level. These common shapes let you practice changes near the nut without needing a full barre. Each chord has one fingering so the diagram, TAB and playback agree. Future versions will likely add more chords.</p>
-    <p><a href="docs/full-chords.pdf" target="_blank" rel="noopener">All 17 open guitar chords (printable PDF)</a> · One page with finger positions, string notes and a diagram key.</p>
-    <p>A chord combines several notes. In <strong>Am</strong> (A minor), you play A, C and E. Stacked notes on the staff sound together.</p>
-    <p>Choose a guitar under <strong>Settings → Instrument</strong>. Use <strong>Chords</strong> to practice chord changes or <strong>Mixed notes and chords</strong> to add chords to a melody.</p>
-    <h3>Adding chords to a melody</h3>
-    <p><strong>Measures with chords</strong> controls how often a chord appears. At 25%, measures 4, 8, 12 and so on get chords. At 50%, every second measure gets chords.</p>
-    <p><strong>Chords per selected measure</strong> sets how many chords to play in those measures, up to one per beat. In 4/4, choose 2, One beat and End of measure to play two single notes followed by two chords when using quarter notes. Random can separate the chords. Durations that won’t fit are disabled.</p>
-    <p><strong>Placement</strong> controls where the chord starts. Here’s a 4/4 measure with quarter notes and a one-beat Am chord.</p>
-    <table class="beatExample" aria-label="Chord placement in four beats">
-      <thead><tr><th scope="col">Placement</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Start</th><td><strong>Am</strong></td><td>Note</td><td>Note</td><td>Note</td></tr>
-        <tr><th scope="row">End</th><td>Note</td><td>Note</td><td>Note</td><td><strong>Am</strong></td></tr>
-        <tr><th scope="row">Random</th><td>Note</td><td><strong>Am</strong></td><td>Note</td><td>Note</td></tr>
-      </tbody>
-    </table>
-    <p>Random can land on any available beat. Beat 2 is one example.</p>
-    <p><strong>Duration</strong> controls how long the chord lasts. Choose <strong>Two beats</strong> with <strong>End of measure</strong> to hold Am on beats 3 and 4. <strong>Follow rhythm</strong> keeps each chord for at least one beat, even with eighth or sixteenth notes in the melody. With <strong>Whole measure</strong>, placement has no effect.</p>
-    <details><summary>Reading diagrams and choosing chords</summary>
-      <p>Under <strong>Settings → Instrument</strong>, choose a guitar, then set <strong>Practice mode</strong> to <strong>Chords</strong>. Tap a diagram to hear the selected playing pattern.</p>
-      <p>Choose <strong>By key</strong> for three difficulty levels, <strong>Choose chords</strong> to build a set or <strong>Progression</strong> for a fixed sequence. You can also practice one chord or all 17. Shuffle plays every selected chord before repeating the set.</p>
-      <p>Set <strong>Change chords</strong> to every measure, every two beats or every beat. In 3/4, the two-beat option changes on beats 1 and 3. The last chord lasts one beat.</p>
-      <p>Read the strings from low E on the left to high E on the right. The thick line is the nut. Each space below it is a fret. A circle means play the open string. Skip strings marked ×. Finger numbers run from 1 (index) to 4 (little finger). For Dm7, use your index finger across the two strings marked 1.</p>
-      <p>Try one chord per measure in 4/4 at 60 BPM for four seconds per chord. Use <strong>Repeat</strong> to loop a change and <strong>Save / Load</strong> to keep it. Switch to <strong>Single notes</strong> to return to notation and TAB.</p>
-    </details>
-    <details><summary>Strumming and arpeggios</summary>
-      <p>In guitar <strong>Chords</strong> mode, choose a <strong>Playing pattern</strong> under Chords. Start with Am, 4/4 and one chord per measure. Tap its diagram to listen. Press Start to follow the moving highlight.</p>
-      <p>For a four-beat chord, whole notes give one downstroke, half notes give two and quarter notes give four. Eighth notes alternate down and up twice per beat. For <strong>Strum · sixteenth notes</strong>, count 1 e &amp; a, 2 e &amp; a and play ↓ ↑ ↓ ↑ each beat. For other patterns, count 1 &amp; 2 &amp; 3 &amp; 4 &amp;. Strum from low to high on ↓ and high to low on ↑. Let the strings ring on a dash. A new chord always starts with a downstroke in strumming patterns.</p>
-      <p>For arpeggios, pick one numbered string at a time. String 6 is low E and string 1 is high E. Skip muted strings. You can change patterns without changing the chord sequence.</p>
-    </details>
-    <details><summary>Try a scale followed by a chord</summary>
-      <p>Choose a guitar under <strong>Settings → Instrument</strong>, then select <strong>Mixed notes and chords</strong>. Choose the share of measures that include a chord, its placement and its duration. <strong>Follow rhythm</strong> groups short notes into whole beats for chord changes.</p>
-      <p>Choose a single chord, a set or a progression. Chord changes advance only when you reach a chord. Fret limits apply to the melody. Choose <strong>Chord playback</strong> for simultaneous notes or strumming from whole through sixteenth notes. Turn on <strong>Show chord diagrams</strong> for finger positions above the score. Chord names stay just above the staff or TAB, aligned with the notes. With strumming selected, follow the arrows below each diagram. ↓ means down, ↑ means up and a dash means let the strings ring. The current step lights up during playback or when you tap the diagram.</p>
-      <p>For three measures of A minor pentatonic followed by Am, choose <strong>25%</strong>, <strong>Whole measure</strong>, <strong>Am</strong> and position-based frets 5–8. Under Practice, choose Minor pentatonic, A minor and Ascending scales. Use 4/4, quarter notes only and four measures per system. Turn off rests, ties and extra accidentals.</p>
-    </details>
-  </div>
-</dialog>
-<dialog id="whatsNewDialog" aria-labelledby="whatsNewTitle">
-  <div class="guideBar">
-    <h2 id="whatsNewTitle">What’s new in ScaleFlow</h2>
-    <form method="dialog"><button autofocus>Continue</button></form>
-  </div>
-  <div class="guideBody">
-    <p id="updateIntro"></p>
-    <div id="updateNotes"></div>
-    <div id="welcomeHighlights" hidden>
-      <p>Practice sight-reading at your own pace. Choose an instrument and range in Settings, then press Start.</p>
-      <ul>
-        <li>Choose a single clef or play across both staves with Grand staff.</li>
-        <li>Show note names or rhythm counts below the staff.</li>
-        <li>Use clicks, a visible countdown or both to count you in.</li>
-      </ul>
-      <p>Open Help for a first exercise and the full version history.</p>
-    </div>
-  </div>
-</dialog>
-<dialog id="sectionsDialog" aria-labelledby="sectionsTitle">
-  <div class="guideBar">
-    <h2 id="sectionsTitle">Save or load music sections</h2>
-    <form method="dialog"><button autofocus aria-label="Close saved sections">Close</button></form>
-  </div>
-  <div class="guideBody">
-    <p>Select bars with <strong>Repeat</strong> on the main score, then save them by name. Saved passages stay in this browser and reopen as standalone scores.</p>
-    <label for="savedSectionName">Passage name</label>
-    <input id="savedSectionName" type="text" maxlength="60" placeholder="Name this passage">
-    <button id="saveSection" type="button" disabled>Save selected bars</button>
-    <label for="savedSection">Saved passages</label>
-    <select id="savedSection"><option value="">No saved passages</option></select>
-    <div class="grid2">
-      <button id="loadSection" type="button" disabled>Load selected</button>
-      <button id="deleteSection" type="button" disabled>Delete selected</button>
-    </div>
-    <p id="savedSectionStatus" role="status">Select bars with Repeat, then save them here.</p>
-  </div>
-</dialog>
-<script src="songs.js?v=1.36.7"></script><script src="app.js?v=1.36.7"></script><script>
-if('serviceWorker' in navigator && location.protocol!=='file:'){
-  const whatsNew=document.getElementById('whatsNewDialog');
-  let refreshing=false,reloadPending=false;
-  const reloadForUpdate=()=>{if(refreshing)return;refreshing=true;location.reload();};
-  if(navigator.serviceWorker.controller){
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(whatsNew.open){
-        if(!reloadPending){reloadPending=true;whatsNew.addEventListener('close',reloadForUpdate,{once:true});}
-      }else reloadForUpdate();
-    });
-  }
-  window.addEventListener('load',async()=>{
-    const offline=document.getElementById('offline');
-    try{
-      const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
-      await navigator.serviceWorker.ready;
-      offline.textContent='ScaleFlow · Offline ready';
-      try{await registration.update();}
-      catch(error){console.error('ScaleFlow update check failed',error);offline.textContent='ScaleFlow · Offline ready (update check failed)';}
-    }catch(error){console.error('ScaleFlow service worker registration failed',error);offline.textContent='ScaleFlow · Offline setup failed';}
-  });
-}
-</script></body></html>
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+        <meta name="theme-color" content="#153d49" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="ScaleFlow" />
+        <title>ScaleFlow · Music practice</title>
+        <link rel="manifest" href="manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="icon-180.png" />
+        <link rel="icon" href="icon-192.png" />
+        <link rel="stylesheet" href="style.css?v=1.36.7" />
+    </head>
+    <body>
+        <main id="app" data-version="1.36.7">
+            <header>
+                <div class="brand">
+                    <span class="mark">♫</span>
+                    <div>
+                        <h1>ScaleFlow</h1>
+                        <div id="heading">Flute · C major · 4/4 · Page · Play along</div>
+                    </div>
+                    <button id="help" aria-haspopup="dialog" aria-controls="guide">Help</button
+                    ><button id="settings" aria-controls="drawer" aria-expanded="false">⚙ Settings</button>
+                </div>
+                <div class="transport">
+                    <button id="start" class="primary">▶ Start</button>
+                    <div class="tempo">
+                        <label for="tempo">Tempo <strong id="bpm">100 BPM</strong></label>
+                        <div>
+                            <button id="slower" aria-label="Decrease tempo">−5</button
+                            ><input id="tempo" type="range" min="40" max="180" step="5" value="100" /><button
+                                id="faster"
+                                aria-label="Increase tempo"
+                            >
+                                +5
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="status">
+                    <div id="pageNav" role="group" aria-label="Browse pages">
+                        <button id="prevPage" aria-label="Previous page" title="Previous page" disabled>
+                            <span class="pageArrow" aria-hidden="true"></span></button
+                        ><button id="nextPage" aria-label="Next page" title="Next page">
+                            <span class="pageArrow" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                    <span id="position">Page 1 · Measure 1</span
+                    ><label id="musicPickerLabel" for="musicPicker" hidden
+                        ><span id="musicPickerTitle">Song</span
+                        ><select id="musicPicker"></select></label
+                    ><span id="status" aria-live="polite">Ready</span>
+                </div>
+            </header>
+            <section class="practice" id="practice">
+                <div id="paper" class="paper">
+                    <div id="stage">
+                        <svg
+                            id="score"
+                            role="img"
+                            aria-label="Generated sheet music"
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 400 300"
+                        ></svg
+                        ><span id="playbackCue" aria-hidden="true" hidden></span>
+                    </div>
+                </div>
+                <span id="countdown" aria-hidden="true" hidden></span>
+            </section>
+            <footer>
+                <button id="repeat" type="button" aria-pressed="false" aria-controls="score">↻ Repeat</button
+                ><button
+                    id="sectionsOpen"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-controls="sectionsDialog"
+                    aria-label="Save or load music sections"
+                >
+                    Save / Load</button
+                ><span id="offline">ScaleFlow · Practice anywhere</span
+                ><button id="edge" aria-controls="drawer" aria-expanded="false">SETTINGS</button>
+            </footer>
+            <div id="shade" aria-hidden="true"></div>
+            <aside id="drawer" inert aria-hidden="true" aria-label="Practice settings">
+                <div id="grip" class="grip"><i></i></div>
+                <div class="drawerTitle">
+                    <h2>Practice settings</h2>
+                    <label class="hintToggle"
+                        ><input type="checkbox" id="showHints" aria-controls="fields" />Hints</label
+                    ><button
+                        id="sectionToggle"
+                        type="button"
+                        aria-label="Collapse all sections"
+                        title="Collapse all sections"
+                        aria-controls="fields"
+                    >
+                        <span class="doubleChevron" aria-hidden="true"></span></button
+                    ><button id="close" aria-label="Close settings">✕ Close</button>
+                </div>
+                <div id="fields"></div>
+            </aside>
+        </main>
+        <dialog id="orientationDialog" aria-labelledby="orientationTitle" aria-describedby="orientationMessage">
+            <div class="orientationContent">
+                <div class="orientationPhone" aria-hidden="true"><span></span></div>
+                <h2 id="orientationTitle">Rotate your device</h2>
+                <p id="orientationMessage">
+                    Horizontal scroll mode requires landscape orientation. Rotate your device back to landscape to
+                    continue.
+                </p>
+                <button id="exitHorizontal" class="primary" type="button">Exit to Page mode</button>
+            </div>
+        </dialog>
+        <dialog id="guide" aria-labelledby="guideTitle">
+            <div class="guideBar">
+                <div>
+                    <h2 id="guideTitle">ScaleFlow help</h2>
+                    <small id="guideVersion" class="guideVersion"></small>
+                </div>
+                <form method="dialog"><button autofocus aria-label="Close help">Close</button></form>
+            </div>
+            <div class="guideTabs" role="tablist" aria-label="Help topics">
+                <button
+                    type="button"
+                    role="tab"
+                    id="practiceTab"
+                    aria-controls="practiceGuide"
+                    aria-selected="true"
+                >
+                    Practice guide
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    id="tabsTab"
+                    aria-controls="tabsGuide"
+                    aria-selected="false"
+                    tabindex="-1"
+                >
+                    Tabs
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    id="chordsTab"
+                    aria-controls="chordsGuide"
+                    aria-selected="false"
+                    tabindex="-1"
+                >
+                    Chords
+                </button>
+            </div>
+            <div id="practiceGuide" class="guideBody" tabindex="0" role="tabpanel" aria-labelledby="practiceTab">
+                <h3>Play your first exercise</h3>
+                <p>
+                    ScaleFlow generates music for you to sight-read. Follow the score and play along with the
+                    reference notes. ScaleFlow does not listen to or grade your playing.
+                </p>
+                <ol>
+                    <li>
+                        Choose your instrument at the top of Settings. Under <strong>Melody</strong>, choose a
+                        comfortable range and a familiar key.
+                    </li>
+                    <li>
+                        Under <strong>Rhythm</strong>, choose <strong>4/4</strong> and check only
+                        <strong>Quarter</strong>. For a fresh note on each beat, choose Intermediate and turn off
+                        Ties.
+                    </li>
+                    <li>
+                        Under <strong>Sound</strong>, choose <strong>Play along</strong> and turn on the metronome.
+                        Close Settings<span class="mobileTip">
+                            by swiping down on the handle at the top of the panel</span
+                        >.
+                    </li>
+                    <li>
+                        Set <strong>Tempo</strong> to 60 BPM and press <strong>Start</strong>. Count four beats
+                        with the clicks or countdown, then play one note per click. Count “1, 2, 3, 4” and repeat.
+                    </li>
+                </ol>
+                <p>
+                    Try eight measures. Then press <strong>Pause</strong>. When that feels comfortable, add eighth
+                    notes or increase the tempo by 5 BPM.
+                </p>
+                <h3>Play a song</h3>
+                <p>
+                    Choose <strong>Settings → Music source → Song library</strong>, then choose a melody and
+                    written key. Adjust the tempo and press Start. Guitar TAB is available at Intermediate and
+                    Expert. Songs repeat by default. Turn Repeat off to play once, or select fewer bars to practise
+                    a passage.
+                </p>
+                <p>
+                    Choose <strong>Generated exercises</strong> to return to your settings. Choose
+                    <strong>Saved passages</strong> for the selected passage or the most recently saved one. The
+                    dropdown above the score shows Song or Saved passage according to Music source. You can also
+                    load a passage from Save / Load.
+                </p>
+                <details>
+                    <summary>About the ten melodies</summary>
+                    <p>
+                        These offline studies use Alfred Moffat’s public-domain
+                        <a href="https://www.gutenberg.org/ebooks/61009" target="_blank" rel="noopener"
+                            >Our Old Nursery Rhymes</a
+                        >
+                        (Augener, 1911). Settings shows the source page. Some tunes, including Twinkle, differ from
+                        versions you may know.
+                    </p>
+                    <p>
+                        Play the melody alone. For easier counting, 2/4 becomes 4/4 and each 6/8 bar becomes two
+                        3/4 bars. Ties show dotted lengths and you hold the last note through short phrase-end
+                        rests.
+                    </p>
+                </details>
+                <h3>Explore the controls</h3>
+                <details>
+                    <summary>Playback and Settings</summary>
+                    <p>
+                        <strong>Start</strong> and <strong>Resume</strong> count you in with one measure at the
+                        selected tempo. At Intermediate or Expert, use <strong>Sound → Count-in</strong> to choose
+                        sound, a visible countdown or both. Come in on the beat after the last click or the number
+                        1. The clicks stop unless the metronome is on.
+                    </p>
+                    <p>
+                        <strong>Pause</strong> holds your place. <strong>Resume</strong> continues the same
+                        exercise. Opening Help pauses playback too. Music keeps generating until you pause.
+                    </p>
+                    <p>
+                        <strong>BPM</strong> means beats per minute. Use the slider or the ±5 buttons to change
+                        speed without changing the notes. A sounding note may briefly break. The status line shows
+                        the current page or system, measure and beat.
+                    </p>
+                    <p class="mobileTip">
+                        Tap <strong>SETTINGS</strong> at the bottom. To close it, swipe down on the short handle at
+                        the top of the panel, even when holding your phone sideways.
+                    </p>
+                    <p class="desktopTip">
+                        Use <strong>Settings</strong> at the top. To dismiss the panel, use <strong>Close</strong>,
+                        press Escape or click outside it.
+                    </p>
+                    <p>
+                        <strong>Settings level</strong> controls how many options you see. Beginner shows the
+                        basics. Intermediate adds options such as clef, guitar TAB, strumming and sixteenth notes.
+                        Expert adds custom chords, placement, spacing and audio sync. Hidden settings stay active.
+                        Switching levels keeps your current music.
+                    </p>
+                    <p>
+                        Choose a level above Instrument or use <strong>Show more settings</strong> at the bottom.
+                        ScaleFlow remembers your choice on this device.
+                    </p>
+                    <p>
+                        <strong>Hints</strong> starts on for Beginner and off for Intermediate and Expert. Use the
+                        Settings header to show or hide explanations. Your choice is saved separately for each
+                        level in this browser.
+                    </p>
+                    <p>
+                        Tap a section heading to open or close it. Closed sections summarize your choices. The
+                        double chevron collapses all visible sections or expands them when all are closed. Some
+                        controls become available only when a related option is selected.
+                    </p>
+                </details>
+                <details>
+                    <summary>Go back to earlier music</summary>
+                    <p>
+                        In Page mode, swipe right across the score for the previous page or left for the next. You
+                        can also use the arrows above the music or the Page Up and Page Down keys.
+                    </p>
+                    <p>
+                        Turning a page by hand pauses playback at its first measure. Press
+                        <strong>Resume</strong> to play from there, or choose <strong>Repeat</strong> and drag
+                        across the passage you want to practice.
+                    </p>
+                    <p>
+                        Turning a page manually switches Repeat off. Turn it back on to recall the passage saved on
+                        that page or select a new one. While Repeat is on, drag across bars to select them. Use the
+                        arrows or swipe from a blank area to turn the page.
+                    </p>
+                    <p>
+                        The original notes stay available throughout this exercise. Changing screen size can move
+                        measures between pages. Starting a new session or reloading starts a new history.
+                    </p>
+                </details>
+                <details>
+                    <summary>Repeat a passage</summary>
+                    <p>
+                        Choose <strong>↻ Repeat</strong> below the music. Playback pauses so you can select a
+                        passage. Drag your finger or mouse from the first bar to the last, across lines if needed.
+                        Tap a single bar to repeat just that bar.
+                    </p>
+                    <p>
+                        The double barlines and inward-facing dots mark the beginning and end of the highlighted
+                        passage. Press <strong>Start</strong>. After one count-in, the same notes and rests repeat
+                        until you turn Repeat off. Pause to select a different passage. With the score focused, use
+                        the arrow keys to pick a bar and Shift + arrow to extend the selection.
+                    </p>
+                    <p>
+                        Choose the highlighted Repeat button again to return to normal playback and note tapping.
+                        Each page remembers its own passage. Starting a new session clears all selections.
+                    </p>
+                    <p>
+                        To keep a passage, select its bars with Repeat, then choose
+                        <strong>Save / Load</strong> below the score. Enter a name and select
+                        <strong>Save selected bars</strong>. Saved passages stay in this browser. Choose one under
+                        <strong>Saved passages</strong> and select <strong>Load selected</strong> to reopen the
+                        exact bars as a standalone score. Loaded sections repeat until you turn Repeat off.
+                    </p>
+                </details>
+                <details>
+                    <summary>Reading the score</summary>
+                    <p>
+                        Read from left to right, then move to the next line. A <strong>measure</strong> (bar) is a
+                        group of beats. Vertical barlines separate measures. A <strong>system</strong> is one line
+                        of music.
+                    </p>
+                    <p>
+                        Higher positions on the five lines and spaces mean higher notes. The clef identifies the
+                        pitches. Short extra lines extend the staff. Turn on
+                        <strong>Notation → Below the staff → Note names</strong> for a guide. In C4, the 4
+                        identifies the octave.
+                    </p>
+                    <p>
+                        Under <strong>Notation → Theme</strong>, choose Classic or Grayscale. Both highlight the
+                        current note or rest in red. Tapping a note also highlights it. On Resume, a marker shows
+                        your position and fades during the count-in. In Horizontal scroll mode, follow the
+                        <strong>PLAY</strong> marker.
+                    </p>
+                    <p>
+                        A hollow oval without a stem near the start of a bar is a <strong>whole note</strong>. Hold
+                        it for four beats. A centered black rectangle hanging below the second line from the top is
+                        a <strong>whole-bar rest</strong>. Stay silent and count every beat of that measure.
+                    </p>
+                </details>
+                <details>
+                    <summary>Display modes</summary>
+                    <p>
+                        <strong>Page mode</strong> shows several lines together. Choose measures per system and
+                        systems per page. <strong>Fill available height</strong> fits complete lines into the
+                        space, including more than five when possible.
+                    </p>
+                    <p>
+                        <strong>Larger notation</strong> makes the music bigger when space allows. In Page mode
+                        your counts become maximums, so fewer measures or lines may appear. Turn it off to use your
+                        original counts again.
+                    </p>
+                    <p>
+                        <strong>Continuous</strong> follows the music smoothly.
+                        <strong>Vertical Shuffle</strong> moves in steps. Both modes keep the current system and
+                        the next one visible, reducing the notation size when necessary. In both modes, enable
+                        Whole in 4/4 or whole-bar rests under Rhythm to give the score time to catch up. New melody
+                        measures can include extra whole notes or rests, so rests may occur more often than the
+                        selected percentage. Play or count through the full measure as the next system moves toward
+                        the upper third of the score. Existing measures and scheduled chords stay intact.
+                        Intelligent scroll also uses held chords in Vertical Shuffle. In Settings, adjust Vertical
+                        Shuffle time from 2 to 15 seconds. Preview shuffle closes Settings to show the movement
+                        without starting playback. In either vertical mode, scrolling backward during playback
+                        moves the playhead to the first bar of the top visible system. While paused, hover a bar on
+                        desktop to highlight it, then double-click to make it current; on mobile, double-tap a bar.
+                        Selecting a bar in Repeat mode has the same effect. Selection keeps the current scroll
+                        position; playback resumes from that bar and then follows the normal scroll behavior.
+                    </p>
+                    <p>
+                        <strong>Horizontal scroll mode</strong> follows one infinite system continuously from right
+                        to left past the marker. You can select it in portrait, then close Settings and rotate to
+                        landscape when prompted.
+                    </p>
+                    <p>
+                        Measures per system is shared by Page and all vertical modes. Systems per page applies only
+                        to Page mode. If you rotate to portrait while Horizontal scroll mode is active, a prompt
+                        will ask you to rotate back to landscape or exit to Page mode.
+                    </p>
+                    <p>
+                        Page changes are instant. With Proportional spacing, the shortest enabled note sets the
+                        space needed per beat. Use Horizontal spacing to adjust all measures together. Choose 30%
+                        for the most compact layout. Horizontal scroll mode always moves continuously through its
+                        infinite system.
+                    </p>
+                    <p>
+                        Turn on <strong>Enlarge highlighted notes</strong> to make highlighted noteheads larger
+                        during playback or when you tap a note. Under <strong>Below the staff</strong>, choose Off,
+                        Note names or Rhythm counts. Note names can include octaves. Rhythm counts restart at 1 in
+                        each measure. A label of 2–3 means to hold the note through beats 2 and 3. Count through
+                        rests without playing.
+                    </p>
+                </details>
+                <details>
+                    <summary>Instrument and practice settings</summary>
+                    <p>
+                        An instrument preset sets the clef, written range, reference pitch and sound. Choose
+                        <strong>Grand staff</strong> under Clef for one melody across two staves. Notes below
+                        middle C appear on bass, and middle C and higher appear on treble. Set a range spanning C4
+                        to practice both. Piano is the default sample sound; choose
+                        <strong>Synthesized</strong> for simple tones. Choose <strong>Custom</strong> to set
+                        instrument details yourself. The written range limits the notes you see.
+                        <strong>Reference pitch</strong> changes what you hear. For example, a B♭ clarinet’s
+                        written C sounds a concert B♭.
+                    </p>
+                    <p>
+                        Under <strong>Melody</strong>, the key signature sets sharps (♯) and flats (♭). A sharp
+                        raises a pitch a half step, a flat lowers it and a natural (♮) cancels an alteration.
+                        Choose <strong>Chromatic</strong> for half steps, or enable outside accidentals and set
+                        their frequency in a major key.
+                    </p>
+                    <p>
+                        Choose a practice pattern to play ascending or descending scales, go continuously up and
+                        down, or try steps that change direction at random. Choose random notes and intervals to
+                        practice larger jumps.
+                    </p>
+                </details>
+                <details>
+                    <summary>Rhythm, counting and rests</summary>
+                    <p>
+                        In 2/4, 3/4 and 4/4, a quarter note gets one beat. The top number tells you how many beats
+                        to count per measure.
+                    </p>
+                    <dl>
+                        <dt>Whole</dt>
+                        <dd>4 beats</dd>
+                        <dt>Half</dt>
+                        <dd>2 beats</dd>
+                        <dt>Quarter</dt>
+                        <dd>1 beat</dd>
+                        <dt>Eighth</dt>
+                        <dd>2 per beat · “1 and”</dd>
+                        <dt>Sixteenth</dt>
+                        <dd>4 per beat · “1 e and a”</dd>
+                    </dl>
+                    <p>
+                        Select the note lengths you want to practice. <strong>Select all</strong> includes every
+                        available length. ScaleFlow adds quarters if needed to fill a measure.
+                    </p>
+                    <p>
+                        <strong>Whole-bar rests</strong> sets the chance of a silent measure after the first one.
+                        At 25%, expect about one in four over time. The metronome keeps counting through rests. In
+                        3/4, count three beats before coming back in.
+                    </p>
+                </details>
+                <details>
+                    <summary>Engraving, beams, ties and slurs</summary>
+                    <p>
+                        <strong>Traditional</strong> gives busier measures more space.
+                        <strong>Equal measures</strong> uses the same width for each bar. In Page mode, Equal
+                        measures and Proportional align barlines across the page. With Larger notation, the busiest
+                        system can reduce the number of measures on every line.
+                        <strong>Proportional</strong> spaces notes according to their timing.
+                    </p>
+                    <p>
+                        <strong>Beams</strong> group short notes so you can see the beat. A
+                        <strong>tie</strong> connects two notes of the same pitch. Hold through both without
+                        starting the second note again. A <strong>slur</strong> connects different notes. Change
+                        pitch smoothly in one connected phrase. Piano and Piano-like sounds keep a separate attack
+                        for each pitch under a slur. ScaleFlow generates both markings within a measure.
+                    </p>
+                </details>
+                <details>
+                    <summary>Audio, metronome and timing</summary>
+                    <p><strong>Play along</strong> sounds the written part as you play.</p>
+                    <p>
+                        <strong>On demand</strong> lets you tap a note or use <strong>Hear next</strong> without
+                        automatic reference notes. <strong>Silent</strong> turns off reference notes. The metronome
+                        has its own switch. Set Volume to zero to mute everything, including the count-in.
+                    </p>
+                    <p>
+                        Choose a sampled or synthesized reference sound and set the volume.
+                        <strong>Accent first beat</strong> makes the first click of each bar stand out. Reference
+                        tones use A = 440 Hz.
+                    </p>
+                    <p><strong>When to adjust Sync</strong></p>
+                    <p>In <strong>Play along</strong>, each note should start as it becomes highlighted.</p>
+                    <p>
+                        Your device, headphones or earbuds can introduce a delay, especially over Bluetooth. If the
+                        timing feels off, try <strong>Play along</strong> at a slow tempo, such as 60 BPM. Watch
+                        the highlight and listen for the start of each note.
+                    </p>
+                    <p>
+                        Open <strong>Sound → Audio sync</strong> while the music plays. If the sound is late, move
+                        the slider left to play it earlier. If the sound is early, move it right to play it later.
+                        Fine-tune in 5 millisecond (ms) steps. <strong>Zero</strong> removes the adjustment.
+                    </p>
+                    <p>
+                        Return to your preferred audio mode and tempo. Check Sync again if you switch devices,
+                        headphones or speakers.
+                    </p>
+                </details>
+                <details>
+                    <summary>Sessions, saved settings and offline use</summary>
+                    <p>
+                        <strong>Exercise → Start New Session</strong> stops playback and starts fresh music at
+                        measure 1. It clears page history and saved repeats while keeping your settings. Changing
+                        pitch or rhythm settings can also generate fresh music. Tempo and display changes keep the
+                        notes.
+                    </p>
+                    <p>
+                        ScaleFlow saves your preferences, expanded Settings sections and named music sections in
+                        this browser when local storage is available. Reloading creates a new exercise; choose
+                        <strong>Save / Load</strong> below the score to reopen a saved section. No account or
+                        microphone is required.
+                    </p>
+                    <p>
+                        Open ScaleFlow online and wait for <strong>Offline ready</strong> before disconnecting. On
+                        iPhone, use Safari’s Share menu to add ScaleFlow to your Home Screen. Launch it from the
+                        new icon once while online to prepare it for offline use.
+                    </p>
+                </details>
+                <details>
+                    <summary>Full version history</summary>
+                    <div id="versionHistory"></div>
+                </details>
+            </div>
+            <div id="tabsGuide" class="guideBody" tabindex="0" role="tabpanel" aria-labelledby="tabsTab" hidden>
+                <h3>Reading guitar tablature (TAB)</h3>
+                <p>
+                    Choose a guitar in <strong>Settings → Instrument</strong>. Under
+                    <strong>Practice mode</strong>, choose <strong>Single notes</strong> or
+                    <strong>Mixed notes and chords</strong>.
+                </p>
+                <p>
+                    Start with <strong>TAB with standard notation</strong> and frets 0–4. Read each number on its
+                    string, with high E on top and low E on the bottom. A zero means play the open string. For
+                    example, 3 on the bottom line means play the low E string at the third fret.
+                </p>
+                <p>
+                    Read from left to right. Numbers stacked vertically form a chord. Play the numbered strings
+                    together and skip blank strings.
+                </p>
+                <h3>Notation and fret range</h3>
+                <p>
+                    Choose <strong>TAB only</strong> to see rhythm symbols above the strings, or
+                    <strong>Standard</strong> to hide TAB. Switching notation keeps your exercise. Changing fret
+                    limits generates a new one. Use <strong>Full fretboard</strong> with
+                    <strong>Chromatic</strong> to practice every position. <strong>Lowest fret</strong> favors open
+                    strings when allowed.
+                </p>
+                <h3>Full fretboard study</h3>
+                <p>
+                    The fretboard studies use movable three-note shapes, including Bm and G/D. The app currently
+                    offers 17 open guitar chords for practice. See the Chords tab for the full list and why these
+                    shapes were chosen.
+                </p>
+                <p>
+                    <a href="docs/full-fretboard.html" target="_blank" rel="noopener"
+                        >Open the full fretboard study</a
+                    >
+                    or <a href="docs/full-fretboard.pdf" target="_blank" rel="noopener">view the printable PDF</a>.
+                    Practice frets 0–19 on all six strings. Play four single notes, then play the three stacked TAB
+                    numbers together.
+                </p>
+                <p>
+                    <a href="docs/full-fretboard.html#tab" target="_blank" rel="noopener"
+                        >TAB only with beat counts</a
+                    >
+                    · <a href="docs/full-fretboard-tab.pdf" target="_blank" rel="noopener">Printable TAB PDF</a>
+                </p>
+                <details>
+                    <summary>Try A minor pentatonic</summary>
+                    <p>
+                        For an A minor pentatonic exercise, choose <strong>Position-based</strong> and frets 5–8.
+                        Under Practice, choose <strong>Minor pentatonic</strong>, <strong>A minor</strong> and
+                        <strong>Ascending scales</strong>. Choose quarter notes and turn off ties, rests and extra
+                        accidentals for two notes per string.
+                    </p>
+                </details>
+                <details>
+                    <summary>Guitar sounds and tuning</summary>
+                    <p>
+                        In <strong>Settings → Instrument</strong>, choose Acoustic guitar, Classical guitar or
+                        Electric guitar (clean). Under <strong>Sound source</strong>, choose Sampled instrument for
+                        steel strings, nylon strings or clean electric guitar, respectively. Synthesized provides
+                        an alternative plucked tone. Standard tuning runs from low E2 to high E4. Guitar sounds one
+                        octave below the written treble notes.
+                    </p>
+                </details>
+            </div>
+            <div
+                id="chordsGuide"
+                class="guideBody"
+                tabindex="0"
+                role="tabpanel"
+                aria-labelledby="chordsTab"
+                hidden
+            >
+                <h3>Piano chords</h3>
+                <p>
+                    Under <strong>Settings → Instrument</strong>, choose <strong>Piano</strong> and set
+                    <strong>Practice mode</strong> to <strong>Chords</strong>. Start with C major and press C, E
+                    and G together. The lowest note is the root. For C minor, lower E to E♭.
+                </p>
+                <p>
+                    Choose a single triad, all major or minor triads, or all 24. Use
+                    <strong>Change chords</strong> to set the pace. In 3/4, Every two beats gives a two-beat chord
+                    followed by a one-beat chord.
+                </p>
+                <p>
+                    Treble and bass use different registers. Grand staff keeps each chord together on one staff.
+                    Chords sound at concert pitch. Choose <strong>Sound → Sampled instrument</strong> to hear the
+                    piano, or tap a stack to hear it on demand.
+                </p>
+                <h3>Mixed piano practice</h3>
+                <p>
+                    Set <strong>Practice mode</strong> to <strong>Mixed notes and chords</strong>. Choose your
+                    melody key and pattern under <strong>Melody</strong>. Choose your chords separately under
+                    <strong>Chords</strong>. The note range applies to the melody.
+                </p>
+                <p>
+                    Try 4/4 with quarter notes. Choose <strong>Every measure</strong>, <strong>2</strong> chords,
+                    <strong>End of measure</strong> and <strong>One beat</strong>. Play single notes on beats 1 and
+                    2, then a triad on beat 3 and another on beat 4. Set <strong>Measures with chords</strong> to
+                    50% to try this every other bar.
+                </p>
+                <h3>Guitar chords</h3>
+                <p>
+                    <strong>ScaleFlow currently supports 17 open guitar chords</strong> in Chords and Mixed
+                    practice, at every settings level. These common shapes let you practice changes near the nut
+                    without needing a full barre. Each chord has one fingering so the diagram, TAB and playback
+                    agree. Future versions will likely add more chords.
+                </p>
+                <p>
+                    <a href="docs/full-chords.pdf" target="_blank" rel="noopener"
+                        >All 17 open guitar chords (printable PDF)</a
+                    >
+                    · One page with finger positions, string notes and a diagram key.
+                </p>
+                <p>
+                    A chord combines several notes. In <strong>Am</strong> (A minor), you play A, C and E. Stacked
+                    notes on the staff sound together.
+                </p>
+                <p>
+                    Choose a guitar under <strong>Settings → Instrument</strong>. Use <strong>Chords</strong> to
+                    practice chord changes or <strong>Mixed notes and chords</strong> to add chords to a melody.
+                </p>
+                <h3>Adding chords to a melody</h3>
+                <p>
+                    <strong>Measures with chords</strong> controls how often a chord appears. At 25%, measures 4,
+                    8, 12 and so on get chords. At 50%, every second measure gets chords.
+                </p>
+                <p>
+                    <strong>Chords per selected measure</strong> sets how many chords to play in those measures, up
+                    to one per beat. In 4/4, choose 2, One beat and End of measure to play two single notes
+                    followed by two chords when using quarter notes. Random can separate the chords. Durations that
+                    won’t fit are disabled.
+                </p>
+                <p>
+                    <strong>Placement</strong> controls where the chord starts. Here’s a 4/4 measure with quarter
+                    notes and a one-beat Am chord.
+                </p>
+                <table class="beatExample" aria-label="Chord placement in four beats">
+                    <thead>
+                        <tr>
+                            <th scope="col">Placement</th>
+                            <th scope="col">1</th>
+                            <th scope="col">2</th>
+                            <th scope="col">3</th>
+                            <th scope="col">4</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Start</th>
+                            <td><strong>Am</strong></td>
+                            <td>Note</td>
+                            <td>Note</td>
+                            <td>Note</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">End</th>
+                            <td>Note</td>
+                            <td>Note</td>
+                            <td>Note</td>
+                            <td><strong>Am</strong></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Random</th>
+                            <td>Note</td>
+                            <td><strong>Am</strong></td>
+                            <td>Note</td>
+                            <td>Note</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>Random can land on any available beat. Beat 2 is one example.</p>
+                <p>
+                    <strong>Duration</strong> controls how long the chord lasts. Choose
+                    <strong>Two beats</strong> with <strong>End of measure</strong> to hold Am on beats 3 and 4.
+                    <strong>Follow rhythm</strong> keeps each chord for at least one beat, even with eighth or
+                    sixteenth notes in the melody. With <strong>Whole measure</strong>, placement has no effect.
+                </p>
+                <details>
+                    <summary>Reading diagrams and choosing chords</summary>
+                    <p>
+                        Under <strong>Settings → Instrument</strong>, choose a guitar, then set
+                        <strong>Practice mode</strong> to <strong>Chords</strong>. Tap a diagram to hear the
+                        selected playing pattern.
+                    </p>
+                    <p>
+                        Choose <strong>By key</strong> for three difficulty levels,
+                        <strong>Choose chords</strong> to build a set or <strong>Progression</strong> for a fixed
+                        sequence. You can also practice one chord or all 17. Shuffle plays every selected chord
+                        before repeating the set.
+                    </p>
+                    <p>
+                        Set <strong>Change chords</strong> to every measure, every two beats or every beat. In 3/4,
+                        the two-beat option changes on beats 1 and 3. The last chord lasts one beat.
+                    </p>
+                    <p>
+                        Read the strings from low E on the left to high E on the right. The thick line is the nut.
+                        Each space below it is a fret. A circle means play the open string. Skip strings marked ×.
+                        Finger numbers run from 1 (index) to 4 (little finger). For Dm7, use your index finger
+                        across the two strings marked 1.
+                    </p>
+                    <p>
+                        Try one chord per measure in 4/4 at 60 BPM for four seconds per chord. Use
+                        <strong>Repeat</strong> to loop a change and <strong>Save / Load</strong> to keep it.
+                        Switch to <strong>Single notes</strong> to return to notation and TAB.
+                    </p>
+                </details>
+                <details>
+                    <summary>Strumming and arpeggios</summary>
+                    <p>
+                        In guitar <strong>Chords</strong> mode, choose a <strong>Playing pattern</strong> under
+                        Chords. Start with Am, 4/4 and one chord per measure. Tap its diagram to listen. Press
+                        Start to follow the moving highlight.
+                    </p>
+                    <p>
+                        For a four-beat chord, whole notes give one downstroke, half notes give two and quarter
+                        notes give four. Eighth notes alternate down and up twice per beat. For
+                        <strong>Strum · sixteenth notes</strong>, count 1 e &amp; a, 2 e &amp; a and play ↓ ↑ ↓ ↑
+                        each beat. For other patterns, count 1 &amp; 2 &amp; 3 &amp; 4 &amp;. Strum from low to
+                        high on ↓ and high to low on ↑. Let the strings ring on a dash. A new chord always starts
+                        with a downstroke in strumming patterns.
+                    </p>
+                    <p>
+                        For arpeggios, pick one numbered string at a time. String 6 is low E and string 1 is high
+                        E. Skip muted strings. You can change patterns without changing the chord sequence.
+                    </p>
+                </details>
+                <details>
+                    <summary>Try a scale followed by a chord</summary>
+                    <p>
+                        Choose a guitar under <strong>Settings → Instrument</strong>, then select
+                        <strong>Mixed notes and chords</strong>. Choose the share of measures that include a chord,
+                        its placement and its duration. <strong>Follow rhythm</strong> groups short notes into
+                        whole beats for chord changes.
+                    </p>
+                    <p>
+                        Choose a single chord, a set or a progression. Chord changes advance only when you reach a
+                        chord. Fret limits apply to the melody. Choose <strong>Chord playback</strong> for
+                        simultaneous notes or strumming from whole through sixteenth notes. Turn on
+                        <strong>Show chord diagrams</strong> for finger positions above the score. Chord names stay
+                        just above the staff or TAB, aligned with the notes. With strumming selected, follow the
+                        arrows below each diagram. ↓ means down, ↑ means up and a dash means let the strings ring.
+                        The current step lights up during playback or when you tap the diagram.
+                    </p>
+                    <p>
+                        For three measures of A minor pentatonic followed by Am, choose <strong>25%</strong>,
+                        <strong>Whole measure</strong>, <strong>Am</strong> and position-based frets 5–8. Under
+                        Practice, choose Minor pentatonic, A minor and Ascending scales. Use 4/4, quarter notes
+                        only and four measures per system. Turn off rests, ties and extra accidentals.
+                    </p>
+                </details>
+            </div>
+        </dialog>
+        <dialog id="whatsNewDialog" aria-labelledby="whatsNewTitle">
+            <div class="guideBar">
+                <h2 id="whatsNewTitle">What’s new in ScaleFlow</h2>
+                <form method="dialog"><button autofocus>Continue</button></form>
+            </div>
+            <div class="guideBody">
+                <p id="updateIntro"></p>
+                <div id="updateNotes"></div>
+                <div id="welcomeHighlights" hidden>
+                    <p>
+                        Practice sight-reading at your own pace. Choose an instrument and range in Settings, then
+                        press Start.
+                    </p>
+                    <ul>
+                        <li>Choose a single clef or play across both staves with Grand staff.</li>
+                        <li>Show note names or rhythm counts below the staff.</li>
+                        <li>Use clicks, a visible countdown or both to count you in.</li>
+                    </ul>
+                    <p>Open Help for a first exercise and the full version history.</p>
+                </div>
+            </div>
+        </dialog>
+        <dialog id="sectionsDialog" aria-labelledby="sectionsTitle">
+            <div class="guideBar">
+                <h2 id="sectionsTitle">Save or load music sections</h2>
+                <form method="dialog"><button autofocus aria-label="Close saved sections">Close</button></form>
+            </div>
+            <div class="guideBody">
+                <p>
+                    Select bars with <strong>Repeat</strong> on the main score, then save them by name. Saved
+                    passages stay in this browser and reopen as standalone scores.
+                </p>
+                <label for="savedSectionName">Passage name</label>
+                <input id="savedSectionName" type="text" maxlength="60" placeholder="Name this passage" />
+                <button id="saveSection" type="button" disabled>Save selected bars</button>
+                <label for="savedSection">Saved passages</label>
+                <select id="savedSection">
+                    <option value="">No saved passages</option>
+                </select>
+                <div class="grid2">
+                    <button id="loadSection" type="button" disabled>Load selected</button>
+                    <button id="deleteSection" type="button" disabled>Delete selected</button>
+                </div>
+                <p id="savedSectionStatus" role="status">Select bars with Repeat, then save them here.</p>
+            </div>
+        </dialog>
+        <script src="songs.js?v=1.36.7"></script>
+        <script src="app.js?v=1.36.7"></script>
+        <script>
+            if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+                const whatsNew = document.getElementById('whatsNewDialog');
+                let refreshing = false,
+                    reloadPending = false;
+                const reloadForUpdate = () => {
+                    if (refreshing) return;
+                    refreshing = true;
+                    location.reload();
+                };
+                if (navigator.serviceWorker.controller) {
+                    navigator.serviceWorker.addEventListener('controllerchange', () => {
+                        if (whatsNew.open) {
+                            if (!reloadPending) {
+                                reloadPending = true;
+                                whatsNew.addEventListener('close', reloadForUpdate, { once: true });
+                            }
+                        } else reloadForUpdate();
+                    });
+                }
+                window.addEventListener('load', async () => {
+                    const offline = document.getElementById('offline');
+                    try {
+                        const registration = await navigator.serviceWorker.register('./sw.js', {
+                            updateViaCache: 'none',
+                        });
+                        await navigator.serviceWorker.ready;
+                        offline.textContent = 'ScaleFlow · Offline ready';
+                        try {
+                            await registration.update();
+                        } catch (error) {
+                            console.error('ScaleFlow update check failed', error);
+                            offline.textContent = 'ScaleFlow · Offline ready (update check failed)';
+                        }
+                    } catch (error) {
+                        console.error('ScaleFlow service worker registration failed', error);
+                        offline.textContent = 'ScaleFlow · Offline setup failed';
+                    }
+                });
+            }
+        </script>
+    </body>
+</html>

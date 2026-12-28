@@ -8,11 +8,11 @@ const section = (start, end) => app.slice(app.indexOf(start), app.indexOf(end, a
 const settings = { clef: 'grand', key: 'G', range: '21,35', scoreLabels: 'names' };
 const { drawStaves, pitchY, metrics, drawBar, prefixWidth } = vm.runInNewContext(
     section('const grandStaff =', 'let ctx =') +
-    section('const glyph =', 'const enlargement =') +
-    '({ drawStaves, pitchY, metrics, drawBar, prefixWidth })',
-    { guitar: () => false, v: id => settings[id], sigs: { G: 1, D: 2 }, M: 4, active: 0 }
+        section('const glyph =', 'const enlargement =') +
+        '({ drawStaves, pitchY, metrics, drawBar, prefixWidth })',
+    { guitar: () => false, v: (id) => settings[id], sigs: { G: 1, D: 2 }, M: 4, active: 0 }
 );
-const y = d => pitchY({ p: { d } }, 100);
+const y = (d) => pitchY({ p: { d } }, 100);
 const staff = () => drawStaves(500, 100, true, true, false);
 assert.match(staff(), /\uE050/);
 assert.match(staff(), /\uE062/);
@@ -25,7 +25,7 @@ assert.equal(y(18), 208); // G2 on the bottom bass line
 assert.ok(metrics().H > y(18));
 settings.key = 'D';
 assert.match(staff(), /M16 52L16 208/);
-assert.equal(staff().split("translate(6 ").length - 1, 2);
+assert.equal(staff().split('translate(6 ').length - 1, 2);
 assert.match(staff(), /^<g transform="translate\(10 0\)">/);
 assert.equal(prefixWidth(false), 129);
 assert.equal(prefixWidth(), 147);

@@ -8,21 +8,37 @@ const shuffles = [];
 const state = {
     scrollHoldsEnabled: () => false,
     measuresPerSystem: () => state.n('barsper'),
-    enabled: true, verticalShuffleTarget: null, verticalShuffleAnimation: 0,
-    c: () => state.enabled, measure: () => state.events[0].measure,
-    scrollVerticalShuffleSystem: system => shuffles.push(system),
-    M: 4, n: () => 2, verticalRowHeight: () => 100, verticalStartSystem: 0,
-    verticalWindowStep: 8, verticalRenderedRows: 24, paper: { scrollTop: 0, clientHeight: 300 },
-    events: [], active: 0, loop: null, loadedSection: null, smartFollow: null,
-    verticalLastScrollTop: 0, maximumVerticalStart: () => Infinity, draw: () => {}
+    enabled: true,
+    verticalShuffleTarget: null,
+    verticalShuffleAnimation: 0,
+    c: () => state.enabled,
+    measure: () => state.events[0].measure,
+    scrollVerticalShuffleSystem: (system) => shuffles.push(system),
+    M: 4,
+    n: () => 2,
+    verticalRowHeight: () => 100,
+    verticalStartSystem: 0,
+    verticalWindowStep: 8,
+    verticalRenderedRows: 24,
+    paper: { scrollTop: 0, clientHeight: 300 },
+    events: [],
+    active: 0,
+    loop: null,
+    loadedSection: null,
+    smartFollow: null,
+    verticalLastScrollTop: 0,
+    maximumVerticalStart: () => Infinity,
+    draw: () => {},
 };
 const follow = vm.runInNewContext(
     app.slice(app.indexOf('function smartScrollProgress('), app.indexOf('function followVerticalPlayback(')) +
-    app.slice(app.indexOf('function followVerticalShuffle('), app.indexOf('function apply(data)')) +
-    '; followVerticalShuffle', state);
+        app.slice(app.indexOf('function followVerticalShuffle('), app.indexOf('function apply(data)')) +
+        '; followVerticalShuffle',
+    state
+);
 const chordProgress = vm.runInNewContext('smartScrollProgress', state);
-assert.equal(chordProgress({chord: 'G', local: 0, b: 0, d: 2}, 1), null);
-assert.equal(chordProgress({chord: 'D', local: 2, b: 2, d: 2}, 3.9), 1);
+assert.equal(chordProgress({ chord: 'G', local: 0, b: 0, d: 2 }, 1), null);
+assert.equal(chordProgress({ chord: 'D', local: 2, b: 2, d: 2 }, 3.9), 1);
 function scroll(measure, elapsed, rest = false, d = state.M, local = 0) {
     const b = measure * state.M + local;
     if (state.events[0]?.b !== b) state.events[0] = { measure, b, d, local, rest };

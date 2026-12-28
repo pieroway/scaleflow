@@ -8,14 +8,15 @@ const start = app.indexOf('    function ghostKeyEnabled(');
 const end = app.indexOf('    function name(', start);
 assert(start >= 0 && end > start);
 
-let key = 'G', checked = true;
+let key = 'G',
+    checked = true;
 const { ghostKeyEnabled, writtenAccidental, showKeySignature } = vm.runInNewContext(
     `${app.slice(start, end)}; ({ ghostKeyEnabled, writtenAccidental, showKeySignature })`,
     {
         c: () => checked,
         v: () => key,
-        keyAcc: d => key === 'G' && d === 3 ? 1 : 0,
-        sym: accidental => accidental === 1 ? '♯' : accidental === -1 ? '♭' : '♮'
+        keyAcc: (d) => (key === 'G' && d === 3 ? 1 : 0),
+        sym: (accidental) => (accidental === 1 ? '♯' : accidental === -1 ? '♭' : '♮'),
     }
 );
 
