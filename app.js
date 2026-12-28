@@ -283,7 +283,7 @@
             '<p class="settingHint" id="guitarAudio">Sampled guitars use steel strings, nylon strings or clean electric guitar. Synthesized guitars use a plucked tone.</p></div>' +
             '<h4>Keeping time</h4>' + select('countInMode', 'Count-in', [['sound', 'Sound only'], ['visual', 'Visible countdown only'], ['both', 'Sound and visible countdown']], 'both') +
             grid(check('metro', 'Metronome'), check('accent', 'Accent first beat', true)) +
-            '<details id="syncSettings" open><summary>Audio sync</summary><div class="fields"><p class="settingHint">Adjust timing if Bluetooth audio lags behind the highlighted note.</p>' +
+            '<details id="syncSettings" open><summary>Audio sync<span class="chevron" aria-hidden="true"></span></summary><div class="fields"><p class="settingHint">Adjust timing if Bluetooth audio lags behind the highlighted note.</p>' +
             slider('sync', 'Timing adjustment', -300, 300, 5, -125, '−125 ms') + grid(button('earlier', '−5 ms'), button('later', '+5 ms')) + button('zero', 'Zero') + '</div></details>']
     ];
     $('fields').innerHTML = setup + groups.map(([title, html]) => `
@@ -2889,6 +2889,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.6', 'Settings chevrons point down to expand and up to collapse, including Audio sync. They rotate briefly unless you prefer reduced motion.'],
         ['1.34.5', 'Turn on Hints in the Settings header to see explanations beside the controls. ScaleFlow remembers your choice.'],
         ['1.34.4', 'Help and the printable guitar guides explain which 17 open chords you can practice and how they differ from the movable triads in the fretboard studies.'],
         ['1.34.3', 'Start and Resume now position and highlight the current note before the count-in begins.'],

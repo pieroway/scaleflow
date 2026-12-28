@@ -24,6 +24,14 @@
 .sectionHeader small{display:block;margin-top:3px;font-size:13px;font-weight:400;line-height:1.35;white-space:normal}
 .sectionHeader[aria-expanded=true] small{display:none}
 #syncSettings summary{cursor:pointer;padding-bottom:8px}
+#syncSettings summary{display:flex;align-items:center;justify-content:space-between;list-style:none}
+#syncSettings summary::-webkit-details-marker{display:none}
+#drawer .chevron{margin:0 3px 0 0;flex:none;transform:rotate(45deg) translate(-1.5px,-1.5px)}
+#drawer .sectionHeader[aria-expanded=true] .chevron,#syncSettings[open] .chevron{transform:rotate(225deg) translate(-1.5px,-1.5px)}
+#drawer .doubleChevron{transform:rotate(0deg) translateY(-3px)}
+#drawer .anyOpen .doubleChevron{transform:rotate(180deg) translateY(-3px)}
+#drawer .doubleChevron::before,#drawer .doubleChevron::after{transform:rotate(45deg)}
+@media(prefers-reduced-motion:no-preference){#drawer .chevron,#drawer .doubleChevron{transition:transform 150ms ease}}
 #fields .fields{grid-template-columns:minmax(0,1fr)}
 #fields .fields p:empty{display:none}
 #customChords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px;min-width:0;margin:0;padding:6px 10px;border:1px solid var(--border)}
