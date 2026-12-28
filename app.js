@@ -2889,6 +2889,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.11', 'Desktop Settings sections have clearer borders and more space beside the scrollbar. Restored the previous mobile drawer layout.'],
         ['1.34.10', 'Settings sections and controls now fit narrow drawers without horizontal scrolling.'],
         ['1.34.9', 'Settings section headers leave room for the scrollbar and wrap long summaries inside the drawer.'],
         ['1.34.8', 'Added more space to the right of each section chevron in Settings.'],
