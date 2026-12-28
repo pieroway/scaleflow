@@ -105,11 +105,11 @@ Choose **Settings → Layout → Display mode** to control how the music moves. 
 | Display mode | How it works |
 | --- | --- |
 | Page mode | Turn pages and revisit earlier measures. Set measures per system and systems per page, or let ScaleFlow fit as many systems as space allows. |
-| Continuous | The score follows playback smoothly. With whole notes and rests off, following starts after two systems. |
-| Vertical Shuffle | When you reach the second-to-last visible system, it shifts the music upward. Adjust the duration and preview the movement in Settings. |
+| Continuous | The score follows playback and keeps the current system and the next one in view. |
+| Vertical Shuffle | The score moves up in steps, speeding up when necessary to keep the next complete system visible. Adjust the duration and preview the movement in Settings. |
 | Horizontal scroll | One continuous system moves past a fixed PLAY marker across the full width of the screen. Rotate your phone to landscape to use it. |
 
-In both vertical modes, selecting **Whole** in 4/4 or enabling **Whole-bar rests** lets ScaleFlow include extra full measures in newly generated melody passages to scroll toward the upper third during playback. Rest frequency can exceed the selected percentage. Existing music and scheduled chords stay intact.
+Both vertical modes scale tall music to fit two complete systems when needed. In both vertical modes, selecting **Whole** in 4/4 or enabling **Whole-bar rests** lets ScaleFlow include extra full measures in newly generated melody passages to scroll toward the upper third during playback. Rest frequency can exceed the selected percentage. Existing music and scheduled chords stay intact.
 
 With **Vertical Shuffle**, enable **Intelligent scroll** to move up one system during a whole note or whole-bar rest when the following music can stay in view. The move follows the tempo. In either vertical mode, pause and double-click or double-tap a measure to resume from it.
 

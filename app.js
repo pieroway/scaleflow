@@ -1710,6 +1710,34 @@
     function verticalRowHeight() {
         return verticalRenderedRows ? svg.getBoundingClientRect().height / verticalRenderedRows : 0;
     }
+    // Keep the whole current row and a complete row of lookahead visible.
+    // Advance the lower bound through the beat so a slow shuffle cannot lag
+    // behind playback. With only two rows of space, move at the row boundary.
+    function playbackScrollTop(requested, row) {
+        if (!row) return requested;
+        const perSystem = measuresPerSystem();
+        const system = Math.floor(measure() / perSystem);
+        const progress = Math.min(1, Math.max(0, pos / (M * perSystem) - system));
+        const latest = Math.floor(system * row);
+        const earliest = Math.ceil((system + 2 + progress) * row - paper.clientHeight);
+        return Math.max(0, Math.min(latest, Math.max(earliest, requested)));
+    }
+    function keepPlaybackVisible() {
+        const system = Math.floor(measure() / measuresPerSystem());
+        if (system < verticalStartSystem || system + 1 >= verticalStartSystem + verticalRenderedRows) {
+            const start = Math.min(maximumVerticalStart(), Math.max(0, system - verticalWindowStep));
+            if (start !== verticalStartSystem) {
+                cancelVerticalShuffleAnimation();
+                verticalStartSystem = start;
+                draw(true);
+            }
+        }
+        const top = playbackScrollTop(paper.scrollTop, verticalRowHeight());
+        if (Math.abs(top - paper.scrollTop) > 0.5) {
+            setVerticalScrollTop(top);
+            if (smartFollow) smartFollow.lastTop = paper.scrollTop;
+        }
+    }
     function maximumVerticalStart() {
         return loadedSection ? Math.max(0, Math.ceil(loadedSection.bars.length / measuresPerSystem()) - verticalWindowSystems) : Infinity;
     }
@@ -1761,7 +1789,8 @@
             }
             const progress = Math.min(1, (now - startedAt) / duration);
             const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
-            paper.scrollTop = start + (destination - start) * eased;
+            const next = start + (destination - start) * eased;
+            paper.scrollTop = preview ? next : playbackScrollTop(next, verticalRowHeight());
             if (progress < 1) verticalShuffleAnimation = requestAnimationFrame(step);
             else {
                 verticalShuffleAnimation = 0;
@@ -1916,7 +1945,7 @@
         const catchUp = scrollHoldsEnabled();
         if ((catchUp || c('smartScroll')) && followSmartScroll(row, catchUp)) return;
         const currentSystem = Math.floor(measure() / measuresPerSystem());
-        const lastVisible = Math.floor((paper.scrollTop + paper.clientHeight - 1) / row);
+        const lastVisible = Math.floor((paper.scrollTop + paper.clientHeight) / row) - 1;
         const secondLastVisible = Math.max(0, lastVisible - 1);
         if (currentSystem < secondLastVisible) {
             verticalShuffleTarget = null;
@@ -1931,8 +1960,12 @@
         paper.classList.toggle('horizontalScroll', horizontalScrollMode());
         paper.classList.toggle('verticalScroll', vertical);
         svg.setAttribute('viewBox', `0 0 ${data.W} ${data.H}`);
-        const fit = vertical ? width / data.W : Math.min(width / data.W, height / data.H);
-        const displayWidth = vertical || horizontalScrollMode() ? width : Math.min(width, data.W * fit);
+        const rowHeight = vertical && verticalRenderedRows ? data.H / verticalRenderedRows : 0;
+        const rowsToFit = Math.min(2, verticalRenderedRows);
+        const fit = rowHeight
+            ? Math.min(width / data.W, Math.max(1, height - 3) / (rowsToFit * rowHeight))
+            : Math.min(width / data.W, height / data.H);
+        const displayWidth = horizontalScrollMode() ? width : Math.min(width, data.W * fit);
         stage.style.width = displayWidth + 'px';
         stage.style.marginLeft = Math.max(0, (width - displayWidth) / 2) + 'px';
         stage.style.marginTop = vertical && verticalRenderedRows
@@ -2531,6 +2564,7 @@
         followVerticalPlayback();
         status();
         draw();
+        if (verticalMode()) keepPlaybackVisible();
         raf = requestAnimationFrame(tick);
     }
     $('start').addEventListener('click', async () => {
@@ -2915,6 +2949,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.35.1', 'Continuous and Vertical Shuffle keep the current system and the next one in view, even at fast tempos. Tall systems scale down when needed to fit both.'],
         ['1.35.0', 'Mixed guitar diagrams now show strumming arrows and beat counts. The current stroke lights up during playback or when you tap a chord.'],
         ['1.34.12', 'Hints start on for Beginner and off for Intermediate and Expert. Your choice is saved separately for each level.'],
         ['1.34.11', 'Desktop Settings sections have clearer borders and more space beside the scrollbar. Restored the previous mobile drawer layout.'],
@@ -3344,7 +3379,7 @@
         if (verticalMode()) {
             const row = verticalRowHeight();
             const top = row && scrollHoldsEnabled() ? readingTop(system, row) : system;
-            setVerticalScrollTop(top * row);
+            setVerticalScrollTop(playbackScrollTop(top * row, row));
             beginVerticalFollow();
         }
     }
