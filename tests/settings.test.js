@@ -40,3 +40,34 @@ assert.equal(fields.mixCount.value, '3');
 assert.match(fields.mixAdjustment.textContent, /3 chords/);
 state.syncMixedOptions();
 assert.equal(fields.mixAdjustment.textContent, '');
+
+// A level change only affects visibility, including a previously selected
+// custom chord set that a beginner should still be able to identify.
+const options = ['all', 'key', 'custom', 'progression', 'Am'].map(value => ({
+    value, selected:value === 'custom'
+}));
+const buttons = ['Beginner','Intermediate','Expert'].map(level => ({
+    dataset:{level}, setAttribute(name, value) { this[name] = value; }
+}));
+const drawer = {
+    fields:{dataset:{}}, settingsLevels:{children:buttons}, moreSettings:{},
+    chordChoice:{options}
+};
+const levels = { $: id => drawer[id] };
+vm.runInNewContext(part('const settingsLevels =', 'const setup =') +
+    part('function updateChordChoices()', "$('settingsLevels').addEventListener"), levels);
+levels.setSettingsLevel('Beginner');
+assert.deepEqual(options.filter(o => !o.hidden).map(o => o.value), ['all','custom','Am']);
+assert.match(drawer.moreSettings.textContent, /Intermediate/);
+options[2].selected = false;
+levels.updateChordChoices();
+assert.equal(options[2].hidden, true);
+levels.setSettingsLevel('Intermediate');
+assert.deepEqual(options.filter(o => !o.hidden).map(o => o.value), ['all','key','progression','Am']);
+assert.match(drawer.moreSettings.textContent, /Expert/);
+levels.setSettingsLevel('Expert');
+assert.ok(options.every(o => !o.hidden));
+assert.equal(drawer.moreSettings.hidden, true);
+assert.deepEqual(buttons.map(b => b['aria-pressed']), ['false','false','true']);
+levels.setSettingsLevel('unknown');
+assert.equal(drawer.fields.dataset.level, 'Beginner');

@@ -3,6 +3,15 @@
 
 #pianoSettings,#guitarSettings,.fieldGroup{display:contents}
 .setupFields,.sessionFields{padding:12px}
+#fields[data-level="Beginner"] [data-minimum],
+#fields[data-level="Intermediate"] [data-minimum="Expert"],
+#fields:not([data-level="Beginner"]) #mixedLevelHint{display:none}
+#levelLabel{font-size:13px;font-weight:620;margin-bottom:5px}
+#settingsLevels{display:flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+#settingsLevels button{flex:1 1 auto;min-height:36px;padding:6px 2px;font-size:13px;background:transparent;border:1px solid transparent}
+#settingsLevels button[aria-pressed="true"]{color:white;background:var(--accent);font-weight:650}
+[data-theme="grayscale"] #settingsLevels{border-radius:0}
+#moreSettings{font-size:14px;margin-bottom:8px}
 .fields label:not(.check),.fields .sliderLabel{font-size:13px;font-weight:620}
 .fields h4,#syncSettings summary{font-size:14px;font-weight:650;margin:5px 0 0;padding-top:12px;border-top:1px solid var(--border);color:var(--accent)}
 .fields>h4:first-child{border:0;margin:0;padding:0}

@@ -208,7 +208,12 @@
         <button type="button" id="zoomHelp" aria-label="About larger notation" aria-describedby="fitHint" aria-controls="fitHint" aria-expanded="false">?</button>
     </div>`;
     const zoomHint = '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
+    const settingsLevels = ['Beginner', 'Intermediate', 'Expert'];
+    let settingsLevel = 'Beginner';
     const setup = '<div class="settingSection fields setupFields">' +
+        '<div><div id="levelLabel">Settings level</div><div id="settingsLevels" role="group" aria-labelledby="levelLabel">' +
+        settingsLevels.map(level => `<button type="button" data-level="${level}">${level}</button>`).join('') +
+        '</div></div>' +
         select('inst', 'Instrument', [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']], 'piano') +
         '<div id="pianoSettings" hidden>' + select('pianoPractice', 'Practice mode', [['notes','Single notes'],['mixed','Mixed notes and chords'],['chords','Chords']], 'notes') + '</div>' +
         '<div id="guitarSettings" hidden>' + select('guitarPractice', 'Practice mode', [['notes', 'Single notes'], ['mixed', 'Mixed notes and chords'], ['chords', 'Chords']], 'notes') + '</div>' +
@@ -245,7 +250,7 @@
             select('mixCount', 'Chords per selected measure', [[1,'1'],[2,'2'],[3,'3'],[4,'4']], 1) +
             select('mixPlacement', 'Placement', [['end','End of measure'],['start','Start of measure'],['random','Random']], 'end') +
             select('mixLength', 'Duration', [['rhythm','Follow rhythm'],['1','One beat'],['2','Two beats'],['bar','Whole measure']], 'rhythm') +
-            '<p id="mixAdjustment" role="status"></p><p id="mixPreview" aria-live="polite"></p></div>' +
+            '<p id="mixedLevelHint">Choose Intermediate to set how often chords appear.</p><p id="mixAdjustment" role="status"></p><p id="mixPreview" aria-live="polite"></p></div>' +
             '<div id="guitarMixOptions" class="fieldGroup"><h4>How to play</h4>' +
             select('chordStyle', 'Playing pattern', Object.entries(chordStyles), 'together') +
             select('mixStrum', 'Chord playback', Object.entries(strumStyles), 'together') + check('mixDiagrams', 'Show chord diagrams') +
@@ -255,7 +260,7 @@
             '<div id="noteRhythm" class="fieldGroup"><h4>Note lengths</h4>' +
             grid(...[[4, '𝅝 Whole', 1], [2, '𝅗𝅥 Half', 1], [1, '♩ Quarter', 1], [.5, '♪ Eighth', 0], [.25, '𝅘𝅥𝅯 Sixteenth', 0]].map(([d, l, on]) => `<label class='check'><input type='checkbox' data-d='${d}'${on ? ' checked' : ''}> ${l}</label>`)) + grid(button('quarter', 'Quarter only'), button('all', 'Select all')) +
             select('restChance', 'Whole-bar rests', [[0, 'Off'], [10, '10% of measures'], [20, '20% of measures'], [25, '25% of measures'], [50, '50% of measures']], 0) +
-            '<h4>Articulation</h4>' + grid(check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + '</div>'],
+            '<div id="articulation" class="fieldGroup"><h4>Articulation</h4>' + grid(check('ties', 'Ties', true), check('slurs', 'Legato slurs'), check('tenuto', 'Tenuto marks')) + '</div></div>'],
         ['Layout', select('mode', 'Display mode', [['page', 'Page mode'], ['vertical', 'Continuous'], ['shuffle', 'Vertical Shuffle'], ['scroll', 'Horizontal scroll mode']], 'page') +
             '<div id="pageCounts">' + grid(select('barsper', 'Measures / system', [2, 3, 4], 2), select('systems', 'Systems / page', [2, 3, 4, 5, ['fill', 'Fill available height']], 3)) + '</div>' +
             zoomControl + zoomHint +
@@ -264,13 +269,13 @@
             '<div id="shuffleSettings" class="fieldGroup"><h4>Scrolling</h4>' +
             check('smartScroll', 'Intelligent scroll') + slider('shuffleDuration', 'Vertical Shuffle time', 2, 15, 0.5, 5, '5.0 sec') + button('shufflePreview', '▶ Preview shuffle') + '</div>'],
         ['Notation', select('theme', 'Theme', [['classic', 'Classic'], ['grayscale', 'Grayscale']], 'classic') +
-            '<h4>On the score</h4>' + grid(check('bars', 'Barlines', true), check('numbers', 'Measure numbers', true)) +
+            '<h4 id="scoreHeading">On the score</h4>' + grid(check('bars', 'Barlines', true), check('numbers', 'Measure numbers', true)) +
             check('beams', 'Beam short notes', true) + check('ghostKey', 'Ghost key signature') + check('largeHighlight', 'Enlarge highlighted notes') +
-            '<h4>Labels</h4>' + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') +
+            '<h4 id="labelsHeading">Labels</h4>' + select('scoreLabels', 'Below the staff', [['none', 'Off'], ['names', 'Note names'], ['counts', 'Rhythm counts']], 'none') +
             select('format', 'Name format', [['octave', 'C4, F♯4, A♭4'], ['pitch', 'C, F♯, A♭']], 'octave')],
         ['Sound', '<h4>Playback</h4>' + select('audio', 'Audio mode', [['along', 'Play along'], ['demand', 'On demand'], ['silent', 'Silent']], 'along') +
             slider('vol', 'Volume', 0, 100, 1, 75, '75%') + '<div id="soundSettings" class="fieldGroup">' +
-            button('hear', '♪ Hear next') + '<h4>Instrument sound</h4>' +
+            button('hear', '♪ Hear next') + '<h4 id="instrumentHeading">Instrument sound</h4>' +
             select('source', 'Sound source', [['synth', 'Synthesized'], ['sample', 'Sampled instrument']], 'sample') +
             select('tone', 'Synthesized sound', [['flute', 'Flute-like'], ['brass', 'Trombone-like'], ['piano', 'Piano-like'], ['pure', 'Pure tone']], 'pure') +
             select('pianoPedal', 'Damper pedal', [['sustain', 'Down (sustain)'], ['cutoff', 'Up (cut off at note end)']], 'sustain') +
@@ -288,8 +293,57 @@
             </button></h3>
             <div id="group${title}" class="fields" role="region" aria-labelledby="section${title}">${html}</div>
         </section>`).join('') +
-        '<div class="fields sessionFields"><p>A new session replaces the exercise and clears repeat selections.</p>' +
+        '<div class="fields sessionFields"><button type="button" id="moreSettings"></button><p>A new session replaces the exercise and clears repeat selections.</p>' +
         button('reset', '↻ Start New Session') + '</div>';
+    // Level filtering is independent of instrument and exercise visibility.
+    // Keep controls mounted so hidden values still apply to practice and saved music.
+    function markSettingsLevel(level, controls, groups) {
+        for (const id of controls) $(id).parentElement.dataset.minimum = level;
+        for (const id of groups) $(id).dataset.minimum = level;
+    }
+    markSettingsLevel('Intermediate', [
+        'clef', 'notation', 'guitarScale', 'pianoOrder', 'chordOrder', 'chordKey', 'chordLevel',
+        'progression', 'mixFrequency', 'mixCount', 'quarter', 'restChance', 'bars', 'beams',
+        'format', 'source', 'countInMode', 'accent'
+    ], [
+        'guitarOptions', 'outsideKey', 'guitarMixOptions', 'articulation', 'pageCounts',
+        'scoreHeading', 'labelsHeading', 'instrumentHeading', 'guitarAudio'
+    ]);
+    markSettingsLevel('Expert', [
+        'fingering', 'chance', 'mixPlacement', 'mixLength', 'slurs', 'tenuto',
+        'ghostKey', 'largeHighlight', 'tone', 'pianoPedal', 'trans'
+    ], ['fingeringHint', 'customChords', 'spacingSettings', 'shuffleSettings', 'syncSettings']);
+    document.querySelector('[data-d="0.25"]').parentElement.dataset.minimum = 'Intermediate';
+
+    function updateChordChoices() {
+        for (const option of $('chordChoice').options) {
+            const advanced = option.value === 'custom' ? settingsLevel !== 'Expert'
+                : ['key', 'progression'].includes(option.value) && settingsLevel === 'Beginner';
+            option.hidden = advanced && !option.selected;
+        }
+    }
+    function setSettingsLevel(level) {
+        settingsLevel = settingsLevels.includes(level) ? level : 'Beginner';
+        $('fields').dataset.level = settingsLevel;
+        for (const button of $('settingsLevels').children) {
+            button.setAttribute('aria-pressed', String(button.dataset.level === settingsLevel));
+        }
+        const next = settingsLevels[settingsLevels.indexOf(settingsLevel) + 1];
+        $('moreSettings').hidden = !next;
+        if (next) $('moreSettings').textContent = 'Show more settings → ' + next;
+        updateChordChoices();
+    }
+    $('settingsLevels').addEventListener('click', event => {
+        if (!event.target.dataset.level) return;
+        setSettingsLevel(event.target.dataset.level);
+        save();
+    });
+    $('moreSettings').addEventListener('click', () => {
+        setSettingsLevel(settingsLevels[settingsLevels.indexOf(settingsLevel) + 1]);
+        $('fields').scrollTop = 0;
+        $('settingsLevels').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+        save();
+    });
     const zoomHelp = $('zoomHelp'), fitHint = $('fitHint');
     let hintPinned = false;
     function showZoomHint(show) {
@@ -1827,6 +1881,7 @@
         summary('Sound', label('audio'), v('audio') !== 'silent' && label('source'), v('audio') !== 'silent' && v('vol') + '%');
     }
     function describe() {
+        updateChordChoices();
         const piano = pianoChords(), chords = chordPractice() || piano, mixed = mixedPractice();
         $('pianoSettings').hidden = v('inst') !== 'piano';
         $('pianoChordSettings').hidden = !piano && !pianoMixed();
@@ -2728,6 +2783,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.34.0', 'Choose Beginner, Intermediate or Expert at the top of Settings. Each level reveals more controls while keeping your exercise and preferences.'],
         ['1.33.0', 'Settings now starts with instrument and practice mode. Expand Melody, Chords, Rhythm, Layout, Notation and Sound, or collapse them to see live summaries. Mixed practice previews when chords will play.'],
         ['1.32.1', 'Page mode aligns barlines across systems in Equal measures and Proportional spacing. Mixed exercises now align beats in Proportional spacing.'],
         ['1.32.0', 'Choose Mixed notes and chords under Piano practice to alternate single notes with major or minor triads. Set how often chords appear, how many to play, their placement and duration.'],
@@ -2870,6 +2926,7 @@
         '1.29': 'Sixteenth-note strumming',
         '1.30': 'Guitar strumming durations',
         '1.31': 'Piano chords',
+        '1.34': 'Settings levels',
         '1.33': 'Simpler settings',
         '1.32': 'Mixed piano practice',
     };
@@ -2998,6 +3055,7 @@
             localStorage.setItem('scaleflow.settings.v1', JSON.stringify({
                 values,
                 durations: checks.map(el => el.checked),
+                settingsLevel,
                 expandedSections: Object.fromEntries(sectionHeaders.map(header => [header.id, isExpanded(header)])),
                 syncOpen: $('syncSettings').open,
                 displayModes: { page: pageDisplaySettings }
@@ -3011,6 +3069,7 @@
             const s = JSON.parse(localStorage.getItem('scaleflow.settings.v1') || 'null');
             if (!s) return;
             const values = s.values || {}, displayModes = s.displayModes || {};
+            setSettingsLevel(s.settingsLevel ?? 'Expert');
             if (values.mode === 'smart') {
                 values.mode = 'shuffle';
                 values.smartScroll = true;
@@ -3139,5 +3198,5 @@
         }
     });
     for (const id of ['mixDiagrams', 'notation', 'spacing', 'beams', 'largeHighlight', 'scoreLabels', 'format', 'bars', 'numbers', 'zoom', 'barsper', 'systems']) $(id).addEventListener('change', () => { seen = -1; signature = ''; describe(); status(); draw(true); save(); }); for (const id of ['audio', 'tone', 'source', 'trans', 'pianoPedal']) $(id).addEventListener('change', async () => { if (id === 'source') { $('tone').disabled = v('source') === 'sample'; if (v('source') === 'sample') await loadSamples(); else $('tone').value = 'pure'; } describe(); if (running) { pos = (clock() - anchor) / beat; updateActive(); stopSounds(); requeue(); } else if (!started) pos = loopStart(); draw(true); save(); }); $('vol').addEventListener('input', () => { $('volval').textContent = v('vol') + '%'; save(); }); $('metro').addEventListener('change', () => { $('accent').disabled = $('accent').parentElement.hidden = !c('metro'); save(); }); $('accent').addEventListener('change', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
-    ranges('28,35', true); restore(); applyTheme(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
+    ranges('28,35', true); setSettingsLevel('Beginner'); restore(); applyTheme(); describe(); readSavedSections(); $('tone').disabled = v('source') === 'sample'; $('bpm').textContent = v('tempo') + ' BPM'; $('chanceval').textContent = v('chance') + '%'; $('volval').textContent = v('vol') + '%'; sync(n('sync')); rhythms(); showWhatsNew(); orient(); let dimensions = ''; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { orient(); const key = paper.clientWidth + 'x' + paper.clientHeight; if (key !== dimensions) { dimensions = key; status(); draw(true); } }); ro.observe(app); ro.observe(paper); } window.addEventListener('resize', () => { orient(); draw(true); });
 })();

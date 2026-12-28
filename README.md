@@ -12,9 +12,11 @@ For example, enlarging the highlighted note made it easier to follow, but the st
 
 ## Play your first exercise
 
-1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range under **Melody** using **Lower note** and **Upper note**, or the fret limits for guitar.
+Choose a **Settings level** at the top of Settings. Beginner shows the essentials. Intermediate adds clef, guitar notation, fret limits, chord patterns and more rhythm options. Expert reveals every applicable control. Switching levels preserves the exercise, including hidden choices. Use **Show more settings** at the bottom to move up one level. New profiles start at Beginner. Existing profiles start at Expert until you choose a level.
+
+1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range under **Melody** using **Lower note** and **Upper note**. For guitar, choose Intermediate or Expert to set fret limits.
 2. Under **Melody**, choose **C major** and **Continuous up and down**.
-3. Under **Rhythm**, choose **4/4** and **Quarter only**. Turn off **Ties** under **Rhythm** for a new note on every beat. Under **Sound**, select **Play along** and turn on the metronome.
+3. Under **Rhythm**, choose **4/4** and select just quarter notes. At Intermediate or Expert, turn off **Ties** under **Rhythm** for a new note on every beat. Under **Sound**, select **Play along** and turn on the metronome.
 4. Close Settings, set the tempo to **60 BPM** and press **Start**. Count four beats, then come in on the next click. Each quarter note lasts one second at this tempo.
 
 For a rhythm exercise, add eighth notes and choose **Notation → Below the staff → Rhythm counts**. Count *1 & 2 & 3 & 4 &* while keeping the numbers on the metronome clicks. A label such as *2–3* means to hold the note through both beats.
