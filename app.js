@@ -3060,6 +3060,7 @@
     });
     // One entry per release, shared by Help and the update dialog.
     const releaseNotes = [
+        ['1.36.5', 'Desktop dropdown arrows now match the inset of the text on the left.'],
         ['1.36.4', 'Desktop dropdown arrows now sit 15 pixels from the right edge.'],
         ['1.36.3', 'Desktop dropdown arrows now sit farther from the right edge in both themes.'],
         ['1.36.2', 'The header dropdown switches between Song and Saved passage with Music source. Save / Load is also available for loading passages.'],
