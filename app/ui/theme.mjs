@@ -6,14 +6,14 @@ export const themes = [
     { id: 'professional', label: 'Professional' },
 ];
 export const themeOptions = themes.map(({ id, label }) => [id, label]);
-export const defaultTheme = themes[0].id;
+export const defaultTheme = 'professional';
 
 export function createTheme({ $, savePreferences }, doc = document) {
     const picker = $('theme');
     function applyTheme() {
-        const selected = themes.find(({ id }) => id === picker.value) ?? themes[0];
-        picker.value = selected.id;
-        doc.documentElement.dataset.theme = selected.id;
+        const selected = themes.some(({ id }) => id === picker.value) ? picker.value : defaultTheme;
+        picker.value = selected;
+        doc.documentElement.dataset.theme = selected;
         updateBrowserColor();
     }
     function updateBrowserColor() {
