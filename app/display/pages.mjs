@@ -108,12 +108,10 @@ export function createPages(session, api) {
         }
         return { W, H: step * rows, s };
     }
-    function renderScroll() {
+    function renderScroll(width, height) {
         const L = api.prefixWidth(api.showKeySignature()),
             { B, H } = api.metrics(),
             h = H + 20;
-        const width = api.paper.clientWidth || 360,
-            height = api.paper.clientHeight || 300;
         // When height limits the scale, show more measures across the available width.
         const scale = Math.min(api.c('zoom') ? api.enlargement : 1, height / h);
         const W = Math.max(L + 145, width / scale),

@@ -26,7 +26,8 @@ const state = {
         return '';
     },
 };
-const { renderScroll: render } = createPages(state, state);
+const { renderScroll } = createPages(state, state);
+const render = () => renderScroll(paper.clientWidth, paper.clientHeight);
 for (const H of [140, 300]) {
     for (const zoom of [false, true]) {
         state.metrics = () => ({ B: 100, H });

@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.1', 'Added 20 pixels of space around the score in every display mode.'],
     [
         '1.38.0',
         'Choose Professional under Notation in Settings for a minimalist layout with navy controls and subtle borders.',
