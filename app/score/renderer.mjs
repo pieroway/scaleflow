@@ -29,8 +29,6 @@ export function createRenderer(
         mixedPractice,
     }
 ) {
-    // Fit the SVG inside the stage padding. The stage itself uses border-box sizing.
-    const inset = 2 * parseFloat(getComputedStyle(stage).paddingLeft);
     let lastSection = -1,
         signature = '';
     // A different exercise can reuse the same page number, settings and viewport dimensions.
@@ -44,7 +42,7 @@ export function createRenderer(
         session.verticalRenderedRows = sets.length;
         return renderPage(0, sets, true);
     }
-    function apply(data, width, height) {
+    function apply(data, width, height, inset) {
         const vertical = verticalMode();
         paper.classList.toggle('horizontalScroll', horizontalScrollMode());
         paper.classList.toggle('verticalScroll', vertical);
@@ -89,10 +87,12 @@ export function createRenderer(
             ].join('|'),
             changed = p !== lastSection;
         if (horizontalScrollMode() || force || sig !== signature) {
+            // The mobile breakpoint can change while the score is open.
+            const inset = 2 * parseFloat(getComputedStyle(stage).paddingLeft);
             const width = Math.max(1, (paper.clientWidth || 360) - inset);
             const height = Math.max(1, (paper.clientHeight || 300) - inset);
             const data = page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll(width, height);
-            apply(data, width, height);
+            apply(data, width, height, inset);
             signature = sig;
             if (changed) {
                 lastSection = p;

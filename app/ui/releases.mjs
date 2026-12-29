@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.2', 'Score padding is now 10 pixels on mobile and 20 pixels on desktop.'],
     ['1.38.1', 'Added 20 pixels of space around the score in every display mode.'],
     [
         '1.38.0',

@@ -144,6 +144,9 @@
 @media (max-width: 767px),
     (hover: none) and (pointer: coarse),
     (orientation: landscape) and (max-height: 500px) and (max-width: 960px) {
+    #stage {
+        padding: 10px;
+    }
     #countdown {
         --countdown-padding: 0.06em;
     }
