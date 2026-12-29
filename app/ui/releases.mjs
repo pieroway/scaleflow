@@ -1,6 +1,10 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
     [
+        '1.38.0',
+        'Choose Professional under Notation in Settings for a minimalist layout with navy controls and subtle borders.',
+    ],
+    [
         '1.37.0',
         'Choose Apple under Notation in Settings for rounded controls and automatic light and dark appearances. The score stays on white paper.',
     ],
@@ -326,6 +330,7 @@ const featureNames = {
     1.31: 'Piano chords',
     1.36: 'Song library',
     1.37: 'Apple theme',
+    1.38: 'Professional theme',
     1.35: 'Mixed guitar strumming arrows',
     1.34: 'Settings levels',
     1.33: 'Simpler settings',

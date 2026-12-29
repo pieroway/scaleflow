@@ -1,0 +1,94 @@
+:root[data-theme='professional'] {
+    --canvas: #f6f7f9;
+    --browser-color: var(--canvas);
+    --surface: #fafbfc;
+    --ink: #192536;
+    --accent: #30558b;
+    --muted: #526174;
+    --version-text: var(--muted);
+    --border: #cbd2dc;
+    --paper-border: var(--border);
+    --section-border: #d9dfe7;
+    --section-open: var(--panel);
+    --section-ink: var(--ink);
+    --grip: #8996a8;
+    --grip-label: var(--muted);
+    --focus: #2469be;
+    --selection: var(--accent);
+    --play-marker: var(--accent);
+    --play-band: #eaf0f9;
+    --countdown: var(--ink);
+    --drawer-shade: rgb(19 32 51 / 14%);
+    --dialog-backdrop: rgb(19 32 51 / 36%);
+    --dialog-shadow: rgb(19 32 51 / 12%);
+    font-variant-numeric: tabular-nums;
+}
+[data-theme='professional'] h1 {
+    letter-spacing: -0.035em;
+    font-weight: 650;
+}
+[data-theme='professional'] .mark {
+    font-size: 1.5rem;
+}
+[data-theme='professional'] :is(button, select, input[type='text'], .paper, .settingSection, #settingsLevels) {
+    border-radius: 5px;
+}
+[data-theme='professional'] :is(header, footer) button {
+    font-weight: 600;
+}
+[data-theme='professional'] :is(#help, #settings, #sectionsOpen, #edge, #repeat[aria-pressed='false']) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ink);
+}
+[data-theme='professional'] :is(#start, #repeat[aria-pressed='true']) {
+    background: var(--ink);
+    border-color: var(--ink);
+}
+[data-theme='professional'] #bpm {
+    color: var(--accent);
+    font-weight: 650;
+}
+[data-theme='professional'] :is(.tempo button, #pageNav button) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent);
+    min-width: 44px;
+    min-height: 44px;
+}
+[data-theme='professional'] #pageNav {
+    gap: 0;
+}
+[data-theme='professional'] #drawer {
+    box-shadow: none;
+}
+[data-theme='professional'] .settingSection {
+    margin-bottom: 10px;
+}
+[data-theme='professional'] .sectionHeader {
+    border-radius: 4px;
+    font-weight: 600;
+}
+[data-theme='professional'] .sectionHeader[aria-expanded='true'] {
+    border-radius: 4px 4px 0 0;
+}
+[data-theme='professional'] .sectionHeader .chevron {
+    color: var(--accent);
+}
+[data-theme='professional'] #settingsLevels button[aria-pressed='true'] {
+    background: var(--play-band);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+[data-theme='professional'] :is(#guide, #whatsNewDialog, #sectionsDialog) {
+    border-radius: 10px;
+}
+@media (hover: hover) {
+    [data-theme='professional'] :is(header, footer) button:enabled:not(.primary, [aria-pressed='true']):hover {
+        background: var(--play-band);
+        border-color: var(--border);
+    }
+    [data-theme='professional'] #start:enabled:hover {
+        background: var(--accent);
+    }
+}

@@ -1,4 +1,4 @@
-import { themeOptions, defaultTheme } from '../ui/theme.mjs?v=1.37.0';
+import { themeOptions, defaultTheme } from '../ui/theme.mjs?v=1.38.0';
 import { createSettingsHints } from './hints.mjs?v=1.37.0';
 import { settingsLevels, defaultPage } from '../state.mjs?v=1.36.13';
 import {

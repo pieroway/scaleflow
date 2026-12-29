@@ -3,6 +3,7 @@ export const themes = [
     { id: 'classic', label: 'Classic' },
     { id: 'grayscale', label: 'Grayscale' },
     { id: 'apple', label: 'Apple' },
+    { id: 'professional', label: 'Professional' },
 ];
 export const themeOptions = themes.map(({ id, label }) => [id, label]);
 export const defaultTheme = themes[0].id;
