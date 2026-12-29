@@ -1,0 +1,166 @@
+:root[data-theme='apple'] {
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    color-scheme: light;
+    --canvas: #f2f2f7;
+    --browser-color: var(--canvas);
+    --surface: #f2f2f7;
+    --panel: #fff;
+    --ink: #1c1c1e;
+    --muted: #58585e;
+    --version-text: var(--muted);
+    --accent: #0062cc;
+    --focus: var(--accent);
+    --border: #c6c6c8;
+    --section-border: transparent;
+    --section-open: var(--panel);
+    --section-ink: var(--ink);
+    --grip: #8e8e93;
+    --grip-label: var(--muted);
+    --hint-background: var(--ink);
+    --drawer-shade: rgb(0 0 0 / 16%);
+    --dialog-backdrop: rgb(0 0 0 / 35%);
+    --dialog-shadow: rgb(0 0 0 / 18%);
+    --apple-glass: rgb(242 242 247 / 83%);
+    --apple-track: #e5e5ea;
+    --apple-segment: #fff;
+    --apple-shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 4px 14px rgb(0 0 0 / 4%);
+    --paper-border: #d1d1d6;
+    --selection: #007aff;
+    --play-marker: #005bbf;
+    --play-band: #e1efff;
+    --countdown: #005bbf;
+    --highlight: #ca2027;
+}
+
+/* Keep notation and TAB on the same light paper in both appearances. */
+[data-theme='apple'] .paper {
+    color-scheme: light;
+    color: var(--notation);
+    border-radius: 16px;
+    box-shadow: var(--apple-shadow);
+}
+[data-theme='apple'] h1 {
+    font-size: 1.375rem;
+    letter-spacing: -0.03em;
+}
+[data-theme='apple'] :is(#heading, .status, .muted) {
+    font-size: 0.8125rem;
+}
+[data-theme='apple'] :is(header, footer) button,
+[data-theme='apple'] :is(.primary, #moreSettings, #close, #sectionToggle) {
+    border-radius: 999px;
+    border-color: transparent;
+    font-weight: 600;
+    box-shadow: var(--apple-shadow);
+}
+[data-theme='apple'] :is(header, footer) button:not(.primary, [aria-pressed='true']),
+[data-theme='apple'] :is(#moreSettings, #close, #sectionToggle, a) {
+    color: var(--accent);
+}
+[data-theme='apple'] button:active:not(:disabled) {
+    filter: brightness(0.9);
+}
+[data-theme='apple']
+    :is(
+        #repeat,
+        #sectionsOpen,
+        #pageNav button,
+        #musicPicker,
+        #zoomHelp,
+        #settingsLevels button,
+        #edge,
+        .tempo button
+    ) {
+    min-height: 44px;
+    min-width: 44px;
+}
+[data-theme='apple'] .tempo button {
+    padding-inline: 9px;
+}
+[data-theme='apple'] input[type='range'] {
+    min-height: 44px;
+    margin: 0;
+}
+[data-theme='apple'] :is(#guide, #sectionsDialog, #whatsNewDialog) {
+    border-radius: 22px;
+}
+[data-theme='apple'] .guideTabs {
+    overflow-x: auto;
+}
+[data-theme='apple'] .guideTabs button {
+    flex-shrink: 0;
+}
+[data-theme='apple'] .guideBody {
+    font-size: 1.0625rem;
+    line-height: 1.45;
+}
+[data-theme='apple'] .settingSection {
+    border-radius: 16px;
+    border-color: var(--section-border);
+    margin-bottom: 12px;
+}
+[data-theme='apple'] .sectionHeader {
+    border-radius: 15px;
+    font-size: 1.0625rem;
+    letter-spacing: -0.015em;
+}
+[data-theme='apple'] .sectionHeader[aria-expanded='true'] {
+    border-radius: 15px 15px 0 0;
+}
+[data-theme='apple'] #settingsLevels {
+    background: var(--apple-track);
+    border-color: transparent;
+    border-radius: 14px;
+}
+[data-theme='apple'] #settingsLevels button[aria-pressed='true'] {
+    color: var(--ink);
+    background: var(--apple-segment);
+    box-shadow: var(--apple-shadow);
+}
+[data-theme='apple'] #fields :is(select, .check) {
+    font-size: 1rem;
+}
+[data-theme='apple'] #fields select {
+    border-radius: 12px;
+}
+[data-theme='apple'] #fields .settingHint {
+    font-size: 0.875rem;
+    border: none;
+    padding-left: 0;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-theme='apple'] {
+        color-scheme: dark;
+        --canvas: #101012;
+        --surface: #1c1c1e;
+        --panel: #2c2c2e;
+        --ink: #f5f5f7;
+        --muted: #c7c7cc;
+        --accent: #70b7ff;
+        --on-accent: #08192a;
+        --border: #545458;
+        --apple-glass: rgb(28 28 30 / 86%);
+        --apple-track: #39393d;
+        --apple-segment: #636366;
+        --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23eee' stroke-width='1.5'/%3E%3C/svg%3E");
+    }
+    [data-theme='apple'] #countdown {
+        color: var(--on-highlight);
+    }
+}
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+        [data-theme='apple'] #drawer {
+            background: var(--apple-glass);
+            -webkit-backdrop-filter: saturate(160%) blur(24px);
+            backdrop-filter: saturate(160%) blur(24px);
+        }
+    }
+}
+@media (prefers-contrast: more) {
+    :root[data-theme='apple'] {
+        --muted: var(--ink);
+        --border: var(--ink);
+        --section-border: var(--ink);
+    }
+}

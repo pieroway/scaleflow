@@ -43,7 +43,7 @@ export function createSettingsHints(api) {
         scrollSpacing: 'Move left to fit more music on screen or right to spread the beats farther apart.',
         shuffleDuration:
             'Longer times move the score more slowly. Preview closes Settings so you can watch the movement without starting playback.',
-        theme: 'Choose the appearance of the app. The current note is highlighted in red.',
+        theme: 'Apple follows the system setting for light or dark appearance. The current note is highlighted in red.',
         scoreLabels:
             'Use Note names for pitches or Rhythm counts for beats. Count eighths as 1 & 2 & and sixteenths as 1 e & a. A dash joins beats held on one note.',
         audio: 'Play along sounds each note as you reach it. On demand lets you tap a note or use Hear next. Silent turns off reference notes.',

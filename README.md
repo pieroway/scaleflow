@@ -134,7 +134,7 @@ Both vertical modes scale tall music to fit two complete systems when needed. In
 With **Vertical Shuffle**, enable **Intelligent scroll** to move up one system during a whole note or whole-bar rest when the following music can stay in view. The move follows the tempo. In either vertical mode, pause and double-click or double-tap a measure to resume from it.
 
 - **Settings → Clef** offers treble, bass and grand staff. Grand staff shows one melody. Notes below middle C appear on the bass staff, and middle C and higher notes appear on the treble staff.
-- **Notation → Theme** switches between Classic and [Grayscale](docs/screenshots/grayscale.png). Grayscale uses square corners. Both themes highlight the current note or rest in red. Your choice is saved in this browser.
+- **Notation → Theme** offers Classic, Apple and [Grayscale](docs/screenshots/grayscale.png). Grayscale uses square corners. Apple adapts to the system appearance while keeping the score on white paper. All themes highlight the current note or rest in red. Your choice is saved in this browser.
 - **Notation → Below the staff** offers note names, rhythm counts or no labels. **Enlarge highlighted notes** makes the active notehead 25% larger.
 - **Notation → Ghost key signature** fades the key signature and adds reminder accidentals beside the notes.
 - **Rhythm** controls the meter, note lengths and chance of a whole-bar rest. It also groups ties, slurs and tenuto marks. Find spacing under **Layout** and beams under **Notation**.
@@ -203,7 +203,7 @@ Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen 
 
 ## Styles and themes
 
-[style.css](style.css) sets the load order for the app and settings mockups. [Classic](styles/themes/classic.css) defines the default palette. Shared rules in [styles](styles/) cover typography, layout, controls, settings, the score and responsive layouts. [Grayscale](styles/themes/grayscale.css) overrides the palette and selected controls.
+[style.css](style.css) sets the load order for the app and settings mockups. [Classic](styles/themes/classic.css) defines the default palette. Shared rules in [styles](styles/) cover typography, layout, controls, settings, the score and responsive layouts. [Grayscale](styles/themes/grayscale.css) overrides the palette and selected controls. [Apple](styles/themes/apple.css) adapts the [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) to web controls and respects system appearance, contrast and transparency preferences.
 
 To add a theme, register its stable ID and label in [theme.mjs](app/ui/theme.mjs). Create `styles/themes/<id>.css` and scope overrides to `:root[data-theme='<id>']` or its descendants. Set `--browser-color` for browser chrome. Inline SVG uses the same palette as the interface, including `--paper` for TAB masks, `--diagram-grid` for frets and `--highlight` for the current note. Add the same versioned URL to the end of [style.css](style.css) and the offline list in [sw.js](sw.js). Keep those versions in sync when editing a stylesheet. Run `npm run check` to verify registration and caching.
 

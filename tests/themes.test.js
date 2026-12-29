@@ -54,6 +54,31 @@ test('restoring a theme updates the page and browser color without saving during
     assert.equal(saves, themes.length);
 });
 
+test('Apple follows system appearance without changing the saved theme', () => {
+    const appearance = new EventTarget();
+    const picker = new EventTarget();
+    const meta = {};
+    let color = '#f2f2f7';
+    const doc = {
+        documentElement: { dataset: {} },
+        querySelector: () => meta,
+        defaultView: {
+            matchMedia: (query) => {
+                assert.equal(query, '(prefers-color-scheme: dark)');
+                return appearance;
+            },
+            getComputedStyle: () => ({ getPropertyValue: () => color }),
+        },
+    };
+    picker.value = 'apple';
+    createTheme({ $: () => picker, savePreferences: assert.fail }, doc).applyTheme();
+    assert.equal(meta.content, color);
+    color = '#101012';
+    appearance.dispatchEvent(new Event('change'));
+    assert.equal(meta.content, color);
+    assert.equal(doc.documentElement.dataset.theme, 'apple');
+});
+
 test('the default palette loads first and every theme and shared stylesheet is available offline', () => {
     const entry = fs.readFileSync('style.css', 'utf8');
     const worker = fs.readFileSync('sw.js', 'utf8');

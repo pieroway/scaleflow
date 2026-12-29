@@ -1,5 +1,9 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    [
+        '1.37.0',
+        'Choose Apple under Notation in Settings for rounded controls and automatic light and dark appearances. The score stays on white paper.',
+    ],
     ['1.36.19', 'Themes now control colors throughout notation, TAB, chord diagrams and playback markers.'],
     ['1.36.18', 'Organized Classic and Grayscale styles separately while keeping saved theme preferences.'],
     ['1.36.17', 'Simplified exercise generation and range settings and expanded offline checks.'],
@@ -321,6 +325,7 @@ const featureNames = {
     '1.30': 'Guitar strumming durations',
     1.31: 'Piano chords',
     1.36: 'Song library',
+    1.37: 'Apple theme',
     1.35: 'Mixed guitar strumming arrows',
     1.34: 'Settings levels',
     1.33: 'Simpler settings',
