@@ -205,7 +205,7 @@ Earlier releases through 1.1.105 were regrouped by feature for Help. The frozen 
 
 [style.css](style.css) sets the load order for the app and settings mockups. [Classic](styles/themes/classic.css) defines the default palette. Shared rules in [styles](styles/) cover typography, layout, controls, settings, the score and responsive layouts. [Grayscale](styles/themes/grayscale.css) overrides the palette and selected controls.
 
-To add a theme, register its stable ID, label and browser color in [theme.mjs](app/ui/theme.mjs). Create `styles/themes/<id>.css` and scope overrides to `:root[data-theme='<id>']` or its descendants. Add the same versioned URL to the end of [style.css](style.css) and the offline list in [sw.js](sw.js). Keep those versions in sync when editing a stylesheet. Run `npm run check` to verify registration and caching.
+To add a theme, register its stable ID and label in [theme.mjs](app/ui/theme.mjs). Create `styles/themes/<id>.css` and scope overrides to `:root[data-theme='<id>']` or its descendants. Set `--browser-color` for browser chrome. Inline SVG uses the same palette as the interface, including `--paper` for TAB masks, `--diagram-grid` for frets and `--highlight` for the current note. Add the same versioned URL to the end of [style.css](style.css) and the offline list in [sw.js](sw.js). Keep those versions in sync when editing a stylesheet. Run `npm run check` to verify registration and caching.
 
 ## Project files and credits
 

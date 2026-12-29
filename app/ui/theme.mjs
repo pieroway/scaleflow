@@ -1,7 +1,7 @@
 // IDs are persisted in settings and match the CSS data-theme selectors.
 export const themes = [
-    { id: 'classic', label: 'Classic', color: '#153d49' },
-    { id: 'grayscale', label: 'Grayscale', color: '#ededed' },
+    { id: 'classic', label: 'Classic' },
+    { id: 'grayscale', label: 'Grayscale' },
 ];
 export const themeOptions = themes.map(({ id, label }) => [id, label]);
 export const defaultTheme = themes[0].id;
@@ -12,7 +12,11 @@ export function createTheme({ $, savePreferences }, doc = document) {
         const selected = themes.find(({ id }) => id === picker.value) ?? themes[0];
         picker.value = selected.id;
         doc.documentElement.dataset.theme = selected.id;
-        doc.querySelector('meta[name="theme-color"]').content = selected.color;
+        const color = doc.defaultView
+            .getComputedStyle(doc.documentElement)
+            .getPropertyValue('--browser-color')
+            .trim();
+        if (color) doc.querySelector('meta[name="theme-color"]').content = color;
     }
     picker.addEventListener('change', () => {
         applyTheme();

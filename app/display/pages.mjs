@@ -98,7 +98,8 @@ export function createPages(session, api) {
             for (const bar of group) {
                 const w = equal ? columnWidth : ((R - L) * api.needed(bar)) / total;
                 s += api.repeatMark(bar, x, w, y);
-                if (api.c('numbers')) s += api.text(x + 3, y - 72, bar.number + 1, 11, '#69727a', 'start');
+                if (api.c('numbers'))
+                    s += api.text(x + 3, y - 72, bar.number + 1, 11, 'var(--measure-number)', 'start');
                 s += api.drawBar(api.layout(bar, x, w), y, y - B + H - 12);
                 x += w;
                 if (api.c('bars')) s += api.barline(x, y);
@@ -136,10 +137,10 @@ export function createPages(session, api) {
                   ? a.x
                   : a.x + (nextX - a.x) * Math.max(0, Math.min(1, (local - a.e.local) / a.e.d));
         let s =
-            `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='#e1f0ec'/>` +
+            `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='var(--play-band)'/>` +
             api.drawStaves(W, B + 12, true, showKey, ghost && showKey) +
-            api.line(marker, 19, marker, h - 11, '#23786e') +
-            api.text(marker, 12, 'PLAY', 10, '#23786e') +
+            api.line(marker, 19, marker, h - 11, 'var(--play-marker)') +
+            api.text(marker, 12, 'PLAY', 10, 'var(--play-marker)') +
             `<g clip-path='url(#clip)'>`;
         let first = m,
             origin = 0;
@@ -153,7 +154,7 @@ export function createPages(session, api) {
                 w = api.scrollWidth(br);
             if (x + w > L - 30) {
                 s += api.repeatMark(br, x, w, B + 12);
-                if (api.c('numbers')) s += api.text(x + 5, B - 60, k + 1, 11, '#69727a', 'start');
+                if (api.c('numbers')) s += api.text(x + 5, B - 60, k + 1, 11, 'var(--measure-number)', 'start');
                 s += api.drawBar(api.layout(br, x, w, true, k), B + 12, h - 10);
                 if (api.c('bars')) s += api.barline(x + w, B + 12);
             }

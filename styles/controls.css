@@ -7,7 +7,7 @@ button,
 select {
     min-height: 44px;
     border: 1px solid var(--border);
-    background: white;
+    background: var(--panel);
     color: inherit;
     border-radius: 10px;
     padding: 8px 12px;
@@ -52,7 +52,7 @@ footer button {
 }
 .primary {
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     font-weight: 700;
     border-color: var(--accent);
     min-width: 104px;
@@ -92,7 +92,7 @@ footer button {
     min-height: 36px;
 }
 #repeat[aria-pressed='true'] {
-    color: white;
+    color: var(--on-accent);
     background: var(--accent);
     border-color: var(--accent);
 }

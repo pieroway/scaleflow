@@ -4,9 +4,40 @@ const fs = require('node:fs');
 const test = require('node:test');
 const { createTheme, themes, defaultTheme } = require('../app/ui/theme.mjs');
 
+test('shared styles and score renderers use colors defined by the default palette', () => {
+    const palette = fs.readFileSync('styles/themes/classic.css', 'utf8');
+    const files = [
+        ...fs
+            .readdirSync('styles')
+            .filter((name) => name.endsWith('.css'))
+            .map((name) => 'styles/' + name),
+        'app/display/navigation.mjs',
+        'app/display/pages.mjs',
+        'app/score/notation.mjs',
+        'app/ui/theme.mjs',
+    ];
+    for (const file of files) {
+        const source = fs.readFileSync(file, 'utf8');
+        assert.doesNotMatch(source, /(?:#|%23)[a-f\d]{3,8}\b|\b(?:rgb|hsl)a?\(|\b(?:white|black)\b(?!-)/i, file);
+        if (file.endsWith('.mjs')) {
+            for (const [, token] of source.matchAll(/var\((--[\w-]+)\)/g)) {
+                assert.ok(palette.includes(token + ':'), file + ' needs ' + token);
+            }
+        }
+    }
+});
+
 test('restoring a theme updates the page and browser color without saving during startup', () => {
     const meta = {};
-    const doc = { documentElement: { dataset: {} }, querySelector: () => meta };
+    const doc = {
+        documentElement: { dataset: {} },
+        querySelector: () => meta,
+        defaultView: {
+            getComputedStyle: (root) => ({
+                getPropertyValue: (key) => (key === '--browser-color' ? root.dataset.theme + '-color' : ''),
+            }),
+        },
+    };
     let saves = 0;
     const picker = new EventTarget();
     const { applyTheme } = createTheme({ $: () => picker, savePreferences: () => saves++ }, doc);
@@ -18,7 +49,7 @@ test('restoring a theme updates the page and browser color without saving during
         picker.value = theme.id;
         picker.dispatchEvent(new Event('change'));
         assert.equal(doc.documentElement.dataset.theme, theme.id);
-        assert.equal(meta.content, theme.color);
+        assert.equal(meta.content, theme.id + '-color');
     }
     assert.equal(saves, themes.length);
 });

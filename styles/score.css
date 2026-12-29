@@ -1,5 +1,5 @@
 .paper {
-    background: white;
+    background: var(--paper);
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -16,11 +16,11 @@
     perspective: 1100px;
     flex: none;
     width: 100%;
-    background: white;
+    background: var(--paper);
 }
 svg {
     display: block;
-    background: white;
+    background: var(--paper);
     width: 100%;
     height: auto;
 }
@@ -49,13 +49,13 @@ svg {
     font-weight: 700;
 }
 .patternStep {
-    color: #303030;
+    color: var(--staff-line);
 }
 .patternStep rect {
     fill: transparent;
 }
 .patternStep.current {
-    color: white;
+    color: var(--on-highlight);
 }
 .patternStep.current rect {
     fill: var(--highlight);
@@ -67,7 +67,7 @@ svg {
 }
 .tabStaff {
     font-weight: 900;
-    fill: #111;
+    fill: var(--score-symbol);
 }
 .tabNote [font-family='Bravura'] {
     font-weight: normal;
@@ -91,6 +91,9 @@ svg {
     fill-opacity: 0.16;
     stroke: var(--accent);
     stroke-width: 1.5;
+}
+.repeatSign {
+    fill: var(--repeat-dot);
 }
 .repeatMark {
     fill: transparent;
@@ -126,10 +129,10 @@ svg {
 #playbackCue {
     position: absolute;
     transform: translate(-50%, -50%);
-    border: 2.5px solid var(--highlight);
+    border: 2.5px solid var(--cue-border);
     border-radius: 50%;
-    background: rgba(208, 32, 48, 0.07);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+    background: var(--cue-fill);
+    box-shadow: 0 0 0 2px var(--cue-halo);
     pointer-events: none;
 }
 
@@ -145,10 +148,10 @@ svg {
     padding-bottom: var(--countdown-padding, 0.14em);
     border-radius: 50%;
     background: var(--countdown);
-    color: white;
+    color: var(--on-accent);
     font-size: clamp(28px, 7vmin, 56px);
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 3px white;
+    box-shadow: 0 0 0 3px var(--paper);
 }

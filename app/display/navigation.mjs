@@ -49,8 +49,8 @@ export function createNavigation(api) {
             dots = x + direction * 13;
         return (
             `<g class="repeatSign"><title>${label}</title>` +
-            api.line(heavy, y - height, heavy, y, '#20262a', 4) +
-            api.line(thin, y - height, thin, y, '#20262a', 1.5) +
+            api.line(heavy, y - height, heavy, y, 'var(--repeat-line)', 4) +
+            api.line(thin, y - height, thin, y, 'var(--repeat-line)', 1.5) +
             `<circle cx="${dots}" cy="${y - height / 2 - 6}" r="2.2"/><circle cx="${dots}" cy="${y - height / 2 + 6}" r="2.2"/></g>`
         );
     }

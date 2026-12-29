@@ -23,7 +23,7 @@ export function createSlurPath(api) {
                 control = side < 0 ? Math.min(control, needed) : Math.max(control, needed);
             }
         }
-        return `<path d='M${x0} ${y0} C${x0 + span / 3} ${control} ${x1 - span / 3} ${control} ${x1} ${y1}' fill='none' stroke='#222' stroke-width='1.6'/>`;
+        return `<path d='M${x0} ${y0} C${x0 + span / 3} ${control} ${x1 - span / 3} ${control} ${x1} ${y1}' fill='none' stroke='var(--score-ink)' stroke-width='1.6'/>`;
     }
     return slurPath;
 }
@@ -40,14 +40,14 @@ export { rhythmCount };
 export function createNotation(session, api) {
     const glyph = (x, y, char, size = 48, anchor = 'middle') =>
         `<text x='${x}' y='${y}' font-family='Bravura' font-size='${size}' text-anchor='${anchor}' fill='currentColor'>${char}</text>`;
-    const line = (x, y, X, Y, col = '#303030', w = 1) =>
+    const line = (x, y, X, Y, col = 'var(--staff-line)', w = 1) =>
             `<path d='M${x} ${y}L${X} ${Y}' stroke='${col}' stroke-width='${w}' fill='none'/>`,
-        text = (x, y, t, s = 12, col = '#222', a = 'middle') =>
+        text = (x, y, t, s = 12, col = 'var(--score-ink)', a = 'middle') =>
             `<text x='${x}' y='${y}' font-size='${s}' text-anchor='${a}' fill='${col}'>${t}</text>`;
     function staff(x, X, B) {
         const weight = api.tabMode() === 'both' ? 0.8 : 1;
         let s = '';
-        for (let j = 0; j < 5; j++) s += line(x, B - j * 12, X, B - j * 12, '#303030', weight);
+        for (let j = 0; j < 5; j++) s += line(x, B - j * 12, X, B - j * 12, 'var(--staff-line)', weight);
         return s;
     }
     const accidentalSize = 48 * 0.62;
@@ -107,18 +107,21 @@ export function createNotation(session, api) {
         const top = B + api.tabTop();
         let s = '<g class="tabStaff">';
         const base = top + 5 * api.stringGap;
-        s += line(2, B - 48, 2, base, '#111', 4) + line(10, B - 48, 10, base);
+        s += line(2, B - 48, 2, base, 'var(--score-symbol)', 4) + line(10, B - 48, 10, base);
         for (let i = 0; i < 6; i++)
-            s += line(2, top + i * api.stringGap, right, top + i * api.stringGap, '#303030', 0.8);
-        s += `<rect x="21" y="${top + 1}" width="${meter && api.tabMode() === 'tab' ? 50 : 26}" height="73" fill="white"/>`;
+            s += line(2, top + i * api.stringGap, right, top + i * api.stringGap, 'var(--staff-line)', 0.8);
+        s += `<rect x="21" y="${top + 1}" width="${meter && api.tabMode() === 'tab' ? 50 : 26}" height="73" fill="var(--paper)"/>`;
         for (let i = 0; i < 3; i++) s += text(34, top + 22 + i * 24, 'TAB'[i], 26);
         if (meter && api.tabMode() === 'tab') s += text(57, top + 34, session.M, 22) + text(57, top + 57, 4, 22);
         return s + '</g>';
     }
     function barline(x, B) {
-        if (api.tabMode() === 'chords') return line(x, B - 56, x, B + 82, '#bbb', 1);
-        if (api.tabMode() !== 'both') return line(x, B - 48, x, B + api.staffGap(), '#222', 1.6);
-        return line(x, B - 48, x, B, '#222', 1.6) + line(x, B + api.tabTop(), x, B + api.staffGap(), '#222', 1.6);
+        if (api.tabMode() === 'chords') return line(x, B - 56, x, B + 82, 'var(--chord-divider)', 1);
+        if (api.tabMode() !== 'both') return line(x, B - 48, x, B + api.staffGap(), 'var(--score-ink)', 1.6);
+        return (
+            line(x, B - 48, x, B, 'var(--score-ink)', 1.6) +
+            line(x, B + api.tabTop(), x, B + api.staffGap(), 'var(--score-ink)', 1.6)
+        );
     }
     function drawStaves(right, B, meter, showKey, ghost) {
         const inset = openingInset();
@@ -233,12 +236,12 @@ export function createNotation(session, api) {
         if (!compactScale) s += text(0, -48, e.chord, 28, 'currentColor');
         for (let fret = 0; fret <= 4; fret++) {
             const y = -8 + fret * 21;
-            s += line(-50, y, 50, y, '#555', fret ? 1 : 4);
+            s += line(-50, y, 50, y, 'var(--diagram-grid)', fret ? 1 : 4);
         }
         for (let i = 0; i < 6; i++) {
             const at = i * 20 - 50,
                 fret = frets[i];
-            s += line(at, -8, at, 76, '#555', 1);
+            s += line(at, -8, at, 76, 'var(--diagram-grid)', 1);
             if (fret === 'x') s += text(at, -19, '×', 19, 'currentColor');
             else if (fret === '0')
                 s += `<circle cx="${at}" cy="-25" r="5" stroke="currentColor" stroke-width="1.8" fill="none"/>`;
@@ -246,7 +249,7 @@ export function createNotation(session, api) {
                 const y = -8 + (Number(fret) - 0.5) * 21;
                 s +=
                     `<circle cx="${at}" cy="${y}" r="9" fill="currentColor"/>` +
-                    text(at, y + 4.5, fingers[i], 13, 'white');
+                    text(at, y + 4.5, fingers[i], 13, 'var(--diagram-finger)');
             }
         }
         if (compactScale) {
@@ -290,7 +293,7 @@ export function createNotation(session, api) {
             const diagramY = header - gap - 76 * diagramScale - patternHeight - (upper ? 104 + patternHeight : 0);
             s += chordDiagram({ e, x: diagramX ?? x }, diagramY, diagramScale);
             if (!upper && diagramX !== undefined && diagramX !== x)
-                s += line(diagramX, header - 36, x, header - 21, '#69727a');
+                s += line(diagramX, header - 36, x, header - 21, 'var(--diagram-connector)');
         }
         s += `<g class="note chordSymbol${red}" data-note="${e.i}">${text(x, header, e.chord, 22, color)}</g>`;
         s += `<g class="note chordStack${red}" data-note="${e.i}"><title>${e.chord}</title>`;
@@ -338,7 +341,7 @@ export function createNotation(session, api) {
             for (const p of e.pitches) {
                 const y = top + (p.string - 1) * api.stringGap;
                 s +=
-                    `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="white"/>` +
+                    `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="var(--paper)"/>` +
                     text(x, y + 5, p.fret, 16, color);
             }
             if (mode === 'tab') {
@@ -384,7 +387,7 @@ export function createNotation(session, api) {
             } else {
                 const size = Math.min(enlarged(e) ? 22 : 18, e.p.fret >= 10 ? tabSize : tabSize * 1.55);
                 const width = e.p.fret >= 10 ? size * 1.35 : size * 0.85;
-                s += `<rect x="${x - width / 2}" y="${y - 7}" width="${width}" height="14" fill="white"/>`;
+                s += `<rect x="${x - width / 2}" y="${y - 7}" width="${width}" height="14" fill="var(--paper)"/>`;
                 s += text(x, y + size * 0.35, e.p.fret, size, 'currentColor');
                 if (!combined) {
                     s += glyph(x, top - 15, rhythmGlyphs[e.d], 25);
@@ -444,16 +447,16 @@ export function createNotation(session, api) {
                     by = (x) => y0 + slope * (x - x0);
                 const xs = g.map((it) => it.x + stemOffset(down));
                 g.forEach((it, k) => stems.set(it.e.i, { down, y: by(xs[k]) }));
-                beams += line(xs[0], by(xs[0]), xs.at(-1), by(xs.at(-1)), '#20242a', 4.2);
+                beams += line(xs[0], by(xs[0]), xs.at(-1), by(xs.at(-1)), 'var(--beam)', 4.2);
                 for (let k = 0; k < g.length; k++) {
                     if (g[k].e.d !== 0.25) continue;
                     const x = xs[k];
                     if (k + 1 < g.length && g[k + 1].e.d === 0.25) {
                         const X = xs[k + 1];
-                        beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4);
+                        beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, 'var(--beam)', 4);
                     } else if (k === 0 || g[k - 1].e.d !== 0.25) {
                         const X = x + (k === g.length - 1 ? -1 : 1) * Math.min(11, (x1 - x0) / 3);
-                        beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, '#20242a', 4);
+                        beams += line(x, by(x) - sign * 7, X, by(X) - sign * 7, 'var(--beam)', 4);
                     }
                 }
             }
@@ -469,7 +472,7 @@ export function createNotation(session, api) {
                     x = it.x + 8,
                     side = (stems.get(e.i)?.down ?? e.p.d - api.bottom(e) >= 4) ? -1 : 1,
                     Y = y + side * 8;
-                s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='#222' stroke-width='1.7'/>`;
+                s += `<path d='M${x} ${Y} Q${(x + X) / 2} ${Y + side * 14} ${X} ${Y}' fill='none' stroke='var(--score-ink)' stroke-width='1.7'/>`;
             }
             if (e.slurEnd !== null) {
                 const k = items.findIndex((q) => q.e.i === e.slurEnd);

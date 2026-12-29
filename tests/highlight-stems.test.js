@@ -55,7 +55,7 @@ for (const down of [false, true]) {
             assert.ok(Math.abs(Number(heads[active][1]) + (down ? -8.54 : 8.54) - xs[active]) < 1e-6);
             assert.equal(Number(heads[1 - active][1]), items[1 - active].x);
             if (d < 1) {
-                const beams = [...svg.matchAll(/M([\d.]+) [\d.]+L([\d.]+) [\d.]+' stroke='#20242a'/g)];
+                const beams = [...svg.matchAll(/M([\d.]+) [\d.]+L([\d.]+) [\d.]+' stroke='var\(--beam\)'/g)];
                 assert.equal(beams.length, d === 0.25 ? 2 : 1);
                 for (const beam of beams) assert.deepEqual(beam.slice(1).map(Number), xs);
             }

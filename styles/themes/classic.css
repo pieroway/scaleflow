@@ -19,4 +19,31 @@
     --selection: #16837c;
     --countdown: #126c67;
     --dialog-shadow: #10292f40;
+    --browser-color: #153d49;
+    --panel: white;
+    --on-accent: white;
+    --drawer-shade: #0002;
+    --dialog-backdrop: rgba(15, 37, 43, 0.52);
+    --hint-background: var(--ink);
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23333' stroke-width='1.5'/%3E%3C/svg%3E");
+
+    /* The staff, TAB masks and score surface share one paper color. */
+    --paper: white;
+    --staff-line: #303030;
+    --score-ink: #222;
+    --score-symbol: #111;
+    --chord-divider: #bbb;
+    --diagram-grid: #555;
+    --diagram-finger: white;
+    --diagram-connector: #69727a;
+    --measure-number: #69727a;
+    --beam: #20242a;
+    --repeat-line: var(--notation);
+    --repeat-dot: black;
+    --play-marker: #23786e;
+    --play-band: #e1f0ec;
+    --cue-border: var(--highlight);
+    --cue-fill: rgba(208, 32, 48, 0.07);
+    --cue-halo: rgba(255, 255, 255, 0.8);
+    --on-highlight: white;
 }

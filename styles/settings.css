@@ -23,7 +23,7 @@
 #shade {
     position: absolute;
     inset: var(--top, 140px) 0 0;
-    background: #0002;
+    background: var(--drawer-shade);
     z-index: 4;
     opacity: var(--shade, 0);
     pointer-events: none;
@@ -45,7 +45,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 20px 20px 0 0;
-    box-shadow: 0 -8px 28px #0002;
+    box-shadow: 0 -8px 28px var(--drawer-shade);
     transform: translateY(var(--travel, 105%));
     visibility: hidden;
     pointer-events: none;
@@ -151,7 +151,7 @@
 .settingSection {
     border: 1px solid var(--border);
     border-radius: 10px;
-    background: white;
+    background: var(--panel);
     margin-bottom: 6px;
 }
 .settingSection:last-child {
@@ -292,7 +292,7 @@
     border: 1px solid transparent;
 }
 #settingsLevels button[aria-pressed='true'] {
-    color: white;
+    color: var(--on-accent);
     background: var(--accent);
     font-weight: 650;
 }
@@ -412,8 +412,8 @@
 #fitHint {
     grid-column: 1/-1;
     border-radius: 8px;
-    background: var(--ink);
-    color: white;
+    background: var(--hint-background);
+    color: var(--on-accent);
     padding: 10px 12px;
     font-size: 14px;
     line-height: 1.4;
@@ -431,7 +431,7 @@
     padding: 2px 5px;
     border-radius: 6px;
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     font-size: 12px;
     font-weight: 700;
     text-align: center;
