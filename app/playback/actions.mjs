@@ -37,9 +37,10 @@ export function createPlaybackActions(api) {
         session.manual.clear();
     }
     function changeTempo(value) {
-        const bpm = Math.max(40, Math.min(180, Math.round(Number(value) / 5) * 5));
+        const slider = $('tempo');
+        const bpm = Math.max(Number(slider.min), Math.min(Number(slider.max), Math.round(Number(value) / 5) * 5));
         if (!Number.isFinite(bpm)) return;
-        $('tempo').value = bpm;
+        slider.value = bpm;
         $('bpm').textContent = bpm + ' BPM';
         api.setBeatDuration(60 / bpm);
         api.updateStatus();

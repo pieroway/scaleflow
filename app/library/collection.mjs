@@ -1,6 +1,6 @@
 import { chordNames, defaultChords, positionsFor, midi, keyAcc } from '../music/theory.mjs?v=1.36.10';
 import { createChordBuilder } from '../music/generation.mjs?v=1.36.10';
-import { presets, validSavedSection, remapSlurEndpoints } from './passages.mjs?v=1.36.14';
+import { presets, validSavedSection, remapSlurEndpoints } from './passages.mjs?v=1.38.3';
 import { songBook, songMelody } from './songs.mjs?v=1.36.14';
 
 export function createCollection(api) {

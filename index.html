@@ -11,10 +11,10 @@
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="apple-touch-icon" href="icon-180.png" />
         <link rel="icon" href="icon-192.png" />
-        <link rel="stylesheet" href="style.css?v=1.38.2" />
+        <link rel="stylesheet" href="style.css?v=1.38.3" />
     </head>
     <body>
-        <main id="app" data-version="1.38.2">
+        <main id="app" data-version="1.38.3">
             <header>
                 <div class="brand">
                     <span class="mark">♫</span>
@@ -31,7 +31,7 @@
                         <label for="tempo">Tempo <strong id="bpm">100 BPM</strong></label>
                         <div>
                             <button id="slower" aria-label="Decrease tempo">−5</button
-                            ><input id="tempo" type="range" min="40" max="180" step="5" value="100" /><button
+                            ><input id="tempo" type="range" min="40" max="300" step="5" value="100" /><button
                                 id="faster"
                                 aria-label="Increase tempo"
                             >
@@ -807,7 +807,7 @@
                 <p id="savedSectionStatus" role="status">Select bars with Repeat, then save them here.</p>
             </div>
         </dialog>
-        <script type="module" src="app/main.mjs?v=1.38.2"></script>
+        <script type="module" src="app/main.mjs?v=1.38.3"></script>
         <script>
             if (location.protocol === 'file:') {
                 window.addEventListener('load', () => {

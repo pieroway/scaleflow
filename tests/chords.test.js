@@ -73,6 +73,8 @@ const saved = {
     bars: [{ number: 0, notes: [{ i: 0, local: 0, chord: 'Am', d: 3 }] }],
 };
 assert.ok(validSavedSection(saved));
+assert.ok(validSavedSection({ ...saved, settings: { ...saved.settings, tempo: 300 } }));
+assert.ok(!validSavedSection({ ...saved, settings: { ...saved.settings, tempo: 305 } }));
 const secondBar = { number: 1, notes: [{ i: 1, local: 0, chord: 'Am', d: 3 }] };
 assert.ok(validSavedSection({ ...saved, bars: [...saved.bars, secondBar] }));
 secondBar.notes[0].i = 0;

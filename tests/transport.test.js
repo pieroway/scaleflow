@@ -22,7 +22,7 @@ test('the timeline follows live loop and meter changes and converts sync millise
 });
 
 test('non-repeating passages end on the same metronome beat at every tempo', () => {
-    for (const bpm of [40, 60, 120, 180]) {
+    for (const bpm of [40, 60, 120, 180, 300]) {
         const state = {
             M: 3,
             beat: 60 / bpm,

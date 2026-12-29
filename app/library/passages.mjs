@@ -85,7 +85,7 @@ function validPassageHeader(item, s) {
         !Number.isFinite(s.trans) ||
         !Number.isFinite(s.tempo) ||
         s.tempo < 40 ||
-        s.tempo > 180 ||
+        s.tempo > 300 ||
         !/^\d+,\d+$/.test(s.range) ||
         !Array.isArray(s.durations) ||
         !s.durations.some((d) => [4, 2, 1, 0.5, 0.25].includes(d) && d <= s.meter)
