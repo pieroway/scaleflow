@@ -50,7 +50,6 @@ export function createDebug(api) {
         const report = settingsSnapshot();
         report.description = description;
         const json = JSON.stringify(report, null, 2);
-        const body = `## Diagnostic report\n\nPlease describe what happened and what you expected.\n\n### App state\n\n\`\`\`json\n${json}\n\`\`\``;
         // Keep the URL short for iOS. The full report is copied and downloaded for pasting into the issue.
         const copy = svg.cloneNode(true); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
         const score = new XMLSerializer().serializeToString(copy);
