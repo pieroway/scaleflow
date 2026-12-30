@@ -12,7 +12,7 @@ export function createDebug(api) {
             playback: { running: session.running, position: session.pos, activeNote: session.active,
                 repeat: session.loop ? { first: session.loop.first, end: session.loop.end } : null },
             theme: document.documentElement.dataset.theme || 'classic', mode: v('mode'),
-            instrument: v('instrument'), notation: v('notation'),
+            instrument: v('inst'), notation: v('notation'),
             flags: { largeHighlight: c('largeHighlight'), smartScroll: c('smartScroll') } };
     }
     function download(name, content, type) {
