@@ -27,17 +27,21 @@ export function createDebug(api) {
     function zipReport(files) {
         const encoder = new TextEncoder(), local = [], central = [];
         let offset = 0;
-        const word = (value) => [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255];
+        const put16 = (view, at, value) => view.setUint16(at, value, true);
+        const put32 = (view, at, value) => view.setUint32(at, value, true);
         for (const [name, text] of files) {
             const filename = encoder.encode(name), data = encoder.encode(text), crc = crc32(data);
-            const header = new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0]);
-            local.push(header, filename, data);
-            const entry = new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...word(offset)]);
-            central.push(entry, filename);
-            offset += header.length + filename.length + data.length;
+            const header = new Uint8Array(30 + filename.length + data.length), headerView = new DataView(header.buffer);
+            header.set([0x50, 0x4b, 3, 4]); put16(headerView, 4, 20); put32(headerView, 14, crc);
+            put32(headerView, 18, data.length); put32(headerView, 22, data.length); put16(headerView, 26, filename.length);
+            header.set(filename, 30); header.set(data, 30 + filename.length); local.push(header);
+            const entry = new Uint8Array(46 + filename.length), entryView = new DataView(entry.buffer);
+            entry.set([0x50, 0x4b, 1, 2]); put16(entryView, 4, 20); put16(entryView, 6, 20); put32(entryView, 16, crc);
+            put32(entryView, 20, data.length); put32(entryView, 24, data.length); put16(entryView, 28, filename.length); put32(entryView, 42, offset);
+            entry.set(filename, 46); central.push(entry); offset += header.length;
         }
-        const directory = central.reduce((size, part) => size + part.length, 0);
-        const end = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, files.length & 255, files.length >>> 8, files.length & 255, files.length >>> 8, directory & 255, (directory >>> 8) & 255, (directory >>> 16) & 255, (directory >>> 24) & 255, offset & 255, (offset >>> 8) & 255, (offset >>> 16) & 255, (offset >>> 24) & 255, 0, 0]);
+        const directory = central.reduce((size, part) => size + part.length, 0), end = new Uint8Array(22), endView = new DataView(end.buffer);
+        end.set([0x50, 0x4b, 5, 6]); put16(endView, 8, files.length); put16(endView, 10, files.length); put32(endView, 12, directory); put32(endView, 16, offset);
         return new Blob([...local, ...central, end], { type: 'application/zip' });
     }
     async function createReport() {
