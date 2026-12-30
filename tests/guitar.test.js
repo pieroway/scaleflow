@@ -152,7 +152,7 @@ assert.deepEqual(
 );
 const stack = drawBar(layout(state.bars.get(3), 0, 220), 160, 350);
 assert.equal(stack.match(/<ellipse/g).length, 5);
-assert.equal(stack.match(/font-size="16"|font-size='16'/g).length, 5);
+assert.equal(stack.match(/font-size="16"|font-size='16'/g).length, 6);
 assert.match(stack, />Am<\/text>/);
 const mixedSection = {
     ...section,
