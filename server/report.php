@@ -21,9 +21,5 @@ if (!is_dir($storage) && !mkdir($storage, 0700, true)) { http_response_code(500)
 $id = gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5));
 $target = $storage . DIRECTORY_SEPARATOR . $id . '.zip';
 if (!move_uploaded_file($file['tmp_name'], $target)) { http_response_code(500); echo json_encode(['error' => 'Could not store report']); exit; }
-file_put_contents($storage . DIRECTORY_SEPARATOR . $id . '.json', json_encode([
-    'id' => $id, 'receivedAt' => gmdate('c'), 'version' => $_POST['version'] ?? '',
-    'userAgent' => substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 300),
-], JSON_PRETTY_PRINT), LOCK_EX);
 http_response_code(201);
 echo json_encode(['ok' => true, 'id' => $id]);
