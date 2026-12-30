@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.18', 'Added guidance beside the diagnostic report button.'],
     ['1.38.17', 'Fixed ZIP structure in emailed diagnostic reports.'],
     ['1.38.16', 'Open Gmail compose directly for desktop bug reports.'],
     ['1.38.15', 'Download bug reports as ZIP files and open a prefilled email draft.'],

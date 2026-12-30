@@ -11,10 +11,10 @@
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="apple-touch-icon" href="icon-180.png" />
         <link rel="icon" href="icon-192.png" />
-        <link rel="stylesheet" href="style.css?v=1.38.17" />
+        <link rel="stylesheet" href="style.css?v=1.38.18" />
     </head>
     <body>
-        <main id="app" data-version="1.38.17">
+        <main id="app" data-version="1.38.18">
             <header>
                 <div class="brand">
                     <span class="mark">♫</span>
@@ -100,7 +100,8 @@
                         <span class="doubleChevron" aria-hidden="true"></span></button
                     ><button id="close" aria-label="Close settings">✕ Close</button>
                 </div>
-                <button id="debugReport" type="button">Debug report</button>
+                <button id="debugReport" type="button" aria-describedby="debugHint">Debug report</button>
+                <p id="debugHint" class="settingHint">Downloads a report ZIP and opens Gmail. Attach the ZIP before sending.</p>
                 <p id="debugStatus" class="debugStatus" aria-live="polite"></p>
                 <textarea id="debugOutput" class="debugOutput" rows="8" readonly hidden aria-label="Diagnostic report"></textarea>
                 <button id="debugCopy" type="button" hidden>Copy report text</button>
@@ -811,7 +812,7 @@
                 <p id="savedSectionStatus" role="status">Select bars with Repeat, then save them here.</p>
             </div>
         </dialog>
-        <script type="module" src="app/main.mjs?v=1.38.17"></script>
+        <script type="module" src="app/main.mjs?v=1.38.18"></script>
         <script>
             if (location.protocol === 'file:') {
                 window.addEventListener('load', () => {
