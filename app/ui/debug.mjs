@@ -44,6 +44,20 @@ export function createDebug(api) {
         end.set([0x50, 0x4b, 5, 6]); put16(endView, 8, files.length); put16(endView, 10, files.length); put32(endView, 12, directory); put32(endView, 16, offset);
         return new Blob([...local, ...central, end], { type: 'application/zip' });
     }
+    async function scoreSnapshot() {
+        const copy = svg.cloneNode(true); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        const rootStyle = getComputedStyle(document.documentElement);
+        const colors = ['--staff-line', '--score-ink', '--measure-number', '--accent', '--ink', '--play-band']
+            .map((name) => `${name}:${rootStyle.getPropertyValue(name)};`)
+            .join('');
+        const font = await fetch('./fonts/Bravura.woff2').then((response) => response.arrayBuffer());
+        let binary = '';
+        for (const byte of new Uint8Array(font)) binary += String.fromCharCode(byte);
+        const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+        style.textContent = `:root{${colors}}@font-face{font-family:Bravura;src:url(data:font/woff2;base64,${btoa(binary)}) format('woff2');}`;
+        copy.prepend(style);
+        return new XMLSerializer().serializeToString(copy);
+    }
     async function createReport() {
         const descriptionInput = $('bugDescription');
         const description = descriptionInput.value.trim();
@@ -59,8 +73,7 @@ export function createDebug(api) {
         report.description = description;
         const json = JSON.stringify(report, null, 2);
         // Keep the URL short for iOS. The full report is copied and downloaded for pasting into the issue.
-        const copy = svg.cloneNode(true); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-        const score = new XMLSerializer().serializeToString(copy);
+        const score = await scoreSnapshot();
         const stamp = Date.now();
         const zip = zipReport([
             ['diagnostic.json', json],

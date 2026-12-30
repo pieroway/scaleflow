@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.33', 'Embed theme colors and notation font in report snapshots.'],
     ['1.38.32', 'Use fixed ZIP records for reliable report downloads.'],
     ['1.38.31', 'Show report sending and completion states in the dialog.'],
     ['1.38.30', 'Prevent duplicate bug report submissions.'],
