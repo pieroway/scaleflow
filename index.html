@@ -11,10 +11,10 @@
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="apple-touch-icon" href="icon-180.png" />
         <link rel="icon" href="icon-192.png" />
-        <link rel="stylesheet" href="style.css?v=1.38.25" />
+        <link rel="stylesheet" href="style.css?v=1.38.26" />
     </head>
     <body>
-        <main id="app" data-version="1.38.25">
+        <main id="app" data-version="1.38.26">
             <header>
                 <div class="brand">
                     <span class="mark">♫</span>
@@ -100,14 +100,11 @@
                         <span class="doubleChevron" aria-hidden="true"></span></button
                     ><button id="close" aria-label="Close settings">✕ Close</button>
                 </div>
-                <button id="debugReport" type="button" aria-describedby="debugHint">Debug report</button>
-                <p id="debugHint" class="settingHint">Sends a diagnostic ZIP securely. Keep the reference number for follow-up.</p>
-                <label for="bugDescription">What happened?</label>
-                <textarea id="bugDescription" rows="4" placeholder="Describe what you saw and what you expected."></textarea>
-                <p id="debugStatus" class="debugStatus" aria-live="polite"></p>
-                <textarea id="debugOutput" class="debugOutput" rows="8" readonly hidden aria-label="Diagnostic report"></textarea>
-                <button id="debugCopy" type="button" hidden>Copy report text</button>
                 <div id="fields"></div>
+                <div class="debugReportSection">
+                    <button id="debugReport" type="button" aria-describedby="debugHint">Report a bug</button>
+                    <p id="debugHint" class="settingHint">Describe the problem, then submit. ScaleFlow packages the current settings and score and sends them securely. Keep the reference number.</p>
+                </div>
             </aside>
         </main>
         <dialog id="orientationDialog" aria-labelledby="orientationTitle" aria-describedby="orientationMessage">
@@ -119,6 +116,18 @@
                     continue.
                 </p>
                 <button id="exitHorizontal" class="primary" type="button">Exit to Page mode</button>
+            </div>
+        </dialog>
+        <dialog id="bugReportDialog" aria-labelledby="bugReportTitle">
+            <div class="guideBar">
+                <h2 id="bugReportTitle">Report a bug</h2>
+                <form method="dialog"><button type="submit">Close</button></form>
+            </div>
+            <div class="guideBody">
+                <label for="bugDescription">What happened?</label>
+                <textarea id="bugDescription" rows="6" placeholder="Describe what you saw and what you expected."></textarea>
+                <button id="bugSubmit" class="primary" type="button" disabled>Submit report</button>
+                <p id="debugStatus" aria-live="polite"></p>
             </div>
         </dialog>
         <dialog id="guide" aria-labelledby="guideTitle">
@@ -814,7 +823,7 @@
                 <p id="savedSectionStatus" role="status">Select bars with Repeat, then save them here.</p>
             </div>
         </dialog>
-        <script type="module" src="app/main.mjs?v=1.38.25"></script>
+        <script type="module" src="app/main.mjs?v=1.38.26"></script>
         <script>
             if (location.protocol === 'file:') {
                 window.addEventListener('load', () => {

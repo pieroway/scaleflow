@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.26', 'Use a dedicated bug report dialog with required description.'],
     ['1.38.25', 'Ask for a bug description before submitting a report.'],
     ['1.38.24', 'Fixed ZIP archives rejected by Windows.'],
     ['1.38.23', 'Updated diagnostic report guidance for direct uploads.'],
