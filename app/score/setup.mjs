@@ -2,7 +2,7 @@ import { createPlayhead } from '../playback/transport.mjs?v=1.36.16';
 import { createRenderer, createHighlight } from './renderer.mjs?v=1.38.6';
 import { createLayout } from './layout.mjs?v=1.36.14';
 import { createNotation } from './notation.mjs?v=1.36.19';
-import { createPages } from '../display/pages.mjs?v=1.38.6';
+import { createPages } from '../display/pages.mjs?v=1.38.8';
 
 export function createScoreRenderer(api) {
     const {

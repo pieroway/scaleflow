@@ -124,14 +124,16 @@ export function createPages(session, api) {
         }
         return { W, H: step * rows, s, redrawBars };
     }
+    // Keep the last visible bar positions so the play marker can move across a stationary repeat.
+    const visibleBars = new Map();
     function renderScroll(width, height) {
         const L = api.prefixWidth(api.showKeySignature()),
             { B, H } = api.metrics(),
             h = H + 20;
         // When height limits the scale, show more measures across the available width.
         const scale = Math.min(api.c('zoom') ? api.enlargement : 1, height / h);
-        const W = Math.max(L + 145, width / scale),
-            marker = L + (W - L) * 0.35;
+        const W = Math.max(L + 145, width / scale);
+        let marker = L + (W - L) * 0.35;
         const m = api.measure(),
             bar = api.barAt(m),
             local = session.pos - m * session.M;
@@ -150,6 +152,11 @@ export function createPages(session, api) {
                 : api.reduced()
                   ? a.x
                   : a.x + (nextX - a.x) * Math.max(0, Math.min(1, (local - a.e.local) / a.e.d));
+        const loop = session.repeatEnabled && session.loop;
+        if (loop && visibleBars.has(m) && visibleBars.has(loop.first) && visibleBars.has(loop.end - 1)) {
+            marker = visibleBars.get(m) + vx;
+        }
+        visibleBars.clear();
         let s =
             `<defs><clipPath id='clip'><rect x='${L}' y='0' width='${W - L}' height='${h}'/></clipPath></defs><rect x='${marker - 12}' y='18' width='24' height='${h - 29}' rx='4' fill='var(--play-band)'/>` +
             api.drawStaves(W, B + 12, true, showKey, ghost && showKey) +
@@ -166,6 +173,7 @@ export function createPages(session, api) {
             const br = api.barAt(k),
                 x = marker + origin - vx,
                 w = api.scrollWidth(br);
+            if (session.repeatEnabled && x >= L - 0.01 && x + w <= W + 0.01) visibleBars.set(k, x);
             if (x + w > L - 30) {
                 s += api.repeatMark(br, x, w, B + 12);
                 if (api.c('numbers')) s += api.text(x + 5, B - 60, k + 1, 11, 'var(--measure-number)', 'start');

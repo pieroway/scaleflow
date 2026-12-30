@@ -98,6 +98,19 @@ export function createFollow(session, api) {
 }
 
 export function createDisplay(session, api) {
+    function repeatVisible() {
+        if (!session.repeatEnabled || !session.loop) return false;
+        const perRow = api.measuresPerSystem();
+        const first = Math.floor(session.loop.first / perRow) - session.verticalStartSystem;
+        const end = Math.ceil(session.loop.end / perRow) - session.verticalStartSystem;
+        if (first < 0 || end > session.verticalRenderedRows) return false;
+        const row = api.verticalRowHeight();
+        if (!row) return false;
+        // The SVG starts inside the stage padding, even when the window shifts.
+        const top =
+            api.svg.getBoundingClientRect().top - api.paper.getBoundingClientRect().top - api.paper.clientTop;
+        return top + first * row >= -0.5 && top + end * row <= api.paper.clientHeight + 0.5;
+    }
     // Keep the whole current row and a complete row of lookahead visible.
     // Advance the lower bound through the beat so a slow shuffle cannot lag
     // behind playback. With only two rows of space, move at the row boundary.
@@ -111,6 +124,7 @@ export function createDisplay(session, api) {
         return Math.max(0, Math.min(latest, Math.max(earliest, requested)));
     }
     function keepPlaybackVisible() {
+        if (repeatVisible()) return;
         const system = Math.floor(api.measure() / api.measuresPerSystem());
         if (
             system < session.verticalStartSystem ||
@@ -165,19 +179,21 @@ export function createDisplay(session, api) {
         // Render around the playhead before measuring the new rows. Scrolling
         // here must never seek playback or round the position to a barline.
         const system = api.verticalMode() ? Math.floor(api.measure() / api.measuresPerSystem()) : 0;
-        session.verticalStartSystem = Math.min(
-            api.maximumVerticalStart(),
-            Math.max(0, system - api.verticalWindowStep)
-        );
+        if (!api.verticalMode() || !repeatVisible())
+            session.verticalStartSystem = Math.min(
+                api.maximumVerticalStart(),
+                Math.max(0, system - api.verticalWindowStep)
+            );
         refreshScore();
         if (api.verticalMode()) {
             const row = api.verticalRowHeight();
             const top = row && api.scrollHoldsEnabled() ? api.readingTop(system, row) : system;
-            api.setVerticalScrollTop(playbackScrollTop(top * row, row));
+            if (!repeatVisible()) api.setVerticalScrollTop(playbackScrollTop(top * row, row));
             api.beginVerticalFollow();
         }
     }
     return {
+        repeatVisible,
         playbackScrollTop,
         keepPlaybackVisible,
         cancelVerticalShuffleForUser,

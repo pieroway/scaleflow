@@ -1,5 +1,5 @@
 import { createViewport } from './viewport.mjs?v=1.38.6';
-import { createHolds, createFollow, createDisplay } from './scroll.mjs?v=1.36.17';
+import { createHolds, createFollow, createDisplay } from './scroll.mjs?v=1.38.8';
 
 export function createDisplayModes(api) {
     const {
@@ -85,6 +85,7 @@ export function createDisplayModes(api) {
         scrollVerticalShuffleSystem,
     });
     const {
+        repeatVisible,
         playbackScrollTop,
         keepPlaybackVisible,
         cancelVerticalShuffleForUser,
@@ -94,6 +95,7 @@ export function createDisplayModes(api) {
         refreshScore,
         positionScore,
     } = createDisplay(session, {
+        svg,
         invalidate,
         measuresPerSystem,
         measure,
@@ -116,7 +118,14 @@ export function createDisplayModes(api) {
         frames,
         viewport,
         beginVerticalFollow,
-        followVerticalPlayback,
+        followVerticalPlayback() {
+            if (verticalMode() && repeatVisible()) {
+                cancelVerticalShuffleAnimation();
+                session.smartFollow = session.verticalShuffleTarget = session.verticalFollowStart = null;
+                return;
+            }
+            followVerticalPlayback();
+        },
         needsScrollHold,
         keepPlaybackVisible,
         cancelVerticalShuffleForUser,
