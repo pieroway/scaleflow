@@ -1,5 +1,6 @@
 // Diagnostic reports stay local. GitHub receives only the text the tester chooses to submit.
 export function createDebug(api) {
+    const reportEndpoint = 'https://pieroway.com/scaleflow/report.php';
     const { $, app, session, svg, v, c } = api;
     function settingsSnapshot() {
         const controls = {};
@@ -70,10 +71,19 @@ export function createDebug(api) {
         const zipUrl = URL.createObjectURL(zip), link = document.createElement('a');
         link.href = zipUrl; link.download = `scaleflow-bug-report-${stamp}.zip`; link.click();
         setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
-        const subject = `ScaleFlow bug report ${report.appVersion}`;
-        const message = 'Please describe what happened and attach the downloaded ScaleFlow ZIP report.';
-        const email = `https://mail.google.com/mail/?view=cm&fs=1&to=alan.pieroway%2Bscaleflow%40gmail.com&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-        window.location.assign(email);
+        const form = new FormData();
+        form.append('report', zip, `scaleflow-bug-report-${stamp}.zip`);
+        form.append('version', report.appVersion);
+        form.append('website', '');
+        try {
+            const response = await fetch(reportEndpoint, { method: 'POST', body: form });
+            const result = await response.json();
+            $('debugStatus').textContent = response.ok
+                ? `Report sent. Reference ${result.id}.`
+                : `Report could not be sent. Keep the downloaded ZIP. ${result.error || ''}`;
+        } catch {
+            $('debugStatus').textContent = 'Report could not be sent. Keep the downloaded ZIP and try again later.';
+        }
         $('debugStatus').textContent = (await copyReport(body))
             ? 'ZIP downloaded and email draft opened. Attach the ZIP before sending.'
             : 'ZIP downloaded. Attach it to the email draft before sending.';
