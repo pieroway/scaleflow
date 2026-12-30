@@ -70,7 +70,9 @@ export function createDebug(api) {
         const zipUrl = URL.createObjectURL(zip), link = document.createElement('a');
         link.href = zipUrl; link.download = `scaleflow-bug-report-${stamp}.zip`; link.click();
         setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
-        const email = `mailto:alan.pieroway+scaleflow@gmail.com?subject=${encodeURIComponent(`ScaleFlow bug report ${report.appVersion}`)}&body=${encodeURIComponent('Please describe what happened and attach the downloaded ScaleFlow ZIP report.')}`;
+        const subject = `ScaleFlow bug report ${report.appVersion}`;
+        const message = 'Please describe what happened and attach the downloaded ScaleFlow ZIP report.';
+        const email = `https://mail.google.com/mail/?view=cm&fs=1&to=alan.pieroway%2Bscaleflow%40gmail.com&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
         window.location.assign(email);
         $('debugStatus').textContent = (await copyReport(body))
             ? 'ZIP downloaded and email draft opened. Attach the ZIP before sending.'
