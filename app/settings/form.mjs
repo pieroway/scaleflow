@@ -560,6 +560,8 @@ export function createSettingsForm(api) {
             .join('') +
         '<div class="fields sessionFields"><button type="button" id="moreSettings"></button><p>A new session replaces the exercise and clears repeat selections.</p>' +
         button('reset', '↻ Start New Session') +
-        '</div>';
+        '</div>' +
+        '<div class="fields sessionFields debugReportSection"><button id="debugReport" type="button" aria-describedby="debugHint">Report a bug</button>' +
+        '<p id="debugHint" class="settingHint">Describe the problem, then submit. ScaleFlow packages the current settings and score and sends them securely. Keep the reference number.</p></div>';
     return createSettingsHints(api);
 }
