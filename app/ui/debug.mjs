@@ -23,16 +23,20 @@ export function createDebug(api) {
     async function createReport() {
         const report = settingsSnapshot(), json = JSON.stringify(report, null, 2);
         const body = `## Diagnostic report\n\nPlease describe what happened and what you expected.\n\n### App state\n\n\`\`\`json\n${json}\n\`\`\``;
-        const url = `https://github.com/pieroway/scaleflow/issues/new?title=${encodeURIComponent(`[Bug] ScaleFlow ${report.appVersion}`)}&body=${encodeURIComponent(body)}`;
+        // Keep the URL short for iOS. The full report is copied and downloaded for pasting into the issue.
+        const url = `https://github.com/pieroway/scaleflow/issues/new?title=${encodeURIComponent(`[Bug] ScaleFlow ${report.appVersion}`)}`;
         // Open the complete URL during the tap. iOS may leave a deferred blank tab unchanged.
         const issueWindow = window.open(url, '_blank', 'noopener,noreferrer');
         download(`scaleflow-diagnostic-${Date.now()}.json`, json, 'application/json');
         const copy = svg.cloneNode(true); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
         download(`scaleflow-score-${Date.now()}.svg`, new XMLSerializer().serializeToString(copy), 'image/svg+xml');
-        try { await navigator.clipboard.writeText(body); $('debugStatus').textContent = 'Report copied and downloads started'; }
-        catch { $('debugStatus').textContent = 'Downloads started. Copy the issue text from the GitHub form.'; }
-        if (issueWindow) issueWindow.focus?.();
-        else $('debugStatus').textContent += ' Allow pop-ups to open the GitHub form.';
+        if (!issueWindow) {
+            window.location.assign(url);
+            return;
+        }
+        try { await navigator.clipboard.writeText(body); $('debugStatus').textContent = 'Report copied. Paste it into the GitHub issue form.'; }
+        catch { $('debugStatus').textContent = 'Downloads started. Paste the report into the GitHub issue form.'; }
+        issueWindow.focus?.();
     }
     $('debugReport').addEventListener('click', createReport);
     return { settingsSnapshot, createReport };
