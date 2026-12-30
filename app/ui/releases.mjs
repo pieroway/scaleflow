@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.7', 'Apple theme footer buttons have more room around their labels on small screens.'],
     [
         '1.38.6',
         'Continuous scrolling keeps the score scale steady as new bars appear and redraws fewer notes during playback.',

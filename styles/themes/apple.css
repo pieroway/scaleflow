@@ -164,3 +164,29 @@
         --section-border: var(--ink);
     }
 }
+
+@media (max-width: 500px) {
+    [data-theme='apple'] footer {
+        gap: 6px;
+        padding-inline: 8px;
+    }
+    [data-theme='apple'] footer :is(#repeat, #sectionsOpen, #edge) {
+        flex-shrink: 0;
+        font-size: 0.75rem;
+        line-height: 1.25;
+        padding-inline: 12px;
+    }
+    [data-theme='apple'] footer #offline {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    [data-theme='apple'] footer #repeat[aria-pressed='true'] {
+        flex-shrink: 1;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    [data-theme='apple'] #repeat[aria-pressed='true'] ~ #offline {
+        display: none;
+    }
+}
