@@ -65,14 +65,23 @@ export function createPages(session, api) {
         }
         return { first, next, index, sets };
     }
-    function renderPage(p, overrideSets = null, vertical = false) {
+    function renderPage(p, overrideSets = null, vertical = false, viewport = null) {
         const sets = overrideSets ?? api.pageSystems(p),
             rows = sets.length;
         const equal = api.v('spacing') !== 'traditional';
         const width = api.paper.clientWidth || 360;
         const aligned = equal && !vertical;
-        const W = pageWidth(sets, vertical);
         const { B, H } = api.metrics();
+        // A moving window must not resize the visible music when a dense bar enters or leaves it.
+        // A third row lets Continuous advance a full row while keeping two complete systems visible.
+        const continuous = vertical && api.v('mode') === 'vertical';
+        const redrawBars = continuous && api.c('largeHighlight') ? new Map() : null;
+        const W = continuous
+            ? Math.max(
+                  api.targetWidth(),
+                  (viewport.width * H * Math.min(3, rows)) / Math.max(1, viewport.height - 3)
+              )
+            : pageWidth(sets, vertical);
         const step =
             !vertical && api.v('systems') === 'fill'
                 ? Math.max(H, (api.paper.clientHeight * W) / width / rows)
@@ -100,13 +109,20 @@ export function createPages(session, api) {
                 s += api.repeatMark(bar, x, w, y);
                 if (api.c('numbers'))
                     s += api.text(x + 3, y - 72, bar.number + 1, 11, 'var(--measure-number)', 'start');
-                s += api.drawBar(api.layout(bar, x, w), y, y - B + H - 12);
+                const items = api.layout(bar, x, w);
+                const labelY = y - B + H - 12;
+                if (redrawBars) {
+                    // Enlarging a head changes its geometry, but not the spacing of the surrounding music.
+                    const render = () => api.drawBar(items, y, labelY);
+                    redrawBars.set(bar.number, render);
+                    s += `<g data-music-bar="${bar.number}">${render()}</g>`;
+                } else s += api.drawBar(items, y, labelY);
                 x += w;
                 if (api.c('bars')) s += api.barline(x, y);
             }
             if (scale < 1) s += '</g>';
         }
-        return { W, H: step * rows, s };
+        return { W, H: step * rows, s, redrawBars };
     }
     function renderScroll(width, height) {
         const L = api.prefixWidth(api.showKeySignature()),

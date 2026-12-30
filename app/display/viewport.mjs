@@ -129,19 +129,18 @@ export function createViewport(session, api) {
             beginVerticalFollow();
             return;
         }
+        const visibleRows = paper.clientHeight / row;
         const catchUp = scrollHoldsEnabled();
-        if (catchUp && api.followSmartScroll(row, true)) return;
+        if (catchUp && visibleRows >= 4 && api.followSmartScroll(row, true)) return;
         const movement = catchUp
-            ? systemPosition - paper.clientHeight / row / 3 - session.verticalFollowTop
+            ? systemPosition - visibleRows / 3 - session.verticalFollowTop
             : systemPosition - session.verticalFollowStart - 2;
         if (movement <= 0) return;
         const desiredTop = session.verticalFollowTop + movement;
         if (catchUp && desiredTop * row <= paper.scrollTop) return;
-        const visibleRows = paper.clientHeight / row;
-        const windowBuffer = Math.max(0, (session.verticalRenderedRows - visibleRows) / 2);
-        const nextStart = Math.max(0, Math.min(maximumVerticalStart(), Math.floor(desiredTop - windowBuffer)));
-        if (nextStart !== session.verticalStartSystem)
-            shiftVerticalWindow(nextStart - session.verticalStartSystem);
+        // Move the window in batches, leaving the mounted systems alone between shifts.
+        const localTop = desiredTop - session.verticalStartSystem;
+        if (localTop + visibleRows >= session.verticalRenderedRows - 2) shiftVerticalWindow(verticalWindowStep);
         const scrollTop = Math.max(0, desiredTop * row);
         if (Math.abs(paper.scrollTop - scrollTop) > 0.5) paper.scrollTop = scrollTop;
     }

@@ -37,10 +37,10 @@ export function createRenderer(
         signature = '';
     }
 
-    function renderVertical() {
+    function renderVertical(width, height) {
         const sets = verticalSystems();
         session.verticalRenderedRows = sets.length;
-        return renderPage(0, sets, true);
+        return renderPage(0, sets, true, { width, height });
     }
     function apply(data, width, height, inset) {
         const vertical = verticalMode();
@@ -69,12 +69,28 @@ export function createRenderer(
         for (const step of svg.querySelectorAll('.patternStep.current')) step.classList.remove('current');
         for (const step of svg.querySelectorAll(selector)) step.classList.add('current');
     }
+    let lastActive = -1;
+    let redrawBars;
+    function updateHighlight() {
+        if (redrawBars) {
+            const previous = session.events[lastActive]?.measure;
+            const current = session.events[session.active]?.measure;
+            for (const number of new Set([previous, current])) {
+                const render = redrawBars.get(number);
+                if (render) svg.querySelector(`[data-music-bar="${number}"]`).innerHTML = render();
+            }
+            return;
+        }
+        for (const el of svg.querySelectorAll('.red[data-note]')) el.classList.remove('red');
+        for (const el of svg.querySelectorAll(`[data-note="${session.active}"]`)) el.classList.add('red');
+    }
     function draw(force = false) {
         const p = section(),
             sig = [
                 v('mode'),
                 p,
-                c('largeHighlight') ? session.active : '',
+                c('largeHighlight'),
+                c('largeHighlight') && v('mode') !== 'vertical' ? session.active : '',
                 paper.clientWidth,
                 paper.clientHeight,
                 v('spacing'),
@@ -91,19 +107,27 @@ export function createRenderer(
             const inset = 2 * parseFloat(getComputedStyle(stage).paddingLeft);
             const width = Math.max(1, (paper.clientWidth || 360) - inset);
             const height = Math.max(1, (paper.clientHeight || 300) - inset);
-            const data = page() ? renderPage(p) : verticalMode() ? renderVertical() : renderScroll(width, height);
+            const data = page()
+                ? renderPage(p)
+                : verticalMode()
+                  ? renderVertical(width, height)
+                  : renderScroll(width, height);
             apply(data, width, height, inset);
+            redrawBars = data.redrawBars;
             signature = sig;
             if (changed) {
                 lastSection = p;
                 if (!verticalMode()) paper.scrollLeft = paper.scrollTop = 0;
             }
+        } else if (redrawBars || (session.running && !session.manual.size)) {
+            if (lastActive !== session.active) updateHighlight();
         } else {
             for (const el of svg.querySelectorAll('[data-note]')) {
                 const e = eventAt(Number(el.dataset.note));
                 if (e) el.classList.toggle('red', isRed(e));
             }
         }
+        lastActive = !redrawBars && session.manual.size ? null : session.active;
         const current = session.events[session.active];
         if (current?.chord && !current.piano && (!current.mixed || c('mixDiagrams'))) {
             highlightPattern(session.active, session.pos - current.b);

@@ -1,5 +1,9 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    [
+        '1.38.6',
+        'Continuous scrolling keeps the score scale steady as new bars appear and redraws fewer notes during playback.',
+    ],
     ['1.38.5', 'On desktop, Start, Pause and Resume appear to the right of the tempo controls.'],
     ['1.38.4', 'Professional is now the default theme. Your saved theme stays selected.'],
     ['1.38.3', 'Practice and save passages at tempos up to 300 BPM.'],
