@@ -47,6 +47,8 @@ export function createDebug(api) {
             $('bugDescription').focus();
             return;
         }
+        description.disabled = true;
+        submit.hidden = true;
         const report = settingsSnapshot();
         report.description = description;
         const json = JSON.stringify(report, null, 2);
@@ -80,6 +82,8 @@ export function createDebug(api) {
         closeDesktopSettings();
         $('debugStatus').textContent = '';
         description.value = '';
+        description.disabled = false;
+        submit.hidden = false;
         submit.disabled = true;
         dialog.showModal();
         description.focus();
