@@ -32,7 +32,7 @@ export function createDebug(api) {
             const filename = encoder.encode(name), data = encoder.encode(text), crc = crc32(data);
             const header = new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0]);
             local.push(header, filename, data);
-            const entry = new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...word(offset)]);
+            const entry = new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...word(offset)]);
             central.push(entry, filename);
             offset += header.length + filename.length + data.length;
         }
@@ -51,7 +51,15 @@ export function createDebug(api) {
         }
     }
     async function createReport() {
-        const report = settingsSnapshot(), json = JSON.stringify(report, null, 2);
+        const description = $('bugDescription').value.trim();
+        if (!description) {
+            $('debugStatus').textContent = 'Please describe the problem before submitting.';
+            $('bugDescription').focus();
+            return;
+        }
+        const report = settingsSnapshot();
+        report.description = description;
+        const json = JSON.stringify(report, null, 2);
         const body = `## Diagnostic report\n\nPlease describe what happened and what you expected.\n\n### App state\n\n\`\`\`json\n${json}\n\`\`\``;
         $('debugOutput').value = body;
         $('debugCopy').onclick = async () => {
@@ -64,7 +72,7 @@ export function createDebug(api) {
         const zip = zipReport([
             ['diagnostic.json', json],
             ['score.svg', score],
-            ['README.txt', 'ScaleFlow diagnostic report\nAttach this ZIP to the email draft.\n'],
+            ['README.txt', `ScaleFlow diagnostic report\n\nDescription:\n${description}\n`],
         ]);
         const form = new FormData();
         form.append('report', zip, `scaleflow-bug-report-${stamp}.zip`);
