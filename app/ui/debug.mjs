@@ -47,14 +47,16 @@ export function createDebug(api) {
     async function scoreSnapshot() {
         const copy = svg.cloneNode(true); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
         const rootStyle = getComputedStyle(document.documentElement);
-        const colors = ['--staff-line', '--score-ink', '--measure-number', '--accent', '--ink', '--play-band']
-            .map((name) => `${name}:${rootStyle.getPropertyValue(name)};`)
-            .join('');
+        let colors = '';
+        for (let i = 0; i < rootStyle.length; i++) {
+            const name = rootStyle[i];
+            if (name.startsWith('--')) colors += `${name}:${rootStyle.getPropertyValue(name)};`;
+        }
         const font = await fetch('./fonts/Bravura.woff2').then((response) => response.arrayBuffer());
         let binary = '';
         for (const byte of new Uint8Array(font)) binary += String.fromCharCode(byte);
         const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-        style.textContent = `:root{${colors}}@font-face{font-family:Bravura;src:url(data:font/woff2;base64,${btoa(binary)}) format('woff2');}`;
+        style.textContent = `:root{${colors}}.barHit{fill:transparent;stroke:transparent}.selected{fill:var(--play-band,transparent)}@font-face{font-family:Bravura;src:url(data:font/woff2;base64,${btoa(binary)}) format('woff2');}`;
         copy.prepend(style);
         return new XMLSerializer().serializeToString(copy);
     }
