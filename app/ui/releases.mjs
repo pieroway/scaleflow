@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.11', 'Open diagnostic reports directly on iPhone.'],
     ['1.38.10', 'Improved diagnostic report opening on iPhone.'],
     ['1.38.9', 'Added a review-first diagnostic report for testing issues.'],
     ['1.38.8', 'Repeat keeps the score still when all selected measures are visible.'],
