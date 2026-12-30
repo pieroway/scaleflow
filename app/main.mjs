@@ -12,15 +12,16 @@ import { createExercise } from './music/exercise.mjs?v=1.36.17';
 import { createTimeline, createPlaybackActions } from './playback/actions.mjs?v=1.38.3';
 import { createVisibility } from './settings/visibility.mjs?v=1.38.3';
 import { createHeader } from './ui/header.mjs?v=1.36.16';
-import { createHelp } from './ui/help.mjs?v=1.38.8';
+import { createHelp } from './ui/help.mjs?v=1.38.9';
 import { createNavigation } from './display/navigation.mjs?v=1.36.19';
 import { createCollection } from './library/collection.mjs?v=1.38.3';
 import { createSettingsEvents } from './settings/events.mjs?v=1.38.3';
-import { createScoreRenderer } from './score/setup.mjs?v=1.38.8';
+import { createScoreRenderer } from './score/setup.mjs?v=1.38.9';
 import { createAudioPipeline } from './playback/setup.mjs?v=1.36.16';
-import { createDisplayModes } from './display/setup.mjs?v=1.38.8';
+import { createDisplayModes } from './display/setup.mjs?v=1.38.9';
 import { createPreferences } from './settings/setup.mjs?v=1.38.3';
 import { createPlaybackControls } from './playback/start.mjs?v=1.36.16';
+import { createDebug } from './ui/debug.mjs?v=1.38.9';
 import { bindControls } from './ui/events.mjs?v=1.36.16';
 import { startInterface } from './ui/startup.mjs?v=1.36.16';
 
@@ -57,6 +58,7 @@ const api = connectModules(createSession(), [
     createDisplayModes,
     createPreferences,
     createPlaybackControls,
+    createDebug,
 ]);
 
 bindControls(api);

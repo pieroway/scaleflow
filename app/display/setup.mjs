@@ -1,5 +1,5 @@
 import { createViewport } from './viewport.mjs?v=1.38.6';
-import { createHolds, createFollow, createDisplay } from './scroll.mjs?v=1.38.8';
+import { createHolds, createFollow, createDisplay } from './scroll.mjs?v=1.38.9';
 
 export function createDisplayModes(api) {
     const {
