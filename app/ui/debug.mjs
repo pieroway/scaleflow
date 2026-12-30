@@ -21,6 +21,8 @@ export function createDebug(api) {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
     async function createReport() {
+        // Open synchronously while the click still counts as a user gesture on iOS.
+        const issueWindow = window.open('', '_blank');
         const report = settingsSnapshot(), json = JSON.stringify(report, null, 2);
         const body = `## Diagnostic report\n\nPlease describe what happened and what you expected.\n\n### App state\n\n\`\`\`json\n${json}\n\`\`\``;
         download(`scaleflow-diagnostic-${Date.now()}.json`, json, 'application/json');
@@ -29,7 +31,8 @@ export function createDebug(api) {
         try { await navigator.clipboard.writeText(body); $('debugStatus').textContent = 'Report copied and downloads started'; }
         catch { $('debugStatus').textContent = 'Downloads started. Copy the issue text from the GitHub form.'; }
         const url = `https://github.com/pieroway/scaleflow/issues/new?title=${encodeURIComponent(`[Bug] ScaleFlow ${report.appVersion}`)}&body=${encodeURIComponent(body)}`;
-        window.open(url, '_blank', 'noopener,noreferrer');
+        if (issueWindow) issueWindow.location.replace(url);
+        else $('debugStatus').textContent += ' Allow pop-ups to open the GitHub form.';
     }
     $('debugReport').addEventListener('click', createReport);
     return { settingsSnapshot, createReport };
