@@ -41,14 +41,16 @@ export function createDebug(api) {
         return new Blob([...local, ...central, end], { type: 'application/zip' });
     }
     async function createReport() {
-        const description = $('bugDescription').value.trim();
+        const descriptionInput = $('bugDescription');
+        const description = descriptionInput.value.trim();
         if (!description) {
             $('debugStatus').textContent = 'Please describe the problem before submitting.';
             $('bugDescription').focus();
             return;
         }
-        description.disabled = true;
+        descriptionInput.disabled = true;
         submit.hidden = true;
+        $('debugStatus').textContent = 'Sending report…';
         const report = settingsSnapshot();
         report.description = description;
         const json = JSON.stringify(report, null, 2);
