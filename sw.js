@@ -1,4 +1,4 @@
-const APP_VERSION = '1.38.34';
+const APP_VERSION = '1.38.35';
 const CACHE = `scaleflow-v${APP_VERSION}`;
 const FILES = [
     './',
@@ -28,7 +28,7 @@ const FILES = [
     './app/display/viewport.mjs?v=1.38.6',
     './app/score/renderer.mjs?v=1.38.6',
     './app/score/layout.mjs?v=1.36.14',
-    './app/score/notation.mjs?v=1.36.19',
+    './app/score/notation.mjs?v=1.38.35',
     './app/display/pages.mjs?v=1.38.9',
     './app/playback/audio.mjs?v=1.36.16',
     './app/display/scroll.mjs?v=1.38.9',
@@ -41,7 +41,7 @@ const FILES = [
     './app/settings/form.mjs?v=1.38.4',
     './app/settings/hints.mjs?v=1.37.0',
     './app/ui/drawer.mjs?v=1.36.16',
-    './app/ui/debug.mjs?v=1.38.34',
+    './app/ui/debug.mjs?v=1.38.35',
     './app/display/pagination.mjs?v=1.36.15',
     './app/settings/ranges.mjs?v=1.36.17',
     './app/music/exercise.mjs?v=1.36.17',

@@ -338,11 +338,17 @@ export function createNotation(session, api) {
         }
         if (mode !== 'standard') {
             const top = B + api.tabTop();
-            for (const p of e.pitches) {
+            if (e.chord && !e.piano) {
+                const [frets] = chordLibrary[e.chord];
+                for (let i = 0; i < 6; i++) {
+                    const y = top + (5 - i) * api.stringGap,
+                        fret = frets[i];
+                    s += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="var(--paper)"/>` +
+                        text(x, y + 5, fret === 'x' ? '×' : fret, 16, color);
+                }
+            } else for (const p of e.pitches) {
                 const y = top + (p.string - 1) * api.stringGap;
-                s +=
-                    `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="var(--paper)"/>` +
-                    text(x, y + 5, p.fret, 16, color);
+                s += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="var(--paper)"/>` + text(x, y + 5, p.fret, 16, color);
             }
             if (mode === 'tab') {
                 s += glyph(x, top - 15, rhythmGlyphs[e.d === 3 ? 2 : e.d], 25);
