@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.22', 'Allow local development origins for diagnostic uploads.'],
     ['1.38.21', 'Show diagnostic upload errors for easier troubleshooting.'],
     ['1.38.20', 'Show the report reference after a successful upload.'],
     ['1.38.19', 'Send diagnostic ZIP reports to a secure intake endpoint.'],

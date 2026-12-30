@@ -80,7 +80,7 @@ export function createDebug(api) {
                 return;
             }
             throw Error(result.error || 'The report endpoint rejected the upload.');
-        } catch {
+        } catch (error) {
             const zipUrl = URL.createObjectURL(zip), link = document.createElement('a');
             link.href = zipUrl; link.download = `scaleflow-bug-report-${stamp}.zip`; link.click();
             setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);

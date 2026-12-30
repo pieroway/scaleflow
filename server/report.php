@@ -3,7 +3,10 @@ declare(strict_types=1);
 const MAX_REPORT_BYTES = 8 * 1024 * 1024;
 $storage = __DIR__ . DIRECTORY_SEPARATOR . 'reports';
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: https://pieroway.github.io');
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$allowedOrigins = ['https://pieroway.github.io', 'http://127.0.0.1:8000', 'http://localhost:8000'];
+if (in_array($origin, $allowedOrigins, true)) header('Access-Control-Allow-Origin: ' . $origin);
+header('Vary: Origin');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
