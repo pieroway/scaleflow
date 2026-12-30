@@ -31,7 +31,7 @@ export function createDebug(api) {
             const filename = encoder.encode(name), data = encoder.encode(text), crc = crc32(data);
             const header = new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0]);
             local.push(header, filename, data);
-            const entry = new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0, 0, 0, 0, 0, 0, 0, ...word(offset)]);
+            const entry = new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...word(offset)]);
             central.push(entry, filename);
             offset += header.length + filename.length + data.length;
         }
