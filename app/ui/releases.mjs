@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.29', 'Match the bug report dialog to the selected theme.'],
     ['1.38.28', 'Keep Report a bug inside the scrollable settings sections.'],
     ['1.38.27', 'Place Report a bug with the Start New Session actions.'],
     ['1.38.26', 'Use a dedicated bug report dialog with required description.'],

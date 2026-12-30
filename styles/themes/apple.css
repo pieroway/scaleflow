@@ -81,7 +81,7 @@
     min-height: 44px;
     margin: 0;
 }
-[data-theme='apple'] :is(#guide, #sectionsDialog, #whatsNewDialog) {
+[data-theme='apple'] :is(#guide, #sectionsDialog, #whatsNewDialog, #bugReportDialog) {
     border-radius: 22px;
 }
 [data-theme='apple'] .guideTabs {

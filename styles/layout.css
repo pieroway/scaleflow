@@ -200,7 +200,8 @@ footer {
 .guideBody dd {
     margin: 0;
 }
-#sectionsDialog {
+#sectionsDialog,
+#bugReportDialog {
     width: min(600px, 94vw);
     max-width: none;
     max-height: 90vh;
@@ -212,15 +213,18 @@ footer {
     background: var(--panel);
     box-shadow: 0 12px 48px var(--dialog-shadow);
 }
-#sectionsDialog[open] {
+#sectionsDialog[open],
+#bugReportDialog[open] {
     display: flex;
     flex-direction: column;
     overflow: hidden;
 }
-#sectionsDialog::backdrop {
+#sectionsDialog::backdrop,
+#bugReportDialog::backdrop {
     background: var(--dialog-backdrop);
 }
-#sectionsDialog .guideBody {
+#sectionsDialog .guideBody,
+#bugReportDialog .guideBody {
     display: grid;
     gap: 12px;
 }

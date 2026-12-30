@@ -80,7 +80,7 @@
     border-color: var(--accent);
     color: var(--accent);
 }
-[data-theme='professional'] :is(#guide, #whatsNewDialog, #sectionsDialog) {
+[data-theme='professional'] :is(#guide, #whatsNewDialog, #sectionsDialog, #bugReportDialog) {
     border-radius: 10px;
 }
 @media (hover: hover) {
