@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.5', 'On desktop, Start, Pause and Resume appear to the right of the tempo controls.'],
     ['1.38.4', 'Professional is now the default theme. Your saved theme stays selected.'],
     ['1.38.3', 'Practice and save passages at tempos up to 300 BPM.'],
     ['1.38.2', 'Score padding is now 10 pixels on mobile and 20 pixels on desktop.'],

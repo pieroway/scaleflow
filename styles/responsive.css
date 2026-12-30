@@ -83,6 +83,19 @@
 
 /* Match the desktop drawer, excluding the touch and short landscape layouts. */
 @media (min-width: 768px) and (not ((hover: none) and (pointer:coarse))) and (not ((orientation: landscape) and (max-height:500px) and (max-width:960px))) {
+    #app .transport {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    #app.side .transport {
+        grid-template-columns: minmax(0, 1fr) auto auto auto;
+    }
+    .tempo label,
+    .tempo > div {
+        grid-column: 1;
+    }
+    #start {
+        grid-column: 2;
+    }
     @media (forced-colors: none) {
         select {
             --select-inset: 12px;
