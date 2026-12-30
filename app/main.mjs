@@ -21,7 +21,7 @@ import { createAudioPipeline } from './playback/setup.mjs?v=1.36.16';
 import { createDisplayModes } from './display/setup.mjs?v=1.38.9';
 import { createPreferences } from './settings/setup.mjs?v=1.38.3';
 import { createPlaybackControls } from './playback/start.mjs?v=1.36.16';
-import { createDebug } from './ui/debug.mjs?v=1.38.14';
+import { createDebug } from './ui/debug.mjs?v=1.38.15';
 import { bindControls } from './ui/events.mjs?v=1.36.16';
 import { startInterface } from './ui/startup.mjs?v=1.36.16';
 

@@ -15,10 +15,29 @@ export function createDebug(api) {
             instrument: v('inst'), notation: v('notation'),
             flags: { largeHighlight: c('largeHighlight'), smartScroll: c('smartScroll') } };
     }
-    function download(name, content, type) {
-        const url = URL.createObjectURL(new Blob([content], { type }));
-        const link = document.createElement('a'); link.href = url; link.download = name; link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (const byte of bytes) {
+            crc ^= byte;
+            for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+    }
+    function zipReport(files) {
+        const encoder = new TextEncoder(), local = [], central = [];
+        let offset = 0;
+        const word = (value) => [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255];
+        for (const [name, text] of files) {
+            const filename = encoder.encode(name), data = encoder.encode(text), crc = crc32(data);
+            const header = new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0]);
+            local.push(header, filename, data);
+            const entry = new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, ...word(crc), ...word(data.length), ...word(data.length), filename.length & 255, filename.length >>> 8, 0, 0, 0, 0, 0, 0, 0, 0, ...word(offset)]);
+            central.push(entry, filename);
+            offset += header.length + filename.length + data.length;
+        }
+        const directory = central.reduce((size, part) => size + part.length, 0);
+        const end = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, files.length & 255, files.length >>> 8, files.length & 255, files.length >>> 8, directory & 255, (directory >>> 8) & 255, (directory >>> 16) & 255, (directory >>> 24) & 255, offset & 255, (offset >>> 8) & 255, (offset >>> 16) & 255, (offset >>> 24) & 255, 0, 0]);
+        return new Blob([...local, ...central, end], { type: 'application/zip' });
     }
     async function copyReport(body) {
         try {
@@ -40,20 +59,22 @@ export function createDebug(api) {
             $('debugStatus').textContent = (await copyReport(body)) ? 'Report copied' : 'Select and copy the report text';
         };
         // Keep the URL short for iOS. The full report is copied and downloaded for pasting into the issue.
-        const url = `https://github.com/pieroway/scaleflow/issues/new?title=${encodeURIComponent(`[Bug] ScaleFlow ${report.appVersion}`)}`;
-        // Open the complete URL during the tap. iOS may leave a deferred blank tab unchanged.
-        const issueWindow = window.open(url, '_blank', 'noopener,noreferrer');
-        download(`scaleflow-diagnostic-${Date.now()}.json`, json, 'application/json');
         const copy = svg.cloneNode(true); copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-        download(`scaleflow-score-${Date.now()}.svg`, new XMLSerializer().serializeToString(copy), 'image/svg+xml');
-        if (!issueWindow) {
-            window.location.assign(url);
-            return;
-        }
+        const score = new XMLSerializer().serializeToString(copy);
+        const stamp = Date.now();
+        const zip = zipReport([
+            ['diagnostic.json', json],
+            ['score.svg', score],
+            ['README.txt', 'ScaleFlow diagnostic report\nAttach this ZIP to the email draft.\n'],
+        ]);
+        const zipUrl = URL.createObjectURL(zip), link = document.createElement('a');
+        link.href = zipUrl; link.download = `scaleflow-bug-report-${stamp}.zip`; link.click();
+        setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
+        const email = `mailto:alan.pieroway+scaleflow@gmail.com?subject=${encodeURIComponent(`ScaleFlow bug report ${report.appVersion}`)}&body=${encodeURIComponent('Please describe what happened and attach the downloaded ScaleFlow ZIP report.')}`;
+        window.location.assign(email);
         $('debugStatus').textContent = (await copyReport(body))
-            ? 'Report copied. Paste it into the GitHub issue form.'
-            : 'Select the report text below and copy it into the GitHub issue form.';
-        issueWindow.focus?.();
+            ? 'ZIP downloaded and email draft opened. Attach the ZIP before sending.'
+            : 'ZIP downloaded. Attach it to the email draft before sending.';
     }
     $('debugReport').addEventListener('click', createReport);
     return { settingsSnapshot, createReport };
