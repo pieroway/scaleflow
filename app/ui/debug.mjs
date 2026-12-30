@@ -44,7 +44,7 @@ export function createDebug(api) {
         try {
             await navigator.clipboard.writeText(body);
             return true;
-        } catch {
+        } catch (error) {
             const output = $('debugOutput');
             output.focus(); output.select();
             return document.execCommand('copy');
@@ -86,7 +86,7 @@ export function createDebug(api) {
             setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
             $('debugOutput').hidden = false;
             $('debugCopy').hidden = false;
-            $('debugStatus').textContent = 'Report could not be sent. The ZIP was downloaded as a fallback.';
+            $('debugStatus').textContent = `Report could not be sent (${error.message || 'network error'}). The ZIP was downloaded as a fallback.`;
         }
     }
     $('debugReport').addEventListener('click', createReport);
