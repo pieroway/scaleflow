@@ -20,9 +20,25 @@ export function createDebug(api) {
         const link = document.createElement('a'); link.href = url; link.download = name; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
+    async function copyReport(body) {
+        try {
+            await navigator.clipboard.writeText(body);
+            return true;
+        } catch {
+            const output = $('debugOutput');
+            output.focus(); output.select();
+            return document.execCommand('copy');
+        }
+    }
     async function createReport() {
         const report = settingsSnapshot(), json = JSON.stringify(report, null, 2);
         const body = `## Diagnostic report\n\nPlease describe what happened and what you expected.\n\n### App state\n\n\`\`\`json\n${json}\n\`\`\``;
+        $('debugOutput').value = body;
+        $('debugOutput').hidden = false;
+        $('debugCopy').hidden = false;
+        $('debugCopy').onclick = async () => {
+            $('debugStatus').textContent = (await copyReport(body)) ? 'Report copied' : 'Select and copy the report text';
+        };
         // Keep the URL short for iOS. The full report is copied and downloaded for pasting into the issue.
         const url = `https://github.com/pieroway/scaleflow/issues/new?title=${encodeURIComponent(`[Bug] ScaleFlow ${report.appVersion}`)}`;
         // Open the complete URL during the tap. iOS may leave a deferred blank tab unchanged.
@@ -34,8 +50,9 @@ export function createDebug(api) {
             window.location.assign(url);
             return;
         }
-        try { await navigator.clipboard.writeText(body); $('debugStatus').textContent = 'Report copied. Paste it into the GitHub issue form.'; }
-        catch { $('debugStatus').textContent = 'Downloads started. Paste the report into the GitHub issue form.'; }
+        $('debugStatus').textContent = (await copyReport(body))
+            ? 'Report copied. Paste it into the GitHub issue form.'
+            : 'Select the report text below and copy it into the GitHub issue form.';
         issueWindow.focus?.();
     }
     $('debugReport').addEventListener('click', createReport);

@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.14', 'Show diagnostic report text when clipboard access is unavailable.'],
     ['1.38.13', 'Fixed diagnostic reports failing before opening GitHub.'],
     ['1.38.12', 'Use a same-tab fallback when popups are blocked.'],
     ['1.38.11', 'Open diagnostic reports directly on iPhone.'],
