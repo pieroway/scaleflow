@@ -54,8 +54,6 @@ export function createDebug(api) {
         const report = settingsSnapshot(), json = JSON.stringify(report, null, 2);
         const body = `## Diagnostic report\n\nPlease describe what happened and what you expected.\n\n### App state\n\n\`\`\`json\n${json}\n\`\`\``;
         $('debugOutput').value = body;
-        $('debugOutput').hidden = false;
-        $('debugCopy').hidden = false;
         $('debugCopy').onclick = async () => {
             $('debugStatus').textContent = (await copyReport(body)) ? 'Report copied' : 'Select and copy the report text';
         };
@@ -68,9 +66,6 @@ export function createDebug(api) {
             ['score.svg', score],
             ['README.txt', 'ScaleFlow diagnostic report\nAttach this ZIP to the email draft.\n'],
         ]);
-        const zipUrl = URL.createObjectURL(zip), link = document.createElement('a');
-        link.href = zipUrl; link.download = `scaleflow-bug-report-${stamp}.zip`; link.click();
-        setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
         const form = new FormData();
         form.append('report', zip, `scaleflow-bug-report-${stamp}.zip`);
         form.append('version', report.appVersion);
@@ -78,15 +73,21 @@ export function createDebug(api) {
         try {
             const response = await fetch(reportEndpoint, { method: 'POST', body: form });
             const result = await response.json();
-            $('debugStatus').textContent = response.ok
-                ? `Report sent. Reference ${result.id}.`
-                : `Report could not be sent. Keep the downloaded ZIP. ${result.error || ''}`;
+            if (response.ok) {
+                $('debugOutput').hidden = true;
+                $('debugCopy').hidden = true;
+                $('debugStatus').textContent = `Report sent. Reference ${result.id}.`;
+                return;
+            }
+            throw Error(result.error || 'The report endpoint rejected the upload.');
         } catch {
-            $('debugStatus').textContent = 'Report could not be sent. Keep the downloaded ZIP and try again later.';
+            const zipUrl = URL.createObjectURL(zip), link = document.createElement('a');
+            link.href = zipUrl; link.download = `scaleflow-bug-report-${stamp}.zip`; link.click();
+            setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
+            $('debugOutput').hidden = false;
+            $('debugCopy').hidden = false;
+            $('debugStatus').textContent = 'Report could not be sent. The ZIP was downloaded as a fallback.';
         }
-        $('debugStatus').textContent = (await copyReport(body))
-            ? 'ZIP downloaded and email draft opened. Attach the ZIP before sending.'
-            : 'ZIP downloaded. Attach it to the email draft before sending.';
     }
     $('debugReport').addEventListener('click', createReport);
     return { settingsSnapshot, createReport };

@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.20', 'Show the report reference after a successful upload.'],
     ['1.38.19', 'Send diagnostic ZIP reports to a secure intake endpoint.'],
     ['1.38.18', 'Added guidance beside the diagnostic report button.'],
     ['1.38.17', 'Fixed ZIP structure in emailed diagnostic reports.'],
