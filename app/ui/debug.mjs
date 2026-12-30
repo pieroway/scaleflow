@@ -44,7 +44,7 @@ export function createDebug(api) {
         try {
             await navigator.clipboard.writeText(body);
             return true;
-        } catch (error) {
+        } catch {
             const output = $('debugOutput');
             output.focus(); output.select();
             return document.execCommand('copy');
