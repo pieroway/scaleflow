@@ -1,4 +1,4 @@
-const APP_VERSION = '1.38.44';
+const APP_VERSION = '1.38.45';
 const CACHE = `scaleflow-v${APP_VERSION}`;
 const FILES = [
     './',
@@ -48,7 +48,7 @@ const FILES = [
     './app/playback/actions.mjs?v=1.38.3',
     './app/settings/visibility.mjs?v=1.38.38',
     './app/ui/header.mjs?v=1.36.16',
-    './app/ui/help.mjs?v=1.38.44',
+    './app/ui/help.mjs?v=1.38.45',
     './app/display/navigation.mjs?v=1.36.19',
     './app/library/collection.mjs?v=1.38.3',
     './app/settings/events.mjs?v=1.38.3',

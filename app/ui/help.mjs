@@ -6,7 +6,7 @@ import {
     releasesBetween,
     changesBetween,
     minorHistory,
-} from './releases.mjs?v=1.38.44';
+} from './releases.mjs?v=1.38.45';
 
 export function createHelp(api) {
     const { $, appVersion, showZoomHint } = api;
@@ -41,6 +41,7 @@ export function createHelp(api) {
     $('help').addEventListener('click', () => {
         api.pause();
         showZoomHint(false);
+        renderVersionHistory();
         $('help').focus({ preventScroll: true });
         guide.showModal();
         for (const panel of guide.querySelectorAll('[role="tabpanel"]')) panel.scrollTop = 0;
@@ -58,14 +59,7 @@ export function createHelp(api) {
         container.append(list);
     }
     function showWhatsNew() {
-        for (const [minor, changes] of minorHistory(releasesBetween(null, appVersion))) {
-            const section = document.createElement('details');
-            const summary = document.createElement('summary');
-            summary.textContent = 'Version ' + minor + (featureNames[minor] ? ' — ' + featureNames[minor] : '');
-            section.append(summary);
-            renderReleases(section, changes);
-            $('versionHistory').append(section);
-        }
+        renderVersionHistory();
         const key = 'scaleflow.whatsNewSeen.v1',
             dialog = $('whatsNewDialog');
         let seenVersion;
@@ -89,7 +83,6 @@ export function createHelp(api) {
             'close',
             () => {
                 try {
-                    // An older tab must not undo a newer acknowledgement.
                     const latest = localStorage.getItem(key);
                     if (!validVersion(latest) || compareVersions(latest, appVersion) < 0)
                         localStorage.setItem(key, appVersion);
@@ -100,6 +93,18 @@ export function createHelp(api) {
             { once: true }
         );
         dialog.showModal();
+    }
+    function renderVersionHistory() {
+        const history = $('versionHistory');
+        history.replaceChildren();
+        for (const [minor, changes] of minorHistory(releasesBetween(null, appVersion))) {
+            const section = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = 'Version ' + minor + (featureNames[minor] ? ' — ' + featureNames[minor] : '');
+            section.append(summary);
+            renderReleases(section, changes);
+            history.append(section);
+        }
     }
     return { guide, showWhatsNew };
 }
