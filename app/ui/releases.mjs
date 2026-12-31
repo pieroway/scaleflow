@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.38', 'Combine the instrument guidance into one settings hint.'],
     ['1.38.37', 'Add a Beginner hint for Piano instrument settings.'],
     ['1.38.36', 'Move Damper pedal to Piano instrument settings and default to Cut off.'],
     ['1.38.35', 'Align guitar chord TAB stacks with six-string chord diagrams.'],

@@ -1,5 +1,5 @@
 import { themeOptions, defaultTheme } from '../ui/theme.mjs?v=1.38.4';
-import { createSettingsHints } from './hints.mjs?v=1.38.36';
+import { createSettingsHints } from './hints.mjs?v=1.38.38';
 import { settingsLevels, defaultPage } from '../state.mjs?v=1.36.13';
 import {
     sigs,
@@ -56,7 +56,6 @@ export function createSettingsForm(api) {
             ],
             'cutoff'
         ) +
-        '<p id="pianoIntermediateHint" class="settingHint">Intermediate includes additional instrument-related settings.</p>' +
         select(
             'musicSource',
             'Music source',

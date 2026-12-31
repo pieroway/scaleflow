@@ -13,7 +13,7 @@ export function createSettingsHints(api) {
         return hint;
     }
     const controlHints = {
-        inst: 'Choosing an instrument sets its clef, written range, reference pitch and sound. Choose Custom to set them yourself.',
+        inst: 'Choosing an instrument sets its clef, written range, reference pitch and sound. Choose Custom to set them yourself. Intermediate includes additional instrument-related settings.',
         musicSource:
             'Generate an exercise, play a built-in melody or open a passage you saved. Songs repeat until you turn Repeat off.',
         songKey: 'Change the written key to transpose the melody. Changing songs restores the printed key.',
