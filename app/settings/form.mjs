@@ -18,10 +18,28 @@ export function createSettingsForm(api) {
     const opts = (arr, selected) =>
         arr
             .map((q) => {
+                if (q?.group) return `<optgroup label='${q.group}'>${opts(q.options, selected)}</optgroup>`;
                 const [a, b] = Array.isArray(q) ? q : [q, q];
                 return `<option value='${a}'${String(a) === String(selected) ? ' selected' : ''}>${b}</option>`;
             })
             .join('');
+    const instrumentOptions = [
+        { group: 'Strings', options: Object.entries(presets).filter(([k]) => ['acoustic', 'classical', 'electric'].includes(k)).map(([k, p]) => [k, p[0]]) },
+        { group: 'Keyboard', options: [['piano', presets.piano[0]]] },
+        {
+            group: 'Woodwinds',
+            options: Object.entries(presets)
+                .filter(([k]) => ['flute', 'piccolo', 'bassoon', 'oboe', 'clarinet', 'alto', 'tenor'].includes(k))
+                .map(([k, p]) => [k, p[0]]),
+        },
+        {
+            group: 'Brass',
+            options: Object.entries(presets)
+                .filter(([k]) => ['trombone', 'basstrombone', 'euphonium', 'tuba', 'trumpet', 'horn'].includes(k))
+                .map(([k, p]) => [k, p[0]]),
+        },
+        { group: 'Custom', options: [['custom', 'Custom']] },
+    ];
     const select = (id, label, arr, def) =>
         `<div><label for='${id}'>${label}</label><select id='${id}'>${opts(arr, def)}</select></div>`;
     const check = (id, label, on = false) =>
@@ -44,7 +62,7 @@ export function createSettingsForm(api) {
         select(
             'inst',
             'Instrument',
-            [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']],
+            instrumentOptions,
             'piano'
         ) +
         select(
