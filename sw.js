@@ -40,7 +40,6 @@ const FILES = [
     './app/ui/elements.mjs?v=1.36.15',
     './app/settings/form.mjs?v=1.38.36',
     './app/settings/hints.mjs?v=1.38.36',
-    './app/settings/hints.mjs?v=1.37.0',
     './app/ui/drawer.mjs?v=1.36.16',
     './app/ui/debug.mjs?v=1.38.35',
     './app/display/pagination.mjs?v=1.36.15',
