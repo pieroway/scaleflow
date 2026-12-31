@@ -314,6 +314,7 @@ export function createVisibility(api) {
         $('accent').disabled = !c('metro');
         $('pianoPedal').disabled = v('inst') !== 'piano';
         $('pianoPedal').parentElement.hidden = $('pianoPedal').disabled;
+        $('pianoIntermediateHint').hidden = v('inst') !== 'piano' || session.settingsLevel !== 'Beginner';
         $('accent').parentElement.hidden = !c('metro');
     }
     return { updateHeading, updateSettingsSummaries, refreshControls };

@@ -56,6 +56,7 @@ export function createSettingsForm(api) {
             ],
             'cutoff'
         ) +
+        '<p id="pianoIntermediateHint" class="settingHint">Intermediate includes additional instrument-related settings.</p>' +
         select(
             'musicSource',
             'Music source',
