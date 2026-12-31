@@ -163,6 +163,10 @@ footer {
     padding-left: 24px;
     margin: 12px 0;
 }
+.guideBody ul {
+    padding-left: 24px;
+    margin: 12px 0;
+}
 .guideBody li + li,
 .guideBody p + p {
     margin-top: 9px;
@@ -346,7 +350,7 @@ footer {
 }
 #whatsNewDialog .guideBody ul {
     padding-left: 22px;
-    margin: 0 0 9px;
+    margin: 12px 0 9px;
 }
 #whatsNewDialog .guideBody li + li {
     margin-top: 9px;
