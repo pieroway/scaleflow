@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.36', 'Move Damper pedal to Piano instrument settings and default to Cut off.'],
     ['1.38.35', 'Align guitar chord TAB stacks with six-string chord diagrams.'],
     ['1.38.34', 'Hide interaction overlays in score snapshots.'],
     ['1.38.33', 'Embed theme colors and notation font in report snapshots.'],

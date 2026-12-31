@@ -157,6 +157,7 @@ export function createSettingsHints(api) {
             'beams',
             'format',
             'source',
+            'pianoPedal',
             'countInMode',
             'accent',
         ],
@@ -173,7 +174,7 @@ export function createSettingsHints(api) {
         ]
     );
     markSettingsLevel(
-        'Expert',
+            'Intermediate',
         [
             'fingering',
             'chance',
@@ -184,7 +185,6 @@ export function createSettingsHints(api) {
             'ghostKey',
             'largeHighlight',
             'tone',
-            'pianoPedal',
             'trans',
         ],
         ['fingeringHint', 'customChords', 'spacingSettings', 'shuffleSettings', 'syncSettings']

@@ -1,5 +1,5 @@
 import { themeOptions, defaultTheme } from '../ui/theme.mjs?v=1.38.4';
-import { createSettingsHints } from './hints.mjs?v=1.37.0';
+import { createSettingsHints } from './hints.mjs?v=1.38.36';
 import { settingsLevels, defaultPage } from '../state.mjs?v=1.36.13';
 import {
     sigs,
@@ -46,6 +46,15 @@ export function createSettingsForm(api) {
             'Instrument',
             [...Object.entries(presets).map(([k, p]) => [k, p[0]]), ['custom', 'Custom']],
             'piano'
+        ) +
+        select(
+            'pianoPedal',
+            'Damper pedal',
+            [
+                ['sustain', 'Down (sustain)'],
+                ['cutoff', 'Up (cut off at note end)'],
+            ],
+            'cutoff'
         ) +
         select(
             'musicSource',
@@ -501,15 +510,6 @@ export function createSettingsForm(api) {
                         ['pure', 'Pure tone'],
                     ],
                     'pure'
-                ) +
-                select(
-                    'pianoPedal',
-                    'Damper pedal',
-                    [
-                        ['sustain', 'Down (sustain)'],
-                        ['cutoff', 'Up (cut off at note end)'],
-                    ],
-                    'sustain'
                 ) +
                 select(
                     'trans',

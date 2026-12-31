@@ -312,7 +312,7 @@ export function createVisibility(api) {
         $('tone').parentElement.hidden = guitar() || v('source') !== 'synth';
         $('hear').disabled = v('audio') === 'silent';
         $('accent').disabled = !c('metro');
-        $('pianoPedal').disabled = v('inst') !== 'piano' || v('source') !== 'sample';
+        $('pianoPedal').disabled = v('inst') !== 'piano';
         $('pianoPedal').parentElement.hidden = $('pianoPedal').disabled;
         $('accent').parentElement.hidden = !c('metro');
     }
