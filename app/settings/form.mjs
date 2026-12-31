@@ -464,8 +464,11 @@ export function createSettingsForm(api) {
                 '</div>',
         ],
         [
+            'Theme',
+            select('theme', 'Theme', themeOptions, defaultTheme),
+        ],
+        [
             'Notation',
-            select('theme', 'Theme', themeOptions, defaultTheme) +
                 '<h4 id="scoreHeading">On the score</h4>' +
                 grid(check('bars', 'Barlines', true), check('numbers', 'Measure numbers', true)) +
                 check('beams', 'Beam short notes', true) +

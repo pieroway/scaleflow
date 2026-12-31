@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.40', 'Move Theme into its own settings section.'],
     ['1.38.39', 'Group instruments by family in the instrument selector, with Strings first.'],
     ['1.38.38', 'Combine the instrument guidance into one settings hint.'],
     ['1.38.37', 'Add a Beginner hint for Piano instrument settings.'],
