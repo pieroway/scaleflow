@@ -1,5 +1,6 @@
 // One entry per release, shared by Help and the update dialog.
 const releaseNotes = [
+    ['1.38.43', 'Load Help release notes from the network when available.'],
     ['1.38.42', 'Keep Help version history current with the latest release notes.'],
     ['1.38.41', 'Add spacing before lists in Help and New Updates dialogs.'],
     ['1.38.40', 'Move Theme into its own settings section.'],

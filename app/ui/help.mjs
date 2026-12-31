@@ -6,7 +6,7 @@ import {
     releasesBetween,
     changesBetween,
     minorHistory,
-} from './releases.mjs?v=1.38.42';
+} from './releases.mjs?v=1.38.43';
 
 export function createHelp(api) {
     const { $, appVersion, showZoomHint } = api;
