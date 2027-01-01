@@ -1,4 +1,4 @@
-import { themeOptions, defaultTheme } from '../ui/theme.mjs?v=1.38.4';
+import { themeOptions, defaultTheme } from '../ui/theme.mjs?v=1.38.57';
 import { createSettingsHints } from './hints.mjs?v=1.38.38';
 import { settingsLevels, defaultPage } from '../state.mjs?v=1.36.13';
 import {
@@ -583,6 +583,6 @@ export function createSettingsForm(api) {
         button('reset', '↻ Start New Session') +
         '</div>' +
         '<div class="fields sessionFields debugReportSection"><button id="debugReport" type="button" aria-describedby="debugHint">Report a bug</button>' +
-        '<p id="debugHint" class="settingHint">Describe the problem, then submit. ScaleFlow packages the current settings and score and sends them securely. Keep the reference number.</p></div>';
+        '<p id="debugHint" class="settingHint">Describe the problem, then submit. ClefStride packages the current settings and score and sends them securely. Keep the reference number.</p></div>';
     return createSettingsHints(api);
 }

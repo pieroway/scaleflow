@@ -4,9 +4,10 @@ export const themes = [
     { id: 'grayscale', label: 'Grayscale' },
     { id: 'apple', label: 'Apple' },
     { id: 'professional', label: 'Professional' },
+    { id: 'professional-desktop', label: 'Professional Desktop' },
 ];
 export const themeOptions = themes.map(({ id, label }) => [id, label]);
-export const defaultTheme = 'professional';
+export const defaultTheme = 'professional-desktop';
 
 export function createTheme({ $, savePreferences }, doc = document) {
     const picker = $('theme');

@@ -80,7 +80,7 @@ export function createDebug(api) {
         const zip = zipReport([
             ['diagnostic.json', json],
             ['score.svg', score],
-            ['README.txt', `ScaleFlow diagnostic report\n\nDescription:\n${description}\n`],
+            ['README.txt', `ClefStride diagnostic report\n\nDescription:\n${description}\n`],
         ]);
         const form = new FormData();
         form.append('report', zip, `scaleflow-bug-report-${stamp}.zip`);

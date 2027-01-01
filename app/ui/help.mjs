@@ -42,7 +42,7 @@ export function createHelp(api) {
         api.pause();
         showZoomHint(false);
         renderVersionHistory();
-        $('help').focus({ preventScroll: true });
+        $('help')?.focus({ preventScroll: true });
         guide.showModal();
         for (const panel of guide.querySelectorAll('[role="tabpanel"]')) panel.scrollTop = 0;
     });
@@ -59,6 +59,7 @@ export function createHelp(api) {
         container.append(list);
     }
     function showWhatsNew() {
+        if (new URLSearchParams(location.search).has('capture')) return;
         renderVersionHistory();
         const key = 'scaleflow.whatsNewSeen.v1',
             dialog = $('whatsNewDialog');
@@ -75,7 +76,7 @@ export function createHelp(api) {
             $('updateIntro').textContent = 'Version ' + appVersion;
             renderReleases($('updateNotes'), updates);
         } else {
-            $('whatsNewTitle').textContent = 'Welcome to ScaleFlow';
+            $('whatsNewTitle').textContent = 'Welcome to ClefStride';
             $('updateIntro').textContent = 'Version ' + appVersion;
             $('welcomeHighlights').hidden = false;
         }

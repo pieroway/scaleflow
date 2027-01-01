@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en" data-theme="professional">
+<html lang="en" data-theme="professional-desktop">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
         <meta name="theme-color" content="#f6f7f9" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="ScaleFlow" />
-        <title>ScaleFlow · Music practice</title>
+        <meta name="apple-mobile-web-app-title" content="ClefStride" />
+        <title>ClefStride · Music practice</title>
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="apple-touch-icon" href="icon-180.png" />
         <link rel="icon" href="icon-192.png" />
@@ -15,17 +15,17 @@
     </head>
     <body>
         <main id="app" data-version="1.38.45">
-            <header>
-                <div class="brand">
+            <header id="app-header" data-grid-cell="application-header">
+                <div class="brand" id="branding" data-grid-cell="branding">
                     <span class="mark">♫</span>
-                    <div>
-                        <h1>ScaleFlow</h1>
+                    <div id="session-metadata" data-grid-cell="session-metadata">
+                        <div class="app-title">ClefStride<span class="tagline">Read. Play. Progress.</span></div>
                         <div id="heading">Flute · C major · 4/4 · Page · Play along</div>
                     </div>
                     <button id="help" aria-haspopup="dialog" aria-controls="guide">Help</button
                     ><button id="settings" aria-controls="drawer" aria-expanded="false">⚙ Settings</button>
                 </div>
-                <div class="transport">
+                <div class="transport" data-grid-cell="transport-source">
                     <button id="start" class="primary">▶ Start</button>
                     <div class="tempo">
                         <label for="tempo">Tempo <strong id="bpm">100 BPM</strong></label>
@@ -40,7 +40,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="status">
+                <div class="status" data-grid-cell="status-source">
                     <div id="pageNav" role="group" aria-label="Browse pages">
                         <button id="prevPage" aria-label="Previous page" title="Previous page" disabled>
                             <span class="pageArrow" aria-hidden="true"></span></button
@@ -55,7 +55,11 @@
                     ><span id="status" aria-live="polite">Ready</span>
                 </div>
             </header>
-            <section class="practice" id="practice">
+            <div id="app-workspace" data-grid-cell="workspace">
+            <section id="practice-workspace" data-grid-cell="practice-workspace">
+            <div id="playback-toolbar" data-grid-cell="playback-toolbar"><div id="tempo-controls" data-grid-cell="tempo-controls"></div><div id="transport-controls" data-grid-cell="transport-controls"></div><div id="playback-status" data-grid-cell="playback-status"></div></div>
+            <section class="practice" id="practice" data-grid-cell="score-workspace">
+                <div id="score-viewport" data-grid-cell="score-viewport">
                 <div id="paper" class="paper">
                     <div id="stage">
                         <svg
@@ -69,8 +73,9 @@
                     </div>
                 </div>
                 <span id="countdown" aria-hidden="true" hidden></span>
+                </div>
             </section>
-            <footer>
+            <footer id="practice-footer" data-grid-cell="practice-footer">
                 <button id="repeat" type="button" aria-pressed="false" aria-controls="score">↻ Repeat</button
                 ><button
                     id="sectionsOpen"
@@ -80,13 +85,14 @@
                     aria-label="Save or load music sections"
                 >
                     Save / Load</button
-                ><span id="offline">ScaleFlow · Practice anywhere</span
+                ><span id="offline">ClefStride · Practice anywhere</span
                 ><button id="edge" aria-controls="drawer" aria-expanded="false">SETTINGS</button>
             </footer>
-            <div id="shade" aria-hidden="true"></div>
-            <aside id="drawer" inert aria-hidden="true" aria-label="Practice settings">
-                <div id="grip" class="grip"><i></i></div>
-                <div class="drawerTitle">
+            </section>
+            <div id="shade" data-grid-cell="settings-backdrop" aria-hidden="true"></div>
+            <div id="grip" class="grip" data-grid-cell="settings-divider"><i></i></div>
+            <aside id="drawer" data-grid-cell="settings-workspace" inert aria-hidden="true" aria-label="Practice settings">
+                <div class="drawerTitle" data-grid-cell="settings-header">
                     <h2>Practice settings</h2>
                     <label class="hintToggle"
                         ><input type="checkbox" id="showHints" aria-controls="fields" />Hints</label
@@ -100,8 +106,9 @@
                         <span class="doubleChevron" aria-hidden="true"></span></button
                     ><button id="close" aria-label="Close settings">✕ Close</button>
                 </div>
-                <div id="fields"></div>
+                <div id="fields" data-grid-cell="settings-content"></div>
             </aside>
+            </div>
         </main>
         <dialog id="orientationDialog" aria-labelledby="orientationTitle" aria-describedby="orientationMessage">
             <div class="orientationContent">
@@ -129,7 +136,7 @@
         <dialog id="guide" aria-labelledby="guideTitle">
             <div class="guideBar">
                 <div>
-                    <h2 id="guideTitle">ScaleFlow help</h2>
+                    <h2 id="guideTitle">ClefStride help</h2>
                     <small id="guideVersion" class="guideVersion"></small>
                 </div>
                 <form method="dialog"><button autofocus aria-label="Close help">Close</button></form>
@@ -168,8 +175,8 @@
             <div id="practiceGuide" class="guideBody" tabindex="0" role="tabpanel" aria-labelledby="practiceTab">
                 <h3>Play your first exercise</h3>
                 <p>
-                    ScaleFlow generates music for you to sight-read. Follow the score and play along with the
-                    reference notes. ScaleFlow does not listen to or grade your playing.
+                    ClefStride generates music for you to sight-read. Follow the score and play along with the
+                    reference notes. ClefStride does not listen to or grade your playing.
                 </p>
                 <ol>
                     <li>
@@ -259,7 +266,7 @@
                     </p>
                     <p>
                         Choose a level above Instrument or use <strong>Show more settings</strong> at the bottom.
-                        ScaleFlow remembers your choice on this device.
+                        ClefStride remembers your choice on this device.
                     </p>
                     <p>
                         <strong>Hints</strong> starts on for Beginner and off for Intermediate and Expert. Use the
@@ -441,7 +448,7 @@
                     </dl>
                     <p>
                         Select the note lengths you want to practice. <strong>Select all</strong> includes every
-                        available length. ScaleFlow adds quarters if needed to fill a measure.
+                        available length. ClefStride adds quarters if needed to fill a measure.
                     </p>
                     <p>
                         <strong>Whole-bar rests</strong> sets the chance of a silent measure after the first one.
@@ -463,7 +470,7 @@
                         <strong>tie</strong> connects two notes of the same pitch. Hold through both without
                         starting the second note again. A <strong>slur</strong> connects different notes. Change
                         pitch smoothly in one connected phrase. Piano and Piano-like sounds keep a separate attack
-                        for each pitch under a slur. ScaleFlow generates both markings within a measure.
+                        for each pitch under a slur. ClefStride generates both markings within a measure.
                     </p>
                 </details>
                 <details>
@@ -505,14 +512,14 @@
                         notes.
                     </p>
                     <p>
-                        ScaleFlow saves your preferences, expanded Settings sections and named music sections in
+                        ClefStride saves your preferences, expanded Settings sections and named music sections in
                         this browser when local storage is available. Reloading creates a new exercise; choose
                         <strong>Save / Load</strong> below the score to reopen a saved section. No account or
                         microphone is required.
                     </p>
                     <p>
-                        Open ScaleFlow online and wait for <strong>Offline ready</strong> before disconnecting. On
-                        iPhone, use Safari’s Share menu to add ScaleFlow to your Home Screen. Launch it from the
+                        Open ClefStride online and wait for <strong>Offline ready</strong> before disconnecting. On
+                        iPhone, use Safari’s Share menu to add ClefStride to your Home Screen. Launch it from the
                         new icon once while online to prepare it for offline use.
                     </p>
                 </details>
@@ -623,7 +630,7 @@
                 </p>
                 <h3>Guitar chords</h3>
                 <p>
-                    <strong>ScaleFlow currently supports 17 open guitar chords</strong> in Chords and Mixed
+                    <strong>ClefStride currently supports 17 open guitar chords</strong> in Chords and Mixed
                     practice, at every settings level. These common shapes let you practice changes near the nut
                     without needing a full barre. Each chord has one fingering so the diagram, TAB and playback
                     agree. Future versions will likely add more chords.
@@ -775,7 +782,7 @@
         </dialog>
         <dialog id="whatsNewDialog" aria-labelledby="whatsNewTitle">
             <div class="guideBar">
-                <h2 id="whatsNewTitle">What’s new in ScaleFlow</h2>
+                <h2 id="whatsNewTitle">What’s new in ClefStride</h2>
                 <form method="dialog"><button autofocus>Continue</button></form>
             </div>
             <div class="guideBody">
@@ -849,23 +856,23 @@
                         } else reloadForUpdate();
                     });
                 }
+                const offline = document.getElementById('offline');
                 window.addEventListener('load', async () => {
-                    const offline = document.getElementById('offline');
                     try {
                         const registration = await navigator.serviceWorker.register('./sw.js', {
                             updateViaCache: 'none',
                         });
                         await navigator.serviceWorker.ready;
-                        offline.textContent = 'ScaleFlow · Offline ready';
+                        offline.textContent = 'ClefStride · Offline ready';
                         try {
                             await registration.update();
                         } catch (error) {
-                            console.error('ScaleFlow update check failed', error);
-                            offline.textContent = 'ScaleFlow · Offline ready (update check failed)';
+                            console.error('ClefStride update check failed', error);
+                            offline.textContent = 'ClefStride · Offline ready (update check failed)';
                         }
                     } catch (error) {
-                        console.error('ScaleFlow service worker registration failed', error);
-                        offline.textContent = 'ScaleFlow · Offline setup failed';
+                        console.error('ClefStride service worker registration failed', error);
+                        offline.textContent = 'ClefStride · Offline setup failed';
                     }
                 });
             }

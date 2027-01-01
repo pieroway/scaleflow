@@ -1,0 +1,606 @@
+.app-title .tagline {
+    display: block;
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: normal;
+}
+:root[data-theme='professional-desktop'] {
+    --canvas: #f1f2f5;
+    --browser-color: var(--canvas);
+    --surface: #f8f9fc;
+    --panel: #ffffff;
+    --ink: #171923;
+    --accent: #3045d9;
+    --muted: #64748b;
+    --version-text: var(--muted);
+    --border: #d4d8e0;
+    --paper-border: var(--border);
+    --section-border: var(--border);
+    --section-open: #e8ebff;
+    --section-ink: var(--ink);
+    --grip: #94a3b8;
+    --grip-label: var(--muted);
+    --focus: #3045d9;
+    --selection: #3045d9;
+    --play-marker: #3045d9;
+    --play-band: #dcebff;
+    --countdown: var(--ink);
+    --drawer-shade: rgb(23 25 35 / 14%);
+    --dialog-backdrop: rgb(23 25 35 / 36%);
+    --dialog-shadow: rgb(23 25 35 / 16%);
+    color-scheme: light;
+    font-variant-numeric: tabular-nums;
+}
+
+
+@media (min-width: 800px) {
+    [data-theme='professional-desktop'] #practice-workspace #playback-toolbar {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) max-content max-content !important;
+        grid-template-rows: auto !important;
+        align-items: center !important;
+    }
+    [data-theme='professional-desktop'] #practice-workspace #tempo-controls { grid-column: 1 !important; grid-row: 1 !important; }
+    [data-theme='professional-desktop'] #practice-workspace #transport-controls { display: flex !important; grid-column: 2 !important; grid-row: 1 !important; align-items: center; }
+    [data-theme='professional-desktop'] #practice-workspace #playback-status { grid-column: 3 !important; grid-row: 1 !important; }
+    [data-theme='professional-desktop'] #practice-workspace #score-viewport { min-width: 0; min-height: 0; width: 100%; height: 100%; overflow: auto; }
+    [data-theme='professional-desktop'] #practice-workspace #score-viewport #paper { width: 100% !important; min-width: 100%; min-height: 100%; margin: 0; }
+    [data-theme='professional-desktop'] #practice-workspace #score-viewport #stage { width: 100% !important; }
+    [data-theme='professional-desktop'] #app-workspace:not(.closed) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 6px minmax(360px, 37%) !important;
+        width: 100% !important;
+    }
+    [data-theme='professional-desktop'] #app-workspace:not(.closed) > #practice-workspace { grid-column: 1; grid-row: 1; width: auto !important; margin: 0 !important; min-width: 0; }
+    [data-theme='professional-desktop'] #app-workspace:not(.closed) > #grip { grid-column: 2; grid-row: 1; width: 6px; }
+    [data-theme='professional-desktop'] #app-workspace:not(.closed) > #drawer { position: static !important; grid-column: 3; grid-row: 1; width: auto !important; min-width: 0; height: auto !important; max-height: none !important; transform: none !important; visibility: visible !important; pointer-events: auto !important; }
+}
+
+@media (min-width: 800px) {
+    [data-theme='professional-desktop'] #app.sf-structured-layout { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+    [data-theme='professional-desktop'] #app.sf-structured-layout > #app-header { grid-row: 1; }
+    [data-theme='professional-desktop'] #app.sf-structured-layout > #app-workspace { grid-row: 2; min-height: 0; }
+    [data-theme='professional-desktop'] #app.sf-structured-layout #playback-toolbar { position: static !important; }
+    [data-theme='professional-desktop'] #app.sf-structured-layout #tempo-controls,
+    [data-theme='professional-desktop'] #app.sf-structured-layout #transport-controls,
+    [data-theme='professional-desktop'] #app.sf-structured-layout #playback-status { position: static !important; inset: auto !important; }
+}
+
+@media (min-width: 800px) {
+    [data-theme='professional-desktop'] #app-header {
+        display: grid !important;
+        grid-template-columns: max-content minmax(0, 1fr) max-content !important;
+        grid-template-rows: auto !important;
+        align-items: center;
+        height: auto !important;
+        min-height: 0 !important;
+        padding: 0 18px !important;
+        overflow: hidden;
+    }
+    [data-theme='professional-desktop'] #app-header #branding { grid-column: 1; grid-row: 1; }
+    [data-theme='professional-desktop'] #app-header #branding { display: flex; align-items: center; gap: 10px; min-width: max-content; }
+    [data-theme='professional-desktop'] #app-header #branding #session-metadata { display: block; min-width: max-content; border: 0; padding: 0; }
+    [data-theme='professional-desktop'] #app-header .app-title { display: block; width: max-content; white-space: nowrap; font-size: 30px; font-weight: 720; line-height: 1; }
+    [data-theme='professional-desktop'] #app-header #heading { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    [data-theme='professional-desktop'] #app-header #header-actions { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; gap: 8px; }
+    [data-theme='professional-desktop'] #practice-workspace { grid-template-rows: auto minmax(0, 1fr) auto !important; }
+    [data-theme='professional-desktop'] #playback-toolbar,
+    [data-theme='professional-desktop'] #practice-footer { min-height: 0; height: auto; }
+    [data-theme='professional-desktop'] #playback-toolbar { grid-template-columns: minmax(0, 1fr) max-content max-content !important; }
+    [data-theme='professional-desktop'] #tempo-controls { grid-column: 1; min-width: 0; }
+    [data-theme='professional-desktop'] #transport-controls { grid-column: 2; display: flex; align-items: center; }
+    [data-theme='professional-desktop'] #transport-controls #start { margin: 0; }
+    [data-theme='professional-desktop'] #playback-status { grid-column: 3; }
+}
+
+/* Named grid cells keep the responsive layout inspectable during development. */
+[data-theme='professional-desktop'] [data-grid-cell] {
+    border: 1px solid var(--border);
+}
+[data-theme='professional-desktop'] #app-header,
+[data-theme='professional-desktop'] #app-workspace,
+[data-theme='professional-desktop'] #practice-workspace,
+[data-theme='professional-desktop'] #score-workspace {
+    border: 0;
+}
+[data-theme='professional-desktop'] :is(button, select, input[type='text'], .paper, .settingSection, #settingsLevels) {
+    border-radius: 8px;
+}
+[data-theme='professional-desktop'] :is(h1, .app-title) {
+    font-size: 34px;
+    letter-spacing: -0.04em;
+    font-weight: 720;
+}
+[data-theme='professional-desktop'] .paper {
+    background: #fff;
+    box-shadow: 0 10px 28px rgb(23 25 35 / 10%);
+    border: 1px solid var(--paper-border);
+    border-radius: 12px;
+}
+[data-theme='professional-desktop'] :is(header, footer) {
+    background: var(--surface);
+    border-color: var(--border);
+}
+[data-theme='professional-desktop'] :is(header, footer) button {
+    font-weight: 600;
+}
+[data-theme='professional-desktop'] :is(#help, #settings, #sectionsOpen, #edge, #repeat[aria-pressed='false']) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ink);
+    box-shadow: none;
+}
+[data-theme='professional-desktop'] :is(#start, #repeat[aria-pressed='true']) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+[data-theme='professional-desktop'] #bpm {
+    color: var(--accent);
+    font-weight: 700;
+}
+[data-theme='professional-desktop'] input[type='range'] { accent-color: var(--accent); }
+[data-theme='professional-desktop'] :is(button, select, input):focus-visible {
+    outline: 3px solid rgb(48 69 217 / 28%);
+    outline-offset: 2px;
+}
+[data-theme='professional-desktop'] .sectionHeader[aria-expanded='true'] { background: var(--section-open); }
+[data-theme='professional-desktop'] #settingsLevels button[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+@media (min-width: 800px) {
+    [data-theme='professional-desktop'] header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        height: 54px;
+        min-height: 54px;
+        padding: 0 18px;
+        align-items: center;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    [data-theme='professional-desktop'] #branding {
+        display: contents;
+    }
+    [data-theme='professional-desktop'] #branding > .mark { grid-column: 1; }
+    [data-theme='professional-desktop'] #branding :is(h1, .app-title) {
+        width: max-content;
+        max-width: max-content;
+        white-space: nowrap;
+    }
+    [data-theme='professional-desktop'] #session-metadata {
+        grid-column: 2;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        border-left: 1px solid var(--border);
+        padding-left: 14px;
+    }
+    [data-theme='professional-desktop'] #header-actions {
+        grid-column: 3 / 5;
+        display: flex;
+        gap: 8px;
+        justify-self: end;
+    }
+    [data-theme='professional-desktop'] #app-workspace {
+        min-width: 0;
+        min-height: 0;
+    }
+    [data-theme='professional-desktop'] #practice-workspace {
+        display: grid;
+        grid-template-rows: 70px minmax(0, 1fr) 64px;
+    }
+    [data-theme='professional-desktop'] #playback-toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+    }
+    [data-theme='professional-desktop'] #transport-controls { display: contents; }
+    [data-theme='professional-desktop'] #transport-controls .transport { display: contents; }
+    [data-theme='professional-desktop'] #transport-controls .tempo {
+        grid-column: 1;
+        min-width: 0;
+        padding-left: 18px;
+    }
+    [data-theme='professional-desktop'] #transport-controls #start {
+        grid-column: 2;
+        align-self: center;
+        margin-inline: 8px;
+    }
+    [data-theme='professional-desktop'] #playback-status {
+        grid-column: 3;
+        min-width: max-content;
+    }
+    [data-theme='professional-desktop'] #playback-status { padding-right: 18px; }
+    [data-theme='professional-desktop'] #playback-status .status {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: var(--ink);
+        font-size: 16px;
+        white-space: nowrap;
+    }
+    [data-theme='professional-desktop'] #practice-footer {
+        display: grid;
+        grid-template-columns: auto auto 1fr;
+        align-items: center;
+        gap: 10px;
+    }
+    [data-theme='professional-desktop'] #offline { justify-self: end; }
+    [data-theme='professional-desktop'] :is(#branding, #session-metadata, #header-actions, #playback-toolbar,
+        #tempo-controls, #transport-controls, #playback-status, #score-viewport, #practice-footer,
+        #passage-actions, #offline-status, #drawer) {
+        border: 1px solid var(--border);
+    }
+    [data-theme='professional-desktop'] #branding { border-width: 0 1px 0 0; }
+    [data-theme='professional-desktop'] #playback-toolbar,
+    [data-theme='professional-desktop'] #practice-footer { border-width: 1px 0; }
+    [data-theme='professional-desktop'] #app-workspace.closed {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    [data-theme='professional-desktop'] #app-workspace.closed > #grip,
+    [data-theme='professional-desktop'] #app-workspace.closed > #drawer {
+        display: none !important;
+    }
+    [data-theme='professional-desktop'] #app-workspace:not(.closed) {
+        grid-template-columns: minmax(0, 1fr) 6px minmax(360px, 37%) !important;
+    }
+    [data-theme='professional-desktop'] #app-workspace:not(.closed) > #drawer {
+        position: static !important;
+        grid-column: 3 !important;
+        grid-row: 1 !important;
+        display: flex !important;
+        width: auto !important;
+        height: auto !important;
+        max-height: none !important;
+        transform: none !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
+    [data-theme='professional-desktop'] #app-workspace:not(.closed) #practice-workspace {
+        margin-right: 0 !important;
+        width: auto !important;
+    }
+    [data-theme='professional-desktop'] #app.side #drawer {
+        position: fixed !important;
+        top: var(--top) !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: auto !important;
+        width: 37vw !important;
+        min-width: 360px !important;
+        height: auto !important;
+        max-height: none !important;
+        border-radius: 0 !important;
+        transform: translateX(105%) !important;
+    }
+    [data-theme='professional-desktop'] #app.side.open #drawer {
+        transform: translateX(0) !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
+    [data-theme='professional-desktop'] #app {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 0;
+        padding: 0;
+        width: 100vw;
+    }
+    [data-theme='professional-desktop'] #app-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 0;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        min-height: 0;
+    }
+    [data-theme='professional-desktop'] #app-workspace > #grip {
+        grid-column: 2;
+        grid-row: 1;
+        width: 6px;
+        min-width: 0;
+        height: 100%;
+        background: var(--border);
+        cursor: col-resize;
+    }
+    [data-theme='professional-desktop'] #practice-workspace {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) 62px;
+        min-width: 0;
+        min-height: 0;
+        grid-column: 1;
+        grid-row: 1;
+    }
+    [data-theme='professional-desktop'] #app.open #app-workspace {
+        grid-template-columns: minmax(0, 63fr) 6px minmax(360px, 37fr);
+        width: 100%;
+    }
+    [data-theme='professional-desktop'] #app.open #app-workspace > #drawer {
+        grid-column: 3;
+        grid-row: 1;
+        position: static !important;
+        width: auto !important;
+        max-width: none;
+        transform: none !important;
+        visibility: visible;
+        pointer-events: auto;
+    }
+    [data-theme='professional-desktop'] #app.side.open {
+        display: grid;
+        grid-template-columns: minmax(0, 63fr) minmax(360px, 37fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: 0;
+    }
+    [data-theme='professional-desktop'] #app.side.open > header {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        grid-template-columns: minmax(0, 63fr) minmax(360px, 37fr);
+        grid-template-rows: 62px 72px;
+    }
+    [data-theme='professional-desktop'] #app.side.open > header .brand {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+    [data-theme='professional-desktop'] #app.side.open > header .transport {
+        grid-column: 1;
+        grid-row: 2;
+        min-width: 0;
+    }
+    [data-theme='professional-desktop'] #app.side.open > header .status {
+        grid-column: 1;
+        grid-row: 2;
+        right: auto;
+        left: calc(63% - 250px);
+    }
+    [data-theme='professional-desktop'] #app.side.open > .practice {
+        grid-column: 1;
+        grid-row: 2;
+        margin-right: 0;
+        min-width: 0;
+    }
+    [data-theme='professional-desktop'] #app.side.open > footer {
+        grid-column: 1;
+        grid-row: 3;
+        min-width: 0;
+    }
+    [data-theme='professional-desktop'] #app.side.open #drawer {
+        position: static;
+        grid-column: 2;
+        grid-row: 2 / 4;
+        width: auto;
+        min-width: 0;
+        transform: none;
+        visibility: visible;
+        pointer-events: auto;
+        border-radius: 0;
+        border-width: 0 0 0 1px;
+    }
+    [data-theme='professional-desktop'] #app.side.open > header .transport {
+        width: 100%;
+        max-width: none;
+    }
+    [data-theme='professional-desktop'] #app.side.open #shade {
+        display: none;
+    }
+    [data-theme='professional-desktop'] header {
+        display: grid;
+        grid-template-rows: 62px 72px;
+        gap: 0;
+        padding: 0;
+        border-bottom: 1px solid var(--border);
+    }
+    [data-theme='professional-desktop'] .brand {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+        gap: 18px;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--border);
+    }
+    [data-theme='professional-desktop'] .brand > div { display: contents; }
+    [data-theme='professional-desktop'] .brand h1 { grid-column: 2; white-space: nowrap; }
+    [data-theme='professional-desktop'] .brand h1::after {
+        content: 'STUDIO';
+        margin-left: 16px;
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: .16em;
+    }
+    [data-theme='professional-desktop'] #heading {
+        grid-column: 3;
+        align-self: center;
+        font-size: 16px;
+        white-space: nowrap;
+    }
+    [data-theme='professional-desktop'] #help { grid-column: 4; }
+    [data-theme='professional-desktop'] #settings { grid-column: 5; }
+    [data-theme='professional-desktop'] .transport {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        margin: 0;
+        padding: 0 340px 0 24px;
+    }
+    [data-theme='professional-desktop'] .transport::after {
+        content: '';
+        order: 1;
+        width: 1px;
+        height: 34px;
+        background: var(--border);
+    }
+    [data-theme='professional-desktop'] .tempo {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: 1;
+        margin: 0;
+    }
+    [data-theme='professional-desktop'] .tempo label { font-size: 17px; white-space: nowrap; }
+    [data-theme='professional-desktop'] .tempo > div { display: flex; align-items: center; flex: 1; }
+    [data-theme='professional-desktop'] #start { order: 2; min-width: 150px; min-height: 48px; font-size: 18px; }
+    [data-theme='professional-desktop'] .status {
+        position: absolute;
+        top: 62px;
+        right: 24px;
+        width: 292px;
+        justify-content: space-between;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        color: var(--ink);
+        font-size: 16px;
+    }
+    [data-theme='professional-desktop'] #pageNav { display: none; }
+    [data-theme='professional-desktop'] #app.side.open .practice { margin-right: 37%; }
+    [data-theme='professional-desktop'] #app.side #drawer {
+        top: var(--top);
+        right: 0;
+        left: auto;
+        bottom: 0;
+        width: 37%;
+        min-width: 360px;
+        height: auto;
+        max-height: none;
+        border-radius: 0;
+        border-width: 0 0 0 1px;
+        box-shadow: -8px 0 24px rgb(23 25 35 / 8%);
+        transition: transform 180ms ease, width 180ms ease;
+    }
+    [data-theme='professional-desktop'] #app.side #drawer .drawerTitle {
+        min-height: 64px;
+        padding: 10px 18px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+    }
+    [data-theme='professional-desktop'] #app.side #drawer .drawerTitle h2 {
+        font-size: 24px;
+        letter-spacing: -0.02em;
+    }
+    [data-theme='professional-desktop'] #app.side #fields {
+        padding: 12px 14px 18px;
+    }
+    [data-theme='professional-desktop'] #app.side #fields > .settingSection {
+        margin-bottom: 8px;
+    }
+    [data-theme='professional-desktop'] #app.side #fields .sectionHeader {
+        min-height: 42px;
+        padding-inline: 14px;
+    }
+    [data-theme='professional-desktop'] #app.side #fields select {
+        min-height: 38px;
+    }
+    [data-theme='professional-desktop'] #app.side #fields .grid2 {
+        column-gap: 18px;
+    }
+    [data-theme='professional-desktop'] #app.side #fields > .settingSection:last-child {
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
+        margin-top: 10px;
+        padding: 10px 0;
+        background: var(--surface);
+        box-shadow: 0 -8px 16px rgb(23 25 35 / 8%);
+    }
+    [data-theme='professional-desktop'] #stage {
+        padding: 12px;
+    }
+    [data-theme='professional-desktop'] footer {
+        min-height: 62px;
+        padding: 8px 24px;
+        border-top: 1px solid var(--border);
+    }
+    [data-theme='professional-desktop'] footer #offline {
+        color: var(--muted);
+        font-size: 15px;
+    }
+}
+@media (min-width: 800px) {
+    [data-theme='professional-desktop'] #app.side #drawer {
+        position: fixed !important;
+        top: var(--top) !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: auto !important;
+        width: 37vw !important;
+        min-width: 360px !important;
+        height: auto !important;
+        max-height: none !important;
+        transform: translateX(105%) !important;
+    }
+    [data-theme='professional-desktop'] #app.side.open #drawer {
+        transform: translateX(0) !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
+}
+
+/* Final desktop grid normalization: no legacy absolute toolbar positioning. */
+@media (min-width: 800px) {
+    [data-theme='professional-desktop'] #app.side.open > header .status,
+    [data-theme='professional-desktop'] #app.side.open #start,
+    [data-theme='professional-desktop'] #app.side.open .tempo { position: static !important; left: auto !important; right: auto !important; }
+    [data-theme='professional-desktop'] #app.side.open #playback-toolbar { display: grid !important; grid-template-columns: minmax(0, 1fr) max-content max-content !important; grid-template-rows: auto !important; }
+    [data-theme='professional-desktop'] #app.side.open #tempo-controls { grid-column: 1 !important; grid-row: 1 !important; }
+    [data-theme='professional-desktop'] #app.side.open #transport-controls { display: flex !important; grid-column: 2 !important; grid-row: 1 !important; }
+    [data-theme='professional-desktop'] #app.side.open #playback-status { grid-column: 3 !important; grid-row: 1 !important; }
+    [data-theme='professional-desktop'] #app.side.open #app-workspace:not(.closed) #paper { width: 100% !important; min-width: 100% !important; }
+}
+
+@media (min-width: 800px) {
+    [data-theme='professional-desktop'] #practice-workspace #playback-toolbar { display: grid !important; grid-template-columns: minmax(0, 1fr) max-content max-content !important; grid-template-rows: auto !important; align-items: center !important; }
+    [data-theme='professional-desktop'] #practice-workspace #tempo-controls { grid-column: 1 !important; grid-row: 1 !important; }
+    [data-theme='professional-desktop'] #practice-workspace #transport-controls { display: flex !important; grid-column: 2 !important; grid-row: 1 !important; align-items: center; }
+    [data-theme='professional-desktop'] #practice-workspace #playback-status { grid-column: 3 !important; grid-row: 1 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-theme='professional-desktop'] #app.side #drawer,
+    [data-theme='professional-desktop'] #app.side.open .practice {
+        transition: none;
+    }
+}
+@media (min-width: 800px) {
+    [data-theme='professional-desktop'] #app.open #app-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 63fr) 6px minmax(360px, 37fr);
+        width: 100%;
+    }
+    [data-theme='professional-desktop'] #app.open #app-workspace > #practice-workspace {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        min-height: 0;
+    }
+    [data-theme='professional-desktop'] #app.open #app-workspace > #grip {
+        grid-column: 2;
+        grid-row: 1;
+        width: 6px;
+        height: 100%;
+    }
+    [data-theme='professional-desktop'] #app.open #app-workspace > #drawer {
+        position: fixed !important;
+        top: var(--top) !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: auto !important;
+        width: 37vw !important;
+        min-width: 360px !important;
+        grid-column: auto !important;
+        grid-row: auto !important;
+        height: auto !important;
+        max-height: none !important;
+        transform: translateX(0) !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
+}

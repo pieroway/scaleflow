@@ -43,7 +43,7 @@ test('restoring a theme updates the page and browser color without saving during
     const { applyTheme } = createTheme({ $: () => picker, savePreferences: () => saves++ }, doc);
     picker.value = 'unknown';
     applyTheme();
-    assert.equal(defaultTheme, 'professional');
+    assert.equal(defaultTheme, 'professional-desktop');
     assert.equal(picker.value, defaultTheme);
     assert.ok(fs.readFileSync('index.html', 'utf8').includes('data-theme="' + defaultTheme + '"'));
     assert.equal(saves, 0);

@@ -86,7 +86,7 @@ export function createExercise(api) {
         api.refreshScore();
     }
 
-    function applyRhythmSettings() {
+    function applyRhythmSettings({ preview = false } = {}) {
         session.M = n('meter');
         let msg = '';
         for (const el of checks) {
@@ -102,7 +102,7 @@ export function createExercise(api) {
         session.durs = chosen.map((el) => Number(el.dataset.d));
         $('rhythmmsg').textContent = msg + session.M + ' beats / bar';
         resetExercise();
-        api.savePreferences();
+        if (!preview) api.savePreferences();
     }
     return { exerciseSettings, barAt, eventAt, beginScore, resetExercise, applyRhythmSettings };
 }

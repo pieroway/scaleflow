@@ -1,5 +1,7 @@
 export function createDrawer(api) {
     const { $, app, drawer, v } = api;
+    const workspace = $('app-workspace');
+    workspace?.classList.add('closed');
     const zoomHelp = $('zoomHelp'),
         fitHint = $('fitHint');
     let hintPinned = false;
@@ -97,10 +99,18 @@ export function createDrawer(api) {
         } else if (orientationDialog.open) orientationDialog.close();
     }
     function updateOrientation() {
-        const next = matchMedia('(orientation: landscape)').matches;
+        const next =
+            document.documentElement.dataset.theme === 'professional-desktop' && window.innerWidth >= 800
+                ? true
+                : matchMedia('(orientation: landscape)').matches;
         if (drag && (next !== side || !drag.target.offsetWidth)) endDrag(null, true);
         if (next !== side) {
-            const controls = next ? $('start').parentElement : app.querySelector('.brand');
+            const controls =
+                document.documentElement.dataset.theme === 'professional-desktop' && window.innerWidth >= 800
+                    ? $('header-actions') || app.querySelector('.brand')
+                    : next
+                      ? $('start').parentElement
+                      : app.querySelector('.brand');
             controls.append($('help'), $('settings'));
         }
         side = next;
@@ -120,6 +130,7 @@ export function createDrawer(api) {
         if (!open) showZoomHint(false);
         panelOpen = open;
         app.classList.toggle('open', open);
+        workspace?.classList.toggle('closed', !open);
         drawer.inert = !open;
         drawer.setAttribute('aria-hidden', String(!open));
         $('edge').inert = open;
