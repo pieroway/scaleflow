@@ -15,8 +15,8 @@ import { connectLayoutPlayback } from './layout-playback.mjs';
 const $ = id => document.getElementById(id);
 const { levels, setup, sections } = settingsMarkup();
 $('settings-level').innerHTML = levels;
-$('general-setup').innerHTML = setup;
-$('settings-sections').innerHTML = sections;
+$('groupInstrument').innerHTML = setup;
+$('settings-sections').insertAdjacentHTML('beforeend', sections);
 const hintNodes = describeSettings($);
 
 const fields = $('fields');
@@ -296,7 +296,7 @@ function previewSetup(fields, hints, refreshSections) {
 /** Keep accordion state in the preview, independent of saved practice preferences. */
 function previewSections(fields, toggle) {
     const container = fields.querySelector('#settings-sections');
-    const get = id => container.querySelector('#' + id);
+    const get = id => fields.querySelector('#' + id);
     get('groupTheme').insertAdjacentHTML('beforeend', `
         <div>
             <label for="backgroundFade">Background fade</label>
@@ -311,7 +311,7 @@ function previewSections(fields, toggle) {
         fade.setAttribute('aria-valuetext', percent);
         fields.ownerDocument.documentElement.style.setProperty('--background-fade', percent);
     });
-    const headers = [...container.querySelectorAll('.sectionHeader')];
+    const headers = [...fields.querySelectorAll('.sectionHeader')];
     const visible = () => headers.filter(button => !button.closest('section').hidden);
     const expanded = button => button.getAttribute('aria-expanded') === 'true';
     function updateToggle() {

@@ -14,7 +14,7 @@
 #playback-toolbar{display:grid;grid-template-columns:54% 20% minmax(0,1fr);gap:var(--gap);min-width:0}
 #practice-footer{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:var(--gap);min-width:0}
 #drawer{display:grid;grid-template-rows:60px minmax(0,1fr) var(--footer-height);gap:var(--gap);min-height:0;min-width:0}
-#fields{display:grid;grid-template-rows:68px 168px minmax(0,1fr);gap:var(--gap);min-height:0;min-width:0}
+#fields{display:grid;grid-template-rows:68px minmax(0,1fr);gap:var(--gap);min-height:0;min-width:0}
 .cell{display:flex;justify-content:center;align-items:center;min-width:0;min-height:0;padding:8px;text-align:center;font-size:clamp(12px,1.2vw,17px);font-weight:650;border-radius:4px;line-height:1.25;overflow-wrap:anywhere}
 .cell{background-color:color-mix(in srgb,var(--cell-color),white var(--background-fade,50%))}
 #branding{--cell-color:#bfdbfe}#session-metadata{--cell-color:#d8b4fe}#header-actions{--cell-color:#fde68a}
@@ -28,14 +28,14 @@
 .grip-dots{position:relative;display:grid;gap:2px;justify-items:center;pointer-events:none}
 .grip-dots i{width:2px;height:2px;border-radius:50%;background:#aeb8c7}
 #grip.is-ready .grip-dots i,#grip.is-dragging .grip-dots i{background:#f8fafc}
-.drawerTitle{--cell-color:#fca5a5}#settings-level{--cell-color:#c4b5fd}#general-setup{--cell-color:#a5f3fc}#settings-sections{--cell-color:#f5d0fe}#settings-footer{--cell-color:#bef264}
+.drawerTitle{--cell-color:#fca5a5}#settings-level{--cell-color:#c4b5fd}#settings-sections{--cell-color:#f5d0fe}#settings-footer{--cell-color:#bef264}
 #app-workspace.settings-closed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 #app-workspace.settings-closed #drawer,#app-workspace.settings-closed #grip{display:none}
 #header-actions,.drawerTitle{gap:8px;flex-wrap:wrap}
 #header-actions button,.drawerTitle button{font:inherit;font-size:12px;font-weight:650;border:1px solid #34445b;background:#fff;color:#18243a;border-radius:5px;padding:6px 10px;white-space:nowrap;cursor:pointer}
 #header-actions button:hover,.drawerTitle button:hover{background:#edf2ff}
 #app-workspace.settings-closed #practice-workspace{width:100%}
-@media(max-width:760px){#app{height:auto;min-height:100dvh;grid-template-rows:auto auto}#app-header{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(44px,auto)}#session-metadata{grid-column:1/-1;grid-row:2}#app-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}#grip{display:none}#practice-workspace{grid-template-rows:70px 52vh 54px}#drawer{grid-template-rows:54px 340px 56px}#fields{grid-template-rows:60px 115px minmax(0,1fr)}.cell{padding:5px;font-size:12px}}
+@media(max-width:760px){#app{height:auto;min-height:100dvh;grid-template-rows:auto auto}#app-header{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(44px,auto)}#session-metadata{grid-column:1/-1;grid-row:2}#app-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}#grip{display:none}#practice-workspace{grid-template-rows:70px 52vh 54px}#drawer{grid-template-rows:54px 340px 56px}#fields{grid-template-rows:60px minmax(0,1fr)}.cell{padding:5px;font-size:12px}}
 /* Portrait keeps the score at full viewport height while settings moves over it. */
 @media(max-width:760px) and (orientation:portrait){
   #app{height:100dvh;min-height:0;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
@@ -97,11 +97,8 @@
 #settingsLevels button:hover{background:#edf2ff}
 #settingsLevels button[aria-pressed=true]{background:#3045d9;color:white}
 #settingsLevels button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
-#general-setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;align-content:start;gap:6px 12px;text-align:left;overflow:auto;font-size:12px}
 #general-setup select{display:block;width:100%;margin-top:2px;padding:4px;border:1px solid #64748b;border-radius:5px;background:white;color:#18243a;font:400 13px system-ui}
 #general-setup p{font-weight:400;margin:4px 0;line-height:1.4}
-#libraryFields{grid-column:1/-1}
-@media(max-width:420px){#general-setup{grid-template-columns:minmax(0,1fr)}}
 #settings-sections{display:block;overflow:auto;overscroll-behavior:contain;text-align:left;font:500 13px/1.4 system-ui;container-type:inline-size}
 #settings-sections [hidden],#drawer:not(:has(#showHints:checked)) .settingHint,
 #fields[data-level=Beginner] [data-minimum],#fields[data-level=Intermediate] [data-minimum=Expert],
@@ -113,6 +110,7 @@
 .sectionHeader .chevron{order:-1;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}
 .sectionHeader[aria-expanded=true] .chevron{transform:rotate(45deg)}
 .sectionHeader small{display:block;font:400 12px system-ui;color:#475569}
+#sectionInstrument>span:first-child{display:block}
 @container(min-width:400px){.sectionHeader>span:first-child{display:grid;grid-template-columns:100px 1fr;align-items:center}}
 #settings-sections .fields:not([hidden]){display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr)}
 #settings-sections [hidden]{display:none!important}

@@ -48,8 +48,12 @@
         <button id="close" type="button" aria-label="Close settings">✕ Close</button></header>
       <div id="fields" aria-label="Settings content">
         <section id="settings-level" class="cell"></section>
-        <section id="general-setup" class="setupFields cell"></section>
-        <section id="settings-sections" class="cell"></section>
+        <section id="settings-sections" class="cell">
+          <section id="general-setup" class="settingSection setupFields">
+            <h3><button type="button" class="sectionHeader" id="sectionInstrument" aria-expanded="true" aria-controls="groupInstrument"><span>Instrument &amp; source</span><span class="chevron" aria-hidden="true"></span></button></h3>
+            <div id="groupInstrument" class="fields" role="region" aria-labelledby="sectionInstrument"></div>
+          </section>
+        </section>
       </div>
       <footer id="settings-footer" class="cell"><button id="reset" disabled>↻ Start New Session</button><button id="debugReport" disabled>Report a bug</button></footer>
     </aside>

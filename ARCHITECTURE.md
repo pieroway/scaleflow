@@ -35,8 +35,9 @@ app
         ├── settings-header
         ├── fields
         │   ├── settings-level
-        │   ├── general-setup
         │   └── settings-sections
+        │       ├── general-setup
+        │       └── other setting sections
         └── settings-footer
 ```
 
@@ -44,6 +45,11 @@ Each name is a stable element ID used to discuss placement. The desktop workspac
 uses Grid for the practice area, divider and approximately 37% settings panel.
 The settings panel occupies space beside both toolbar and score.
 The header spans the entire application width.
+
+The Instrument & source accordion contains the shared setup controls in the
+settings-sections scroll container. Its general-setup ID stays stable for setup
+visibility logic, and it shares accordion toggling and persistence with the other
+sections.
 
 ## Shared modules
 

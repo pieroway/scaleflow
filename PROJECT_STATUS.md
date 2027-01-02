@@ -18,7 +18,9 @@ and regression checks succeed.
 
 - Active branch is feature/professional-desktop-layout.
 - main and last-known origin/main are at 39c4e61, “Fix cached release asset version”.
-- Latest ClefStride implementation commit is 08f3add, “Tighten and lighten settings grip dots”.
+- The implementation commit before this session was 08f3add, “Tighten and
+  lighten settings grip dots”. The Instrument & source accordion change is
+  committed locally on this branch.
 - The earlier phase 1 checkpoint is b71761c.
 - That checkpoint preserves the full earlier iframe experiment, including its
   simulated controls and renderer integration.
@@ -79,7 +81,10 @@ Implemented features include
 - Narrow portrait viewports fill the screen with the practice workspace. Settings
   slides up as a bottom sheet over the score, leaving the paper at full height.
 - Beginner/Intermediate/Expert levels, per-level Hints, accordion toggles,
-  expand/collapse-all and independently scrollable sections.
+  expand/collapse-all and a scrollable section container.
+- Instrument & source contains all former general-setup controls as the first
+  accordion in the shared settings-sections scroll container. Its open state is
+  saved with the other accordion states.
 - Shared settings restoration, ranges, conditional visibility and summaries.
 - Generated exercises rendered by the existing generator and notation pipeline.
 - Musical settings regenerate music. ResizeObserver reflows the score when the
@@ -150,9 +155,8 @@ Browser tests changed isolated settings, so their current values may differ from
   diagnosing a layout regression. Do not automatically clear saved user data.
 - Original professional-desktop.css contains the old conflicting layout overrides.
   Do not import it into the standalone layout.
-- General setup and accordions currently scroll separately within their assigned
-  cells. Mobile portrait uses an overlay bottom sheet; narrow landscape retains
-  the earlier grid layout. Broader responsive refinement remains a later phase.
+- Mobile portrait uses an overlay bottom sheet; narrow landscape retains the
+  earlier grid layout. Broader responsive refinement remains a later phase.
 
 ## Verification so far
 
@@ -252,6 +256,16 @@ Settings-closed 390x844 screenshots were inspected in C:\temp, not added to
 screenshots/. npm.cmd test --silent passed 39/39, npm.cmd run lint --silent
 passed, and git diff --check passed. Physical touch interaction has not been
 tested.
+
+January 1 Instrument & source accordion: All controls from the former static
+general-setup cell moved into the first accordion in settings-sections. Isolated
+Chrome at 1440x900 measured its height at 379px open and 58px closed; at
+390x844 it measured 377px open and 39px closed. Expand/collapse-all included
+the section, its collapsed state restored after reload, and there were no page
+exceptions or horizontal overflow. Desktop paper measured 884x681px with
+Settings open and 1418x681px closed; mobile paper stayed 374x604px in both
+states. Screenshots were inspected in C:\temp, not added to screenshots/.
+Tests, lint and diff checks passed after the change.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.
