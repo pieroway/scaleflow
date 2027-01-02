@@ -53,7 +53,8 @@ Phase 1 checkpoint is complete. Phase 2 standalone structure is complete.
 Phase 3 settings integration and targeted verification are complete, with the
 limitations below. Phase 4 generated score rendering is connected. Phase 5
 generated-exercise playback and shared vertical display follow are connected;
-longer playback and full regression verification are still pending.
+extended browser playback checks passed, while manual audio listening and full
+regression verification are still pending.
 
 The standalone page has one DOM, its own stylesheet and entry module. It has no
 iframe, hidden original application, or runtime copying of controls from index.html.
@@ -221,15 +222,33 @@ against the gray active bar and the 3px divider track remains unchanged.
 Settings open and closed at desktop and 390x844 mobile widths had no horizontal
 overflow. A close-up of the unhovered grip was inspected but not saved.
 
+January 1 extended playback verification: An isolated Chrome profile exercised
+32 combinations: four display modes, piano/acoustic guitar notes and chords,
+and 1440x900/390x844 viewports. Every case rendered a score, entered Playing,
+held its displayed position while Paused, resumed, handled a 300-to-250 BPM
+change, and scheduled sampled or synthesized audio nodes. No page exceptions,
+failed network requests, or horizontal document overflow occurred. A separate
+silent-audio metronome check scheduled zero oscillators with Metronome off and
+five in one second with it on. Corrected longer runs advanced about seven
+measures in each mode: piano on desktop and acoustic guitar on mobile, with
+highlighted score notes present. Continuous and Shuffle modes scrolled as
+playback advanced. Tests passed 39/39, lint passed. Screenshots were inspected
+for Settings open and closed at both sizes; desktop paper was 884x681px open
+and 1418x681px closed, while mobile paper was 374x429px in both states and the
+open drawer was 384x456px. These are browser and audio-node checks, not an
+audible listening test or full regression test. Temporary screenshots and JSON
+results are in C:\temp\clefstride-* and were not added to screenshots/.
+
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.
 
 ## Recommended continuation
 
 1. Inspect git status and these files before editing. Keep existing work.
-2. Complete longer playback checks for generated piano and guitar notes/chords,
-   metronome, pause/resume, tempo changes and resizing in every display mode on
-   desktop/mobile. Verify audible sampled and synthesized playback manually.
+2. Verify audible sampled and synthesized playback manually on a real output
+   device. The extended browser matrix above covers piano/guitar notes/chords,
+   metronome, pause/resume, tempo changes and desktop/mobile layout. Test a
+   physical touch gesture and additional resize transitions before release.
 3. Complete remaining display navigation parity, including page browsing,
    touch-specific interactions and more extensive scroll-hold verification.
 4. Integrate Repeat, passage save/load and song library using existing modules.
