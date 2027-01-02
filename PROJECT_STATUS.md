@@ -84,7 +84,8 @@ Implemented features include
   expand/collapse-all and a scrollable section container.
 - Instrument & source contains all former general-setup controls as the first
   accordion in the shared settings-sections scroll container. Its open state is
-  saved with the other accordion states.
+  saved with the other accordion states. Its header summarizes the active
+  instrument, music source and practice mode or library song.
 - Shared settings restoration, ranges, conditional visibility and summaries.
 - Generated exercises rendered by the existing generator and notation pipeline.
 - Musical settings regenerate music. ResizeObserver reflows the score when the
@@ -266,6 +267,18 @@ exceptions or horizontal overflow. Desktop paper measured 884x681px with
 Settings open and 1418x681px closed; mobile paper stayed 374x604px in both
 states. Screenshots were inspected in C:\temp, not added to screenshots/.
 Tests, lint and diff checks passed after the change.
+
+January 1 Instrument & source summary correction: The accordion now displays
+a live summary like the other sections. Isolated Chrome showed “Piano ·
+Generated exercises · Single notes”, then “Acoustic guitar · Generated
+exercises · Mixed notes and chords”, then the selected library song as those
+controls changed. At 1440x900 the piano summary fit in a 37px header; the
+longer guitar summary wrapped in a 50px header. At 390x844 the library
+summary fit in a 53px header. Settings open and closed at both sizes had no
+horizontal overflow or page exceptions. Desktop paper measured 884x681px
+open and 1418x681px closed; mobile paper stayed 374x604px. Screenshots were
+inspected in C:\temp, not added to screenshots/. npm.cmd test --silent passed
+39/39, npm.cmd run lint --silent passed, and git diff --check passed.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.

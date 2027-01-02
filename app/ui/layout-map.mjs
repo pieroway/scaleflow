@@ -76,6 +76,13 @@ function refreshState() {
         ? { library: true, name: $('songId').selectedOptions[0].textContent } : null;
     api.syncMixedOptions();
     visibility.refreshControls();
+    const source = v('musicSource');
+    const mode = v('inst') === 'piano' ? 'pianoPractice' : Object.hasOwn(guitarNames, v('inst')) ? 'guitarPractice' : null;
+    $('summaryInstrument').textContent = [
+        $('inst').selectedOptions[0].textContent,
+        $('musicSource').selectedOptions[0].textContent,
+        source === 'library' ? $('songId').selectedOptions[0].textContent : mode && source === 'generated' ? $(mode).selectedOptions[0].textContent : null,
+    ].filter(Boolean).join(' · ');
     $('summaryTheme').textContent = $('theme').selectedOptions[0].textContent;
     $('shufflePreview').disabled = !api.shuffleMode() || v('musicSource') !== 'generated' || session.running || !!session.countIn;
     $('rhythmmsg').textContent = session.M + ' beats / bar';
