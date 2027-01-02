@@ -86,7 +86,9 @@ Implemented features include
   section at the top of the shared settings-sections scroll container. Its
   header summarizes the active instrument, music source and practice mode or
   library song. Expand/collapse-all acts only on the sections below it. The
-  visible gap below Settings level is half its earlier size.
+  gap below Settings level uses its original spacing.
+- Theme is the final settings section, after Sound. The shared form builder
+  supplies this order to both entry points.
 - Shared settings restoration, ranges, conditional visibility and summaries.
 - Generated exercises rendered by the existing generator and notation pipeline.
 - Musical settings regenerate music. ResizeObserver reflows the score when the
@@ -299,6 +301,16 @@ open and closed, desktop paper remained 884x681px and 1418x681px respectively;
 mobile paper stayed 374x604px. There were no page exceptions or horizontal
 overflow. Screenshots were inspected in C:\temp, not added to screenshots/.
 npm.cmd test --silent, npm.cmd run lint --silent and git diff --check passed.
+
+January 1 Theme order and spacing restoration: Theme moved after Sound in the
+shared settings form, so it is last in both entry points. The Settings level
+to Instrument & source gap returned to its original 11px at 1440x900 and
+8px at 390x844. Isolated Chrome confirmed the section order and spacing with
+Settings open and closed at both sizes, with no page exceptions or horizontal
+overflow. Desktop paper measured 884x681px open and 1418x681px closed;
+mobile paper remained 374x604px. Screenshots were inspected in C:\temp, not
+added to screenshots/. npm.cmd test --silent passed 39/39, npm.cmd run lint
+--silent passed, and git diff --check passed.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.

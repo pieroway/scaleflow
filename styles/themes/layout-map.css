@@ -14,8 +14,7 @@
 #playback-toolbar{display:grid;grid-template-columns:54% 20% minmax(0,1fr);gap:var(--gap);min-width:0}
 #practice-footer{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:var(--gap);min-width:0}
 #drawer{display:grid;grid-template-rows:60px minmax(0,1fr) var(--footer-height);gap:var(--gap);min-height:0;min-width:0}
-/* The visible level-to-setup gap includes this row gap and the section container's top padding. */
-#fields{display:grid;grid-template-rows:68px minmax(0,1fr);row-gap:calc(var(--gap)/2);min-height:0;min-width:0}
+#fields{display:grid;grid-template-rows:68px minmax(0,1fr);gap:var(--gap);min-height:0;min-width:0}
 .cell{display:flex;justify-content:center;align-items:center;min-width:0;min-height:0;padding:8px;text-align:center;font-size:clamp(12px,1.2vw,17px);font-weight:650;border-radius:4px;line-height:1.25;overflow-wrap:anywhere}
 .cell{background-color:color-mix(in srgb,var(--cell-color),white var(--background-fade,50%))}
 #branding{--cell-color:#bfdbfe}#session-metadata{--cell-color:#d8b4fe}#header-actions{--cell-color:#fde68a}
@@ -100,8 +99,7 @@
 #settingsLevels button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 #general-setup select{display:block;width:100%;margin-top:2px;padding:4px;border:1px solid #64748b;border-radius:5px;background:white;color:#18243a;font:400 13px system-ui}
 #general-setup p{font-weight:400;margin:4px 0;line-height:1.4}
-#settings-sections{display:block;overflow:auto;overscroll-behavior:contain;text-align:left;font:500 13px/1.4 system-ui;container-type:inline-size;padding-top:4px}
-@media(max-width:760px){#settings-sections{padding-top:2.5px}}
+#settings-sections{display:block;overflow:auto;overscroll-behavior:contain;text-align:left;font:500 13px/1.4 system-ui;container-type:inline-size}
 #settings-sections [hidden],#drawer:not(:has(#showHints:checked)) .settingHint,
 #fields[data-level=Beginner] [data-minimum],#fields[data-level=Intermediate] [data-minimum=Expert],
 #fields:not([data-level=Beginner]) #mixedLevelHint{display:none}

@@ -462,10 +462,6 @@ export function settingsMarkup() {
                 '</div>',
         ],
         [
-            'Theme',
-            select('theme', 'Theme', themeOptions, defaultTheme),
-        ],
-        [
             'Notation',
                 '<h4 id="scoreHeading">On the score</h4>' +
                 grid(check('bars', 'Barlines', true), check('numbers', 'Measure numbers', true)) +
@@ -562,6 +558,10 @@ export function settingsMarkup() {
                 grid(button('earlier', '−5 ms'), button('later', '+5 ms')) +
                 button('zero', 'Zero') +
                 '</div></details>',
+        ],
+        [
+            'Theme',
+            select('theme', 'Theme', themeOptions, defaultTheme),
         ],
     ];
     const sections = groups
