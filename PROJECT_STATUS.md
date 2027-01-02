@@ -69,9 +69,10 @@ Implemented features include
 - Metadata has 20px left padding. Branding is left-aligned. Offline label is centered.
 - Start button is approximately 100 by 30px at desktop size.
 - Drawer open/close and pointer/keyboard resizing. The settings divider matches
-  the 3px white grid gaps, has three grip dots, and turns gray after two seconds
-  of mouse hover before dragging is enabled. Its 20px hit area does not widen
-  the grid; touch and arrow-key resizing remain immediate.
+  the 3px white grid gaps across its full width, has three 2px grip dots, and
+  turns gray after half a second of mouse hover before dragging is enabled.
+  Its 20px hit area does not widen the grid; touch and arrow-key resizing remain
+  immediate.
 - Beginner/Intermediate/Expert levels, per-level Hints, accordion toggles,
   expand/collapse-all and independently scrollable sections.
 - Shared settings restoration, ranges, conditional visibility and summaries.
@@ -201,6 +202,16 @@ open and closed both gave a 374x429px paper; the open drawer stacked at 384px
 wide. Neither viewport had horizontal overflow. Chrome screenshots and a
 divider close-up were inspected but not saved to screenshots/. This verifies
 mouse and keyboard behavior, not a physical touch gesture.
+
+January 1 divider timing and width update: The previous two-second hover
+measurement above describes commit abb0d8b. The current divider arms after
+0.5 seconds, uses 2px dots, and has no extra workspace column gaps. Chrome at
+1440x900 measured the complete white seam at 3px, a 0px column gap and 2px
+dots. It remained inactive after 0.2 seconds and became active after 0.65
+seconds. The open paper was 884x681px; closed paper was 1418x681px. At
+390x844 the paper remained 374x429px with Settings open or closed, and the
+open drawer was 384px wide. No horizontal overflow was found. A close-up
+screenshot was inspected but not saved to screenshots/.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.

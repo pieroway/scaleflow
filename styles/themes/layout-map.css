@@ -9,7 +9,7 @@
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:Inter,system-ui,Segoe UI,sans-serif;color:#162238;background:#fff}
 #app{height:100dvh;display:grid;grid-template-rows:var(--header-height) minmax(0,1fr);gap:var(--gap);padding:var(--gap)}
 #app-header{display:grid;grid-template-columns:23% minmax(0,1fr) 19%;gap:var(--gap);min-width:0}
-#app-workspace{display:grid;grid-template-columns:minmax(0,1fr) var(--gap) minmax(300px,var(--settings-width));gap:var(--gap);min-height:0;min-width:0}
+#app-workspace{display:grid;grid-template-columns:minmax(0,1fr) var(--gap) minmax(300px,var(--settings-width));gap:var(--gap) 0;min-height:0;min-width:0}
 #practice-workspace{display:grid;grid-template-rows:var(--toolbar-height) minmax(0,1fr) var(--footer-height);gap:var(--gap);min-height:0;min-width:0}
 #playback-toolbar{display:grid;grid-template-columns:54% 20% minmax(0,1fr);gap:var(--gap);min-width:0}
 #practice-footer{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:var(--gap);min-width:0}
@@ -26,7 +26,7 @@
 #grip.is-ready,#grip.is-dragging{cursor:col-resize}
 #grip:focus-visible{outline:2px solid #3045d9;outline-offset:-2px}
 .grip-dots{position:relative;display:grid;gap:5px;justify-items:center;pointer-events:none}
-.grip-dots i{width:4px;height:4px;border-radius:50%;background:#64748b}
+.grip-dots i{width:2px;height:2px;border-radius:50%;background:#64748b}
 .drawerTitle{--cell-color:#fca5a5}#settings-level{--cell-color:#c4b5fd}#general-setup{--cell-color:#a5f3fc}#settings-sections{--cell-color:#f5d0fe}#settings-footer{--cell-color:#bef264}
 #app-workspace.settings-closed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 #app-workspace.settings-closed #drawer,#app-workspace.settings-closed #grip{display:none}

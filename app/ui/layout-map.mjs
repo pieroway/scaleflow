@@ -216,7 +216,7 @@ function setupDrawer() {
     grip.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'mouse') return;
       clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(() => grip.classList.add('is-ready'), 2000);
+      hoverTimer = setTimeout(() => grip.classList.add('is-ready'), 500);
     });
     grip.addEventListener('pointerleave', () => {
       clearTimeout(hoverTimer);

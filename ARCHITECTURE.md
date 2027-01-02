@@ -84,7 +84,8 @@ excluded. Background fade mixes cell colors with white, without fading controls
 or notation. Keep structural rules in one owner rather than stacking conflicting
 overrides.
 
-The desktop settings separator uses the same 3px white seam as the other grid
-gaps. Its 20px hit area overlaps adjacent cells without widening the grid track.
-Mouse hover arms resizing after two seconds; touch and keyboard access remain
+The desktop settings separator uses a 3px track with no extra column gaps, so
+its full white seam matches the other grid gaps. Its 20px hit area overlaps
+adjacent cells without widening the grid track.
+Mouse hover arms resizing after half a second; touch and keyboard access remain
 immediate.
