@@ -68,7 +68,10 @@ Implemented features include
   Background fade slider from original color at 0% to white at 100%.
 - Metadata has 20px left padding. Branding is left-aligned. Offline label is centered.
 - Start button is approximately 100 by 30px at desktop size.
-- Drawer open/close and pointer/keyboard resizing.
+- Drawer open/close and pointer/keyboard resizing. The settings divider matches
+  the 3px white grid gaps, has three grip dots, and turns gray after two seconds
+  of mouse hover before dragging is enabled. Its 20px hit area does not widen
+  the grid; touch and arrow-key resizing remain immediate.
 - Beginner/Intermediate/Expert levels, per-level Hints, accordion toggles,
   expand/collapse-all and independently scrollable sections.
 - Shared settings restoration, ranges, conditional visibility and summaries.
@@ -186,6 +189,18 @@ screenshots/. At 1440x900, a paused shuffle preview advanced scrollTop from
 5903 to 6009px, and Start restored it to 5903px before count-in. A real backward
 wheel gesture while playing sought from measure 84 to measure 57 with no page
 exception. These are targeted browser checks, not an audio listening test.
+
+January 1 settings divider refinement: npm.cmd test --silent passed 39/39,
+lint passed, and git diff --check passed. Isolated Chrome checks at 1440x900
+measured a 3px grid track and visible divider line, with a 20px hit target.
+At 0.5 seconds of hover, the divider was not armed and an early drag left the
+530.6px drawer unchanged. At 2.15 seconds it was armed; a 70px drag widened
+the drawer to 600.6px and released its drag state. The right-arrow key reduced
+it to 585px. Settings closed gave a 1418x681px paper. At 390x844, Settings
+open and closed both gave a 374x429px paper; the open drawer stacked at 384px
+wide. Neither viewport had horizontal overflow. Chrome screenshots and a
+divider close-up were inspected but not saved to screenshots/. This verifies
+mouse and keyboard behavior, not a physical touch gesture.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.

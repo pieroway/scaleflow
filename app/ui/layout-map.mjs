@@ -191,30 +191,59 @@ function setupDrawer() {
     const toggle = document.getElementById('settings');
     const close = document.getElementById('close');
     const drawer = document.getElementById('drawer');
+    const grip = document.getElementById('grip');
+    let hoverTimer;
+    let activePointerId = null;
     function setSettingsOpen(open) {
       workspace.classList.toggle('settings-closed', !open);
       toggle.setAttribute('aria-expanded', String(open));
       drawer.setAttribute('aria-hidden', String(!open));
+      if (!open) {
+        clearTimeout(hoverTimer);
+        activePointerId = null;
+        grip.classList.remove('is-ready', 'is-dragging');
+      }
     }
     toggle.addEventListener('click', () => setSettingsOpen(workspace.classList.contains('settings-closed')));
     close.addEventListener('click', () => { setSettingsOpen(false); toggle.focus(); });
-    const grip = document.getElementById('grip');
     function resizeDrawer(width) {
       const total = workspace.clientWidth;
       const percent = Math.min(64, Math.max(300 / total * 100, width / total * 100));
       workspace.style.setProperty('--settings-width', percent + '%');
     }
     let offset;
-    grip.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0) return;
-      offset = drawer.getBoundingClientRect().left - event.clientX;
-      grip.setPointerCapture(event.pointerId);
+    // Delay mouse resizing so a pointer crossing the narrow grid seam cannot move the panel accidentally.
+    grip.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => grip.classList.add('is-ready'), 2000);
     });
-    grip.addEventListener('pointermove', event => {
-      if (event.isPrimary && grip.hasPointerCapture(event.pointerId)) {
+    grip.addEventListener('pointerleave', () => {
+      clearTimeout(hoverTimer);
+      if (!grip.classList.contains('is-dragging')) grip.classList.remove('is-ready');
+    });
+    grip.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0 ||
+          (event.pointerType === 'mouse' && !grip.classList.contains('is-ready'))) return;
+      offset = drawer.getBoundingClientRect().left - event.clientX;
+      activePointerId = event.pointerId;
+      grip.classList.add('is-dragging');
+    });
+    // Window listeners keep the drag active after the pointer leaves the narrow handle.
+    window.addEventListener('pointermove', event => {
+      if (event.pointerId === activePointerId) {
         resizeDrawer(workspace.getBoundingClientRect().right - event.clientX - offset);
       }
     });
+    function finishDrag(event) {
+      if (event && event.pointerId !== activePointerId) return;
+      activePointerId = null;
+      grip.classList.remove('is-dragging');
+      if (!grip.matches(':hover')) grip.classList.remove('is-ready');
+    }
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('blur', () => finishDrag());
     grip.addEventListener('keydown', event => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
