@@ -19,8 +19,8 @@ and regression checks succeed.
 - Active branch is feature/professional-desktop-layout.
 - main and last-known origin/main are at 39c4e61, “Fix cached release asset version”.
 - The implementation commit before this session was 08f3add, “Tighten and
-  lighten settings grip dots”. Later Instrument & source changes are committed
-  locally on this branch.
+  lighten settings grip dots”. The latest implementation commit is 6be174c,
+  “Move Theme last and restore settings gap”.
 - The earlier phase 1 checkpoint is b71761c.
 - That checkpoint preserves the full earlier iframe experiment, including its
   simulated controls and renderer integration.
@@ -29,6 +29,9 @@ and regression checks succeed.
   after the user specifically approved those two commits.
 - On January 1, the user authorized pushing all six newer local commits, ending
   at 08f3add, to origin/feature/professional-desktop-layout. The push succeeded.
+- On January 1, the user authorized pushing the seven subsequent local commits,
+  ending at 6be174c, to origin/feature/professional-desktop-layout. The push
+  succeeded.
 - The user authorizes local commits for each major change after testing it.
   Stage only files belonging to that tested change. Do not push further commits
   or merge without the user's approval.
