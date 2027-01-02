@@ -85,7 +85,8 @@ Implemented features include
 - Instrument & source contains all former general-setup controls as a fixed
   section at the top of the shared settings-sections scroll container. Its
   header summarizes the active instrument, music source and practice mode or
-  library song. Expand/collapse-all acts only on the sections below it.
+  library song. Expand/collapse-all acts only on the sections below it. The
+  visible gap below Settings level is half its earlier size.
 - Shared settings restoration, ranges, conditional visibility and summaries.
 - Generated exercises rendered by the existing generator and notation pipeline.
 - Musical settings regenerate music. ResizeObserver reflows the score when the
@@ -289,6 +290,15 @@ content stayed visible after toggling all other sections at 1440x900 and
 374x604px in both states. Screenshots were inspected in C:\temp, not added to
 screenshots/. npm.cmd test --silent passed 39/39, npm.cmd run lint --silent
 passed, and git diff --check passed.
+
+January 1 Settings level spacing: The visible gap from the Settings level cell
+to the Instrument & source card was halved by reducing both the grid row gap
+and the settings container's top padding. Chrome measured 11px before and
+5.5px after at 1440x900; 8px before and 4px after at 390x844. With Settings
+open and closed, desktop paper remained 884x681px and 1418x681px respectively;
+mobile paper stayed 374x604px. There were no page exceptions or horizontal
+overflow. Screenshots were inspected in C:\temp, not added to screenshots/.
+npm.cmd test --silent, npm.cmd run lint --silent and git diff --check passed.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.
