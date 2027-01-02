@@ -76,6 +76,8 @@ Implemented features include
   hover before dragging is enabled.
   Its 20px hit area does not widen the grid; touch and arrow-key resizing remain
   immediate.
+- Narrow portrait viewports fill the screen with the practice workspace. Settings
+  slides up as a bottom sheet over the score, leaving the paper at full height.
 - Beginner/Intermediate/Expert levels, per-level Hints, accordion toggles,
   expand/collapse-all and independently scrollable sections.
 - Shared settings restoration, ranges, conditional visibility and summaries.
@@ -149,8 +151,8 @@ Browser tests changed isolated settings, so their current values may differ from
 - Original professional-desktop.css contains the old conflicting layout overrides.
   Do not import it into the standalone layout.
 - General setup and accordions currently scroll separately within their assigned
-  cells. Mobile stacks the drawer below the workspace, following the supplied map.
-  Broader responsive refinement remains a later phase.
+  cells. Mobile portrait uses an overlay bottom sheet; narrow landscape retains
+  the earlier grid layout. Broader responsive refinement remains a later phase.
 
 ## Verification so far
 
@@ -238,6 +240,18 @@ and 1418x681px closed, while mobile paper was 374x429px in both states and the
 open drawer was 384x456px. These are browser and audio-node checks, not an
 audible listening test or full regression test. Temporary screenshots and JSON
 results are in C:\temp\clefstride-* and were not added to screenshots/.
+
+January 1 portrait layout update: Chrome at 390x844 measured a 374x604px paper
+with Settings open and closed, up from 374x429px before this change. The open
+drawer was 384x608px at y=233px over the score; closed, it was hidden below the
+viewport at y=844px. A motion sample placed it at y=558px after 100ms of its
+300ms opening transition. At 320x568 the paper was 304x328px and the open
+drawer 314x409px. At 844x390 and 1440x900, the existing side-panel layout
+remained. None of these viewports had horizontal overflow. Settings-open and
+Settings-closed 390x844 screenshots were inspected in C:\temp, not added to
+screenshots/. npm.cmd test --silent passed 39/39, npm.cmd run lint --silent
+passed, and git diff --check passed. Physical touch interaction has not been
+tested.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.

@@ -89,3 +89,9 @@ its full white seam matches the other grid gaps. Its 20px hit area overlaps
 adjacent cells without widening the grid track.
 Mouse hover arms resizing after half a second; touch and keyboard access remain
 immediate.
+
+In narrow portrait viewports, the application keeps a viewport-height practice
+workspace. Settings uses the same drawer DOM as desktop but becomes a fixed
+bottom sheet over the score, so opening it does not shrink or reflow the paper.
+The closed sheet translates below the viewport and is hidden from interaction.
+Landscape and desktop retain their existing grid placement.
