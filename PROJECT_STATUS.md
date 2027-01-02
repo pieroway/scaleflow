@@ -2,6 +2,20 @@
 
 Updated January 1, 2027. Workspace is C:\github\scaleflow on Windows/PowerShell.
 
+## Repository rename
+
+The user renamed the GitHub repository to pieroway/clefstride.com. Its repository
+ID is unchanged. The local origin URL is now
+https://github.com/pieroway/clefstride.com.git, and ls-remote verified the feature
+branch at aa08cdc. The local folder is still C:\github\scaleflow. Renaming it to
+C:\github\clefstride.com failed while VS Code was open, then failed with Access
+denied after VS Code closed and the port 8000 Python server was stopped. The
+directory permissions allow modification, so the active agent session may hold
+the remaining handle. The server remains stopped. After this session exits,
+rename the folder from C:\github and reopen it at the new path. Preserve the
+untracked copy and screenshots. The application package name need not change for
+this repository rename.
+
 ## Goal and branch
 
 Replace the ScaleFlow interface with the verified ClefStride layout. Branding is
