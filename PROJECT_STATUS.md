@@ -12,13 +12,18 @@ and regression checks succeed.
 
 - Active branch is feature/professional-desktop-layout.
 - main and last-known origin/main are at 39c4e61, “Fix cached release asset version”.
-- Latest feature checkpoint is b71761c, “Checkpoint ClefStride layout experiment before live integration”.
+- Latest ClefStride implementation commit is 09aaaeb, “Integrate standalone ClefStride layout, settings, score and playback”.
+- The earlier phase 1 checkpoint is b71761c.
 - That checkpoint preserves the full earlier iframe experiment, including its
   simulated controls and renderer integration.
-- Subsequent standalone/settings/rendering work is uncommitted.
-- The user now authorizes local commits for each major change after testing it.
-  Stage only files belonging to that tested change. Do not push or merge without
-  the user's approval. No further commits have been made since b71761c yet.
+- The standalone/settings/rendering/playback work is committed locally. Push of
+  09aaaeb to origin/feature/professional-desktop-layout was rejected by automatic
+  approval review because that external remote and payload need specific approval.
+- The user authorizes local commits for each major change after testing it.
+  Stage only files belonging to that tested change. The user requested a push
+  before further implementation work, but the automatic approval review blocked
+  it. Do not retry the push without specific approval for the remote and payload.
+  Do not merge without the user's approval.
 - Preserve untracked files, including screenshots/, ScaleFlow-Layout-Map - Copy.html,
   and endofsessionprompt. The latter two were noticed during this handoff and have
   not been inspected or changed.
