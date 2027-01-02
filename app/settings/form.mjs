@@ -13,8 +13,8 @@ import {
 import { presets } from '../library/passages.mjs?v=1.38.3';
 import { songBook } from '../library/songs.mjs?v=1.36.14';
 
-export function createSettingsForm(api) {
-    const { $ } = api;
+/** Both entry points render the same settings into their own layout containers. */
+export function settingsMarkup() {
     const opts = (arr, selected) =>
         arr
             .map((q) => {
@@ -54,12 +54,11 @@ export function createSettingsForm(api) {
     </div>`;
     const zoomHint =
         '<div id="fitHint" role="tooltip" hidden>Enlarges the music when space allows. In Page mode, fewer measures per system or fewer systems per page may appear so the whole page fits. Your saved counts stay the same.</div>';
-    const setup =
-        '<div class="settingSection fields setupFields">' +
-        '<div><div id="levelLabel">Settings level</div><div id="settingsLevels" role="group" aria-labelledby="levelLabel">' +
+    const levels =
+        '<div id="levelLabel">Settings level</div><div id="settingsLevels" role="group" aria-labelledby="levelLabel">' +
         settingsLevels.map((level) => `<button type="button" data-level="${level}">${level}</button>`).join('') +
-        '</div></div>' +
-        select(
+        '</div>';
+    const setup = select(
             'inst',
             'Instrument',
             instrumentOptions,
@@ -149,8 +148,7 @@ export function createSettingsForm(api) {
                 ['tab', 'TAB only'],
             ],
             'both'
-        ) +
-        '</div>';
+        );
     const groups = [
         [
             'Melody',
@@ -566,9 +564,7 @@ export function createSettingsForm(api) {
                 '</div></details>',
         ],
     ];
-    $('fields').innerHTML =
-        setup +
-        groups
+    const sections = groups
             .map(
                 ([title, html]) => `
         <section class="settingSection" id="settings${title}">
@@ -578,9 +574,17 @@ export function createSettingsForm(api) {
             <div id="group${title}" class="fields" role="region" aria-labelledby="section${title}">${html}</div>
         </section>`
             )
-            .join('') +
+            .join('');
+    return { levels, setup, sections };
+}
+
+export function createSettingsForm(api) {
+    const { levels, setup, sections } = settingsMarkup();
+    api.$('fields').innerHTML =
+        '<div class="settingSection fields setupFields"><div>' + levels + '</div>' + setup + '</div>' +
+        sections +
         '<div class="fields sessionFields"><button type="button" id="moreSettings"></button><p>A new session replaces the exercise and clears repeat selections.</p>' +
-        button('reset', '↻ Start New Session') +
+        '<button type="button" id="reset">↻ Start New Session</button>' +
         '</div>' +
         '<div class="fields sessionFields debugReportSection"><button id="debugReport" type="button" aria-describedby="debugHint">Report a bug</button>' +
         '<p id="debugHint" class="settingHint">Describe the problem, then submit. ClefStride packages the current settings and score and sends them securely. Keep the reference number.</p></div>';

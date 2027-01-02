@@ -18,8 +18,11 @@ export function createLevels({ session, $ }) {
             button.setAttribute('aria-pressed', String(button.dataset.level === session.settingsLevel));
         }
         const next = settingsLevels[settingsLevels.indexOf(session.settingsLevel) + 1];
-        $('moreSettings').hidden = !next;
-        if (next) $('moreSettings').textContent = 'Show more settings → ' + next;
+        const more = $('moreSettings');
+        if (more) {
+            more.hidden = !next;
+            if (next) more.textContent = 'Show more settings → ' + next;
+        }
         updateChordChoices();
     }
     return { updateChordChoices, setSettingsLevel };

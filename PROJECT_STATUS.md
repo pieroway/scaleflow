@@ -1,0 +1,180 @@
+# Project status
+
+Updated January 1, 2027. Workspace is C:\github\scaleflow on Windows/PowerShell.
+
+## Goal and branch
+
+Replace the ScaleFlow interface with the verified ClefStride layout. Branding is
+“♫ ClefStride” with “Read. Play. Progress.” underneath.
+The new application is developed independently in ScaleFlow-Layout-Map.html.
+Eventually its completed contents will replace index.html after all integrations
+and regression checks succeed.
+
+- Active branch is feature/professional-desktop-layout.
+- main and last-known origin/main are at 39c4e61, “Fix cached release asset version”.
+- Latest feature checkpoint is b71761c, “Checkpoint ClefStride layout experiment before live integration”.
+- That checkpoint preserves the full earlier iframe experiment, including its
+  simulated controls and renderer integration.
+- Subsequent standalone/settings/rendering work is uncommitted.
+- The user now authorizes local commits for each major change after testing it.
+  Stage only files belonging to that tested change. Do not push or merge without
+  the user's approval. No further commits have been made since b71761c yet.
+- Preserve untracked files, including screenshots/, ScaleFlow-Layout-Map - Copy.html,
+  and endofsessionprompt. The latter two were noticed during this handoff and have
+  not been inspected or changed.
+
+## Run and compare
+
+Run from the project root with python -m http.server 8000 --bind 127.0.0.1.
+
+- Original application is http://127.0.0.1:8000/
+- Standalone application is http://127.0.0.1:8000/ScaleFlow-Layout-Map.html
+- The old /?layoutTest=1 route redirects to the standalone application.
+
+The authoritative original layout reference was supplied by the user at
+C:\Users\alanp\Downloads\ScaleFlow-Layout-Map.html. The project copy has evolved
+into the new application. Earlier ScaleFlow-Studio.html in Downloads is a visual
+reference, not the current implementation.
+
+## Current implementation
+
+Phase 1 checkpoint is complete. Phase 2 standalone structure is complete.
+Phase 3 settings integration and targeted verification are complete, with the
+limitations below. Phase 4 generated score rendering is connected. Phase 5
+generated-exercise playback has a first working integration; advanced display
+follow and full regression verification are still pending.
+
+The standalone page has one DOM, its own stylesheet and entry module. It has no
+iframe, hidden original application, or runtime copying of controls from index.html.
+The shared settings form builder generates controls directly into the intended
+cells. Most static controls are literal HTML in the standalone document.
+
+Implemented features include
+
+- Full-width header with branding, session metadata and right-aligned actions.
+- Practice toolbar, score viewport and footer beside a resizable settings panel.
+- Settings header and footer around the settings content.
+- Distinct cell background colors, faded 50% initially. Theme contains a live
+  Background fade slider from original color at 0% to white at 100%.
+- Metadata has 20px left padding. Branding is left-aligned. Offline label is centered.
+- Start button is approximately 100 by 30px at desktop size.
+- Drawer open/close and pointer/keyboard resizing.
+- Beginner/Intermediate/Expert levels, per-level Hints, accordion toggles,
+  expand/collapse-all and independently scrollable sections.
+- Shared settings restoration, ranges, conditional visibility and summaries.
+- Generated exercises rendered by the existing generator and notation pipeline.
+- Musical settings regenerate music. ResizeObserver reflows the score when the
+  viewport changes, without intentionally regenerating its musical contents.
+- Piano and guitar Mixed mode have been exercised in page, continuous and
+  horizontal display modes.
+- Generated exercises now use the existing timeline, scheduler, audio pipeline and
+  transport. Start, count-in, pause, resume, live tempo, metronome scheduling and
+  score highlighting are connected. Changing musical settings cancels the prior
+  transport and starts a fresh generated exercise. Resize keeps the current music.
+
+## Important files
+
+- ScaleFlow-Layout-Map.html defines the permanent candidate hierarchy.
+- styles/themes/layout-map.css owns its grid and control appearance. Imports the
+  shared classic palette and score CSS, but not the legacy layout styles.
+- app/ui/layout-map.mjs initializes the standalone form, state, persistence,
+  settings interactions, tempo display and drawer.
+- app/ui/layout-score.mjs connects shared generation, pagination and rendering.
+- app/ui/layout-playback.mjs connects the live score to shared playback modules.
+- app/settings/form.mjs exports settingsMarkup() for both entry points.
+- app/settings/hints.mjs exports describeSettings() independently of legacy listeners.
+- app/settings/storage.mjs exports restorePreferences() independently of passage loading.
+- app/ui/startup.mjs still initializes the original app and redirects the old test URL.
+- app/main.mjs remains the original application composition root.
+
+## Persistence
+
+The original preference key is scaleflow.settings.v1. The standalone page reads
+scaleflow.settings.v1.layout first and falls back to the original key. It writes
+only the .layout key. No saved passage data should be overwritten by the preview.
+This is a temporary development isolation decision. Decide and verify final
+preference migration when replacing index.html.
+
+The isolated preferences currently include ordinary controls, durations, levels,
+per-level hints, expanded sections, background fade and page layout preferences.
+Do not assume drawer width is persisted; its current handler only changes CSS.
+Browser tests changed isolated settings, so their current values may differ from defaults.
+
+## Limitations and known issues
+
+- Repeat, Save/Load, Help, New Session and Report a bug remain disabled where
+  their real integrations are pending. Previous fake playback/dialog behavior
+  was removed in Phase 2.
+- The score adapter uses live measure() but still has no repeat marks or scroll
+  hold injection. Basic note follow is connected; original smart scroll, shuffle
+  animation and user scroll seeking are not. Playback across all display modes
+  needs longer visual and audio verification before claiming parity.
+- Song library and saved passage rendering are pending. Choosing a nongenerated
+  source clears the SVG. The explanation is only in its accessible label today,
+  which should be made visibly understandable before release.
+- Several controls require later engine integration. Settings should not be
+  described as fully equivalent to the original app until all are verified.
+- Theme selection is restored, saved and applied as a data attribute, but the
+  standalone stylesheet keeps its color-coded appearance. Other theme appearances
+  are not integrated yet.
+- The standalone footer says Layout preview. Offline installation and the service
+  worker asset list are not integrated for this entry point.
+- The user reported missing music and confirmed it was a cache issue. The original
+  service worker uses cache-first assets. Inspect loaded assets/worker before
+  diagnosing a layout regression. Do not automatically clear saved user data.
+- Original professional-desktop.css contains the old conflicting layout overrides.
+  Do not import it into the standalone layout.
+- General setup and accordions currently scroll separately within their assigned
+  cells. Mobile stacks the drawer below the workspace, following the supplied map.
+  Broader responsive refinement remains a later phase.
+
+## Verification so far
+
+Latest checks passed all 39 tests and ESLint using npm.cmd test --silent and
+npm.cmd run lint --silent after the playback adapter was added. The final status
+label update was checked in Chrome; rerun both commands after future edits.
+Chrome checks covered actual accordion heights, Hints/level switching, crossed
+fret limits, generated piano/guitar scores, tempo and settings persistence, and
+desktop/mobile fit. The original entry point was also checked for rendered score paths.
+These checks are targeted, not comprehensive end-to-end coverage.
+
+January 1 Phase 5 Chrome checks used a fresh local server and isolated Chrome
+profile. Trusted clicks showed count-in, Playing with one highlighted note,
+Paused at the retained beat, resume count-in, and guitar playback through a tempo
+change and mobile resize. Piano notes rendered in all four display modes; piano
+chords and acoustic guitar chords rendered. One invalid instrument value in an
+automation probe caused an expected settings exception; using a valid acoustic
+option produced zero page exceptions. At 1440x900 with Settings open, the paper
+was 861x681px and drawer 531x837px; with Settings closed paper was 1418x681px.
+At 390x844, paper was 374x429px with Settings closed and open; the open drawer
+stacked below at 384x456px, with no horizontal page overflow. Screenshots were
+inspected from the temporary browser profile, not stored in screenshots/.
+
+Chrome automation used chrome-remote-interface, already available in node_modules,
+with a separate Chrome profile at C:\temp\scaleflow-map-9347 and debugging port 9347.
+Discover running sessions first; the browser and HTTP server may need restarting.
+Use non-headless Chrome when possible. Close update dialogs before screenshots.
+Force a painted frame before measuring after emulated resize; earlier CDP
+measurements sometimes preceded ResizeObserver/paint.
+
+screenshots/ contains historical iterations and phase2-* images. Phase 2 images
+show an empty viewport intentionally. They do not show the latest live renderer.
+
+## Recommended continuation
+
+1. Inspect git status and these files before editing. Keep existing work.
+2. Integrate the existing display viewport/follow modules with standalone playback.
+   Replace the current basic note follow with tested page, continuous, shuffle and
+   horizontal behavior, including scroll holds where appropriate.
+3. Complete longer playback checks for generated piano and guitar notes/chords,
+   metronome, pause/resume, tempo changes and resizing in every display mode on
+   desktop/mobile. Verify audible sampled and synthesized playback manually.
+4. Integrate Repeat, passage save/load and song library using existing modules.
+5. Integrate Help, bug reporting, release history, offline installation and caching.
+6. Refine responsive layouts and remaining settings/theme behavior.
+7. Only after full validation, replace index.html with the standalone entry and
+   retire temporary preview adapters and legacy layout dependencies.
+
+Keep showing evidence, especially screenshots with Settings open and closed.
+Earlier failures came from asserting fixes based only on CSS edits or ARIA
+values. Verify actual visible geometry and behavior.

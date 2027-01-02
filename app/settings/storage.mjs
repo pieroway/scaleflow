@@ -131,14 +131,17 @@ export function createStorage(session, api) {
             console.error('Unable to restore settings', error);
         }
     }
-    // Populate the saved choices before any settings change can overwrite their stored ID.
-    function restoreSession() {
+    function restorePreferences() {
         api.updateRangeControls(defaultRange, true);
         api.setSettingsLevel(settingsLevels[0]);
-        const savedPassageId = restore();
+        return restore();
+    }
+    // Populate the saved choices before any settings change can overwrite their stored ID.
+    function restoreSession() {
+        const savedPassageId = restorePreferences();
         api.applyTheme();
         api.refreshControls();
         readSavedSections(savedPassageId);
     }
-    return { saveSettings, refreshSavedSections, findSavedSection, selectSavedSection, restoreSession };
+    return { saveSettings, refreshSavedSections, findSavedSection, selectSavedSection, restoreSession, restorePreferences };
 }

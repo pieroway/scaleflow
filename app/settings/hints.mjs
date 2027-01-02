@@ -1,7 +1,6 @@
 import { settingsLevels } from '../state.mjs?v=1.36.13';
 
-export function createSettingsHints(api) {
-    const { $, session, setSettingsLevel } = api;
+export function describeSettings($) {
     // Keep hints inside the same containers as their controls so instrument,
     // practice mode and settings level visibility also apply to the hints.
     function addSettingHint(container, message, level) {
@@ -127,11 +126,6 @@ export function createSettingsHints(api) {
         $('reset').parentElement,
         'Use Repeat to practice a difficult passage. A new session returns to measure 1 and keeps your settings and named passages.'
     );
-    $('showHints').addEventListener('change', () => {
-        session.hintsByLevel[session.settingsLevel] = $('showHints').checked;
-        api.savePreferences();
-    });
-
     // Level filtering is independent of instrument and exercise visibility.
     // Keep controls mounted so hidden values still apply to practice and saved music.
     function markSettingsLevel(level, controls, groups) {
@@ -191,6 +185,17 @@ export function createSettingsHints(api) {
     );
     document.querySelector('[data-d="0.25"]').parentElement.dataset.minimum = 'Intermediate';
 
+    return { modeHint, countsHint };
+}
+
+export function createSettingsHints(api) {
+    const { $, session, setSettingsLevel } = api;
+    const hints = describeSettings($);
+    $('showHints').addEventListener('change', () => {
+        session.hintsByLevel[session.settingsLevel] = $('showHints').checked;
+        api.savePreferences();
+    });
+
     $('settingsLevels').addEventListener('click', (event) => {
         if (!event.target.dataset.level) return;
         setSettingsLevel(event.target.dataset.level);
@@ -202,5 +207,5 @@ export function createSettingsHints(api) {
         $('settingsLevels').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
         api.savePreferences();
     });
-    return { modeHint, countsHint };
+    return hints;
 }

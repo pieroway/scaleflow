@@ -149,7 +149,7 @@ export function createVisibility(api) {
     function updateSourceControls() {
         const inLibrary = !!session.loadedSection?.library;
         $('musicSource').value = inLibrary ? 'library' : session.loadedSection ? 'saved' : 'generated';
-        api.refreshMusicPicker();
+        api.refreshMusicPicker?.();
         $('libraryFields').hidden = !inLibrary;
         $('settingsRhythm').hidden = inLibrary;
         $('reset').textContent = inLibrary ? 'Return to generated exercises' : '↻ Start New Session';
