@@ -1,6 +1,6 @@
-# ScaleFlow
+# ClefStride
 
-ScaleFlow is a browser-based sight-reading practice app for guitar, piano and wind instruments. Choose a range, a key and a rhythm, then follow the score at your own tempo. You can hear reference notes, loop a tricky passage or save it for your next practice session. ScaleFlow doesn’t use a microphone or grade your playing.
+ClefStride is a browser-based sight-reading practice app for guitar, piano and wind instruments. Choose a range, a key and a rhythm, then follow the score at your own tempo. You can hear reference notes, loop a tricky passage or save it for your next practice session. ClefStride doesn’t use a microphone or grade your playing.
 
 ## Development checks
 
@@ -14,13 +14,13 @@ Prettier uses four spaces, single quotes in JavaScript, semicolons and a target 
 Keep formatting-only commits separate from behavior changes. Documentation, samples and generated manifests
 are outside the formatting pass. ESLint uses separate globals for browser scripts, the service worker and Node tests.
 
-## How I built ScaleFlow with Codex
+## How I built ClefStride with Codex
 
-I used OpenAI Codex to program and test ScaleFlow. I described how I wanted the music to look and sound, tried each change in the browser and used what I saw and heard to guide the next revision. Codex wrote code, ran automated tests and checked the app in Chrome at desktop and phone sizes.
+I used OpenAI Codex to program and test ClefStride. I described how I wanted the music to look and sound, tried each change in the browser and used what I saw and heard to guide the next revision. Codex wrote code, ran automated tests and checked the app in Chrome at desktop and phone sizes.
 
 For example, enlarging the highlighted note made it easier to follow, but the stems no longer met the noteheads correctly. I worked with Codex to adjust how the noteheads grow and add tests that check the alignment of stems and beams.
 
-![ScaleFlow playing a piano exercise in G major across two staves, with middle C highlighted in red](docs/screenshots/grand-staff.png)
+![ClefStride playing a piano exercise in G major across two staves, with middle C highlighted in red](docs/screenshots/grand-staff.png)
 
 ## Song library
 
@@ -28,13 +28,13 @@ In **Settings → Music source**, select **Song library**. Choose a melody and w
 
 Use the **Song** or **Saved passage** dropdown above the score to switch pieces. Use **Save / Load** to manage saved passages.
 
-The ten offline studies use the melody line from Alfred Moffat’s public-domain [Our Old Nursery Rhymes](https://www.gutenberg.org/ebooks/61009) (Augener, 1911). The app shows the original page number for each tune. These historical tunes can differ from familiar versions. The studies double note lengths in 2/4 and 6/8 for 4/4 and paired 3/4 bars, tie dotted values and sustain through short phrase-end rests. They omit the accompaniment and lyrics. Playback uses ScaleFlow’s instruments.
+The ten offline studies use the melody line from Alfred Moffat’s public-domain [Our Old Nursery Rhymes](https://www.gutenberg.org/ebooks/61009) (Augener, 1911). The app shows the original page number for each tune. These historical tunes can differ from familiar versions. The studies double note lengths in 2/4 and 6/8 for 4/4 and paired 3/4 bars, tie dotted values and sustain through short phrase-end rests. They omit the accompaniment and lyrics. Playback uses ClefStride’s instruments.
 
 ## Play your first exercise
 
 Choose a **Settings level** at the top of Settings. Beginner shows the essentials. Intermediate adds clef, guitar notation, fret limits, chord patterns and more rhythm options. Expert reveals every applicable control. Switching levels preserves the exercise, including hidden choices. Use **Show more settings** at the bottom to move up one level. New profiles start at Beginner. Existing profiles start at Expert until you choose a level.
 
-**Hints** starts on for Beginner and off for Intermediate and Expert. Toggle it in the Settings header to show or hide short explanations. ScaleFlow remembers your choice separately for each level on this device.
+**Hints** starts on for Beginner and off for Intermediate and Expert. Toggle it in the Settings header to show or hide short explanations. ClefStride remembers your choice separately for each level on this device.
 
 1. Open **Settings → Instrument**. Pick your instrument and set a comfortable range under **Melody** using **Lower note** and **Upper note**. For guitar, choose Intermediate or Expert to set fret limits.
 2. Under **Melody**, choose **C major** and **Continuous up and down**.
@@ -61,7 +61,7 @@ For a 4/4 exercise, select quarter notes, **Every measure**, **2** chords, **End
 
 ### Chords
 
-ScaleFlow currently supports **17 open guitar chords** in Chords and Mixed practice at every settings level. These common shapes let you practice changes near the nut without a full barre. Each chord has one fingering so the diagram, TAB and playback agree. Future versions will likely add more chords.
+ClefStride currently supports **17 open guitar chords** in Chords and Mixed practice at every settings level. These common shapes let you practice changes near the nut without a full barre. Each chord has one fingering so the diagram, TAB and playback agree. Future versions will likely add more chords.
 
 See the [one-page chart of all 17 shapes](docs/full-chords.pdf). The [full fretboard studies](docs/full-fretboard.html) also use movable triads such as Bm and G/D that you cannot select in the app.
 
@@ -103,7 +103,7 @@ Choose **Acoustic guitar**, **Classical guitar** or **Electric guitar (clean)** 
 
 Start with **TAB with standard notation** to follow both views together. The top line is high E and the bottom line is low E. A zero means an open string. **TAB only** shows rhythm symbols above the strings. You can switch to **Standard** at any time without changing the exercise.
 
-The default fret range is 0–4. Set the limits anywhere from 0 to 19. Tied notes stay on the same string. If a single fret has no pitches in the chosen scale, ScaleFlow shows a notice and uses the chromatic pitches on that fret.
+The default fret range is 0–4. Set the limits anywhere from 0 to 19. Tied notes stay on the same string. If a single fret has no pitches in the chosen scale, ClefStride shows a notice and uses the chromatic pitches on that fret.
 
 - **Full fretboard** rotates through all positions for each pitch. Choose **Chromatic** and **Ascending scales** to cover all 66 positions on frets 0–10 over successive passes.
 - **Position-based** uses the minimum fret and up to four frets above it, within your limits.
@@ -124,12 +124,12 @@ Choose **Settings → Layout → Display mode** to control how the music moves. 
 
 | Display mode | How it works |
 | --- | --- |
-| Page mode | Turn pages and revisit earlier measures. Set measures per system and systems per page, or let ScaleFlow fit as many systems as space allows. |
+| Page mode | Turn pages and revisit earlier measures. Set measures per system and systems per page, or let ClefStride fit as many systems as space allows. |
 | Continuous | The score follows playback and keeps the current system and the next one in view. |
 | Vertical Shuffle | The score moves up in steps, speeding up when necessary to keep the next complete system visible. Adjust the duration and preview the movement in Settings. |
 | Horizontal scroll | One continuous system moves past a fixed PLAY marker across the full width of the screen. Rotate your phone to landscape to use it. |
 
-Both vertical modes scale tall music to fit two complete systems when needed. In both vertical modes, selecting **Whole** in 4/4 or enabling **Whole-bar rests** lets ScaleFlow include extra full measures in newly generated melody passages to scroll toward the upper third during playback. Rest frequency can exceed the selected percentage. Existing music and scheduled chords stay intact.
+Both vertical modes scale tall music to fit two complete systems when needed. In both vertical modes, selecting **Whole** in 4/4 or enabling **Whole-bar rests** lets ClefStride include extra full measures in newly generated melody passages to scroll toward the upper third during playback. Rest frequency can exceed the selected percentage. Existing music and scheduled chords stay intact.
 
 With **Vertical Shuffle**, enable **Intelligent scroll** to move up one system during a whole note or whole-bar rest when the following music can stay in view. The move follows the tempo. In either vertical mode, pause and double-click or double-tap a measure to resume from it.
 
@@ -158,13 +158,13 @@ To keep the passage, choose **Save / Load**, enter a name and select **Save sele
 
 ## Run locally
 
-ScaleFlow uses static files. From the repository root, start a local server with Python 3.
+ClefStride uses static files. From the repository root, start a local server with Python 3.
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [ScaleFlow on localhost](http://127.0.0.1:8000/). Use a web server that serves `.mjs` as JavaScript. Browsers can block module imports and instrument samples when you open `index.html` directly from disk. The browser runs the modules without Node.js or a build step.
+Open [ClefStride on localhost](http://127.0.0.1:8000/). Use a web server that serves `.mjs` as JavaScript. Browsers can block module imports and instrument samples when you open `index.html` directly from disk. The browser runs the modules without Node.js or a build step.
 
 To run the regression tests with Node.js, use the following command from the repository root.
 
@@ -178,7 +178,7 @@ The tests cover notation, highlighting, rhythm counts, scrolling, slur playback 
 
 Open the app over HTTPS or on localhost while online. Wait for **Offline ready** before disconnecting. The service worker caches the app, notation font and recordings. On iPhone, use Safari’s **Share → Add to Home Screen**, then launch the installed app once while online.
 
-ScaleFlow checks for updates at launch. New users see a welcome message. Returning users see all changes since the last version they dismissed, newest first, under one **What’s New** heading for the installed version. **Help → Full version history** groups all documented changes by minor version. For example, expand **Version 1.1** to read changes from every recorded 1.1.x release.
+ClefStride checks for updates at launch. New users see a welcome message. Returning users see all changes since the last version they dismissed, newest first, under one **What’s New** heading for the installed version. **Help → Full version history** groups all documented changes by minor version. For example, expand **Version 1.1** to read changes from every recorded 1.1.x release.
 
 ### Preparing a release
 
