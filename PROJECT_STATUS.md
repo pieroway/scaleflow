@@ -19,8 +19,8 @@ and regression checks succeed.
 - Active branch is feature/professional-desktop-layout.
 - main and last-known origin/main are at 39c4e61, “Fix cached release asset version”.
 - The implementation commit before this session was 08f3add, “Tighten and
-  lighten settings grip dots”. The Instrument & source accordion change is
-  committed locally on this branch.
+  lighten settings grip dots”. Later Instrument & source changes are committed
+  locally on this branch.
 - The earlier phase 1 checkpoint is b71761c.
 - That checkpoint preserves the full earlier iframe experiment, including its
   simulated controls and renderer integration.
@@ -82,10 +82,10 @@ Implemented features include
   slides up as a bottom sheet over the score, leaving the paper at full height.
 - Beginner/Intermediate/Expert levels, per-level Hints, accordion toggles,
   expand/collapse-all and a scrollable section container.
-- Instrument & source contains all former general-setup controls as the first
-  accordion in the shared settings-sections scroll container. Its open state is
-  saved with the other accordion states. Its header summarizes the active
-  instrument, music source and practice mode or library song.
+- Instrument & source contains all former general-setup controls as a fixed
+  section at the top of the shared settings-sections scroll container. Its
+  header summarizes the active instrument, music source and practice mode or
+  library song. Expand/collapse-all acts only on the sections below it.
 - Shared settings restoration, ranges, conditional visibility and summaries.
 - Generated exercises rendered by the existing generator and notation pipeline.
 - Musical settings regenerate music. ResizeObserver reflows the score when the
@@ -279,6 +279,16 @@ horizontal overflow or page exceptions. Desktop paper measured 884x681px
 open and 1418x681px closed; mobile paper stayed 374x604px. Screenshots were
 inspected in C:\temp, not added to screenshots/. npm.cmd test --silent passed
 39/39, npm.cmd run lint --silent passed, and git diff --check passed.
+
+January 1 fixed Instrument & source section: Its styled header and live
+summary remain, but the setup controls stay visible and do not participate in
+Expand/Collapse All or saved accordion state. Isolated Chrome confirmed the
+content stayed visible after toggling all other sections at 1440x900 and
+390x844, with no page exceptions or horizontal overflow. Desktop paper measured
+884x681px with Settings open and 1418x681px closed; mobile paper stayed
+374x604px in both states. Screenshots were inspected in C:\temp, not added to
+screenshots/. npm.cmd test --silent passed 39/39, npm.cmd run lint --silent
+passed, and git diff --check passed.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.

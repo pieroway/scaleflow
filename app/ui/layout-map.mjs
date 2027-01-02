@@ -44,7 +44,7 @@ hints.addEventListener('change', () => {
 selectLevel('Beginner');
 const v = id => $(id).value;
 const ranges = createRanges({ $, v, guitar: () => Object.hasOwn(guitarNames, v('inst')), grandStaff: () => v('clef') === 'grand' });
-const headers = [...fields.querySelectorAll('.sectionHeader')];
+const headers = [...fields.querySelectorAll('button.sectionHeader')];
 const api = { $, session, ...hintNodes, ...ranges };
 Object.assign(api, createControls(api), createLevels(api));
 Object.assign(api, createPractice(api));
@@ -118,7 +118,7 @@ refreshSetup();
 $('backgroundFade').dispatchEvent(new Event('input'));
 document.addEventListener('change', () => { refreshState(); storage.saveSettings(); });
 document.addEventListener('click', event => {
-    if (event.target.closest('#settingsLevels,.sectionHeader,#sectionToggle,#slower,#faster')) {
+    if (event.target.closest('#settingsLevels,button.sectionHeader,#sectionToggle,#slower,#faster')) {
         session.settingsLevel = fields.dataset.level;
         refreshState();
         storage.saveSettings();
@@ -318,7 +318,8 @@ function previewSections(fields, toggle) {
         fade.setAttribute('aria-valuetext', percent);
         fields.ownerDocument.documentElement.style.setProperty('--background-fade', percent);
     });
-    const headers = [...fields.querySelectorAll('.sectionHeader')];
+    // Only buttons participate in section toggling; Instrument & source stays visible.
+    const headers = [...fields.querySelectorAll('button.sectionHeader')];
     const visible = () => headers.filter(button => !button.closest('section').hidden);
     const expanded = button => button.getAttribute('aria-expanded') === 'true';
     function updateToggle() {

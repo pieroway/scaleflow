@@ -46,10 +46,10 @@ uses Grid for the practice area, divider and approximately 37% settings panel.
 The settings panel occupies space beside both toolbar and score.
 The header spans the entire application width.
 
-The Instrument & source accordion contains the shared setup controls in the
-settings-sections scroll container. Its general-setup ID stays stable for setup
-visibility logic, and it shares accordion toggling and persistence with the other
-sections.
+The Instrument & source section contains the shared setup controls at the top
+of the settings-sections scroll container. Its general-setup ID stays stable for
+setup visibility logic. It shares the section appearance and live summary but
+remains visible when the other sections collapse.
 
 ## Shared modules
 

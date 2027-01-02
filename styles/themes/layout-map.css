@@ -107,6 +107,7 @@
 #settings-sections h3{margin:0}
 .sectionHeader{display:flex;width:100%;align-items:center;gap:10px;padding:9px;border:0;text-align:left;font:650 14px system-ui;color:inherit;background:#f8f9fc;cursor:pointer}
 .sectionHeader[aria-expanded=true],.sectionHeader:hover{background:#e8ebff}
+#sectionInstrument{padding-left:26px;background:#e8ebff;cursor:default}
 .sectionHeader .chevron{order:-1;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}
 .sectionHeader[aria-expanded=true] .chevron{transform:rotate(45deg)}
 .sectionHeader small{display:block;font:400 12px system-ui;color:#475569}
