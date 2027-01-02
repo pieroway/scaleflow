@@ -77,7 +77,7 @@ function refreshState() {
     api.syncMixedOptions();
     visibility.refreshControls();
     $('summaryTheme').textContent = $('theme').selectedOptions[0].textContent;
-    $('shufflePreview').disabled = true;
+    $('shufflePreview').disabled = !api.shuffleMode() || v('musicSource') !== 'generated' || session.running || !!session.countIn;
     $('rhythmmsg').textContent = session.M + ' beats / bar';
     for (const id of ['chance', 'vol', 'sync']) {
         $(id + 'val').textContent = v(id) + (id === 'sync' ? ' ms' : '%');
@@ -104,6 +104,7 @@ const storage = createStorage(session, {
     writeStorage: (key, value) => localStorage.setItem(key + '.layout', value),
 });
 storage.restorePreferences();
+api.savePreferences = () => storage.saveSettings();
 const { applyTheme } = createTheme({ $, savePreferences: () => storage.saveSettings() });
 applyTheme();
 refreshSetup();

@@ -30,7 +30,7 @@ export function connectLayoutScore(api) {
         const next = JSON.stringify(settings);
         if (signature !== next) {
             api.onScoreReset?.();
-            session.generator = createGenerator(settings, { needsScrollHold: () => false });
+            session.generator = createGenerator(settings, { needsScrollHold: api.needsScrollHold });
             session.events = session.generator.events;
             session.bars.clear();
             session.active = -1;
@@ -42,6 +42,7 @@ export function connectLayoutScore(api) {
         }
         $('score').setAttribute('aria-label', 'Generated sheet music');
         api.draw(true);
+        api.onScoreReflow?.();
         api.updatePlaybackStatus?.();
     }
     const observer = new ResizeObserver(render);

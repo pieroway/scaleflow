@@ -64,9 +64,10 @@ layout-score.mjs composes the existing generator and renderer with the live sess
 position. layout-playback.mjs connects the existing timeline, scheduler, audio and
 transport to that session. A new musical settings signature resets playback before
 regeneration; a viewport reflow retains the score and transport position. The
-standalone currently follows visible notes with a small adapter. Original smart
-scroll, shuffle animation and scroll hold behavior remain in the display modules
-and need explicit integration before claiming display parity.
+standalone calls createDisplayModes() for vertical follow, shuffle animation,
+viewport windowing and generated scroll holds. Its horizontal note follow remains
+a small entry-point adapter. The shared viewport requests bar seeks through the
+standalone transport so only the transport changes musical time.
 
 ## State and storage
 

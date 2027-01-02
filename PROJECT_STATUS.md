@@ -1,20 +1,13 @@
 # Project status
 
-Updated January 1, 2027. Workspace is C:\github\scaleflow on Windows/PowerShell.
+Updated January 1, 2027. Workspace is C:\github\clefstride.com on Windows/PowerShell.
 
 ## Repository rename
 
-The user renamed the GitHub repository to pieroway/clefstride.com. Its repository
-ID is unchanged. The local origin URL is now
-https://github.com/pieroway/clefstride.com.git, and ls-remote verified the feature
-branch at aa08cdc. The local folder is still C:\github\scaleflow. Renaming it to
-C:\github\clefstride.com failed while VS Code was open, then failed with Access
-denied after VS Code closed and the port 8000 Python server was stopped. The
-directory permissions allow modification, so the active agent session may hold
-the remaining handle. The server remains stopped. After this session exits,
-rename the folder from C:\github and reopen it at the new path. Preserve the
-untracked copy and screenshots. The application package name need not change for
-this repository rename.
+The GitHub repository is pieroway/clefstride.com, and the local folder has been
+renamed to C:\github\clefstride.com. Origin tracks the feature branch at aa08cdc.
+Local handoff commits 4067235 and 680909f remain ahead of origin. The application
+package name need not change for the repository rename.
 
 ## Goal and branch
 
@@ -58,8 +51,8 @@ reference, not the current implementation.
 Phase 1 checkpoint is complete. Phase 2 standalone structure is complete.
 Phase 3 settings integration and targeted verification are complete, with the
 limitations below. Phase 4 generated score rendering is connected. Phase 5
-generated-exercise playback has a first working integration; advanced display
-follow and full regression verification are still pending.
+generated-exercise playback and shared vertical display follow are connected;
+longer playback and full regression verification are still pending.
 
 The standalone page has one DOM, its own stylesheet and entry module. It has no
 iframe, hidden original application, or runtime copying of controls from index.html.
@@ -88,6 +81,10 @@ Implemented features include
   transport. Start, count-in, pause, resume, live tempo, metronome scheduling and
   score highlighting are connected. Changing musical settings cancels the prior
   transport and starts a fresh generated exercise. Resize keeps the current music.
+- The standalone now uses shared display modules for vertical viewport windowing,
+  continuous follow, smart scroll, shuffle animation, scroll holds and user scroll
+  seeking. Shuffle preview restores its origin on Start. Page and horizontal modes
+  continue using the renderer and a small horizontal note-follow adapter.
 
 ## Important files
 
@@ -122,10 +119,13 @@ Browser tests changed isolated settings, so their current values may differ from
 - Repeat, Save/Load, Help, New Session and Report a bug remain disabled where
   their real integrations are pending. Previous fake playback/dialog behavior
   was removed in Phase 2.
-- The score adapter uses live measure() but still has no repeat marks or scroll
-  hold injection. Basic note follow is connected; original smart scroll, shuffle
-  animation and user scroll seeking are not. Playback across all display modes
-  needs longer visual and audio verification before claiming parity.
+- Repeat marks remain absent because Repeat is not integrated. The shared scroll
+  hold callback is now passed into generated exercise creation, but regeneration
+  occurs only when musical settings change. Switching display modes retains the
+  current music, so already generated bars keep their existing note/rest plan.
+  Playback across all display modes needs longer visual and audio verification.
+- Horizontal score follow remains a standalone adapter. Full display navigation
+  parity, including page browsing and touch-specific interactions, is pending.
 - Song library and saved passage rendering are pending. Choosing a nongenerated
   source clears the SVG. The explanation is only in its accessible label today,
   which should be made visibly understandable before release.
@@ -174,18 +174,30 @@ Use non-headless Chrome when possible. Close update dialogs before screenshots.
 Force a painted frame before measuring after emulated resize; earlier CDP
 measurements sometimes preceded ResizeObserver/paint.
 
+January 1 shared display integration: npm.cmd test --silent passed 39/39, lint
+passed, and git diff --check passed. An isolated Chrome session on port 9350
+rendered and played generated piano notes in page, continuous, shuffle and
+horizontal modes with zero page exceptions. At 1036x905 CSS pixels, Settings open
+gave a 607x686px paper and 381x842px drawer; closed paper was 1014x686px. At
+390x844, the open layout gave a 374x429px paper and 384x456px drawer; the closed
+paper remained 374x429px. Both sizes had no horizontal document overflow.
+Screenshots were inspected from the temporary profile and were not added to
+screenshots/. At 1440x900, a paused shuffle preview advanced scrollTop from
+5903 to 6009px, and Start restored it to 5903px before count-in. A real backward
+wheel gesture while playing sought from measure 84 to measure 57 with no page
+exception. These are targeted browser checks, not an audio listening test.
+
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.
 
 ## Recommended continuation
 
 1. Inspect git status and these files before editing. Keep existing work.
-2. Integrate the existing display viewport/follow modules with standalone playback.
-   Replace the current basic note follow with tested page, continuous, shuffle and
-   horizontal behavior, including scroll holds where appropriate.
-3. Complete longer playback checks for generated piano and guitar notes/chords,
+2. Complete longer playback checks for generated piano and guitar notes/chords,
    metronome, pause/resume, tempo changes and resizing in every display mode on
    desktop/mobile. Verify audible sampled and synthesized playback manually.
+3. Complete remaining display navigation parity, including page browsing,
+   touch-specific interactions and more extensive scroll-hold verification.
 4. Integrate Repeat, passage save/load and song library using existing modules.
 5. Integrate Help, bug reporting, release history, offline installation and caching.
 6. Refine responsive layouts and remaining settings/theme behavior.
