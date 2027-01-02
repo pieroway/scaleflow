@@ -16,17 +16,15 @@ and regression checks succeed.
 - The earlier phase 1 checkpoint is b71761c.
 - That checkpoint preserves the full earlier iframe experiment, including its
   simulated controls and renderer integration.
-- The standalone/settings/rendering/playback work is committed locally. Push of
-  09aaaeb to origin/feature/professional-desktop-layout was rejected by automatic
-  approval review because that external remote and payload need specific approval.
+- The standalone/settings/rendering/playback work was committed as 09aaaeb and
+  pushed with handoff commit aa08cdc to origin/feature/professional-desktop-layout
+  after the user specifically approved those two commits.
 - The user authorizes local commits for each major change after testing it.
-  Stage only files belonging to that tested change. The user requested a push
-  before further implementation work, but the automatic approval review blocked
-  it. Do not retry the push without specific approval for the remote and payload.
-  Do not merge without the user's approval.
-- Preserve untracked files, including screenshots/, ScaleFlow-Layout-Map - Copy.html,
-  and endofsessionprompt. The latter two were noticed during this handoff and have
-  not been inspected or changed.
+  Stage only files belonging to that tested change. Do not push further commits
+  or merge without the user's approval.
+- Preserve untracked screenshots/ and ScaleFlow-Layout-Map - Copy.html; neither
+  belongs to the current implementation commit. endofsessionprompt is now tracked
+  and contains only the session restart instructions.
 
 ## Run and compare
 
