@@ -25,8 +25,9 @@
 #grip.is-ready::before,#grip.is-dragging::before,#grip:focus-visible::before{background:#94a3b8}
 #grip.is-ready,#grip.is-dragging{cursor:col-resize}
 #grip:focus-visible{outline:2px solid #3045d9;outline-offset:-2px}
-.grip-dots{position:relative;display:grid;gap:5px;justify-items:center;pointer-events:none}
-.grip-dots i{width:2px;height:2px;border-radius:50%;background:#64748b}
+.grip-dots{position:relative;display:grid;gap:2px;justify-items:center;pointer-events:none}
+.grip-dots i{width:2px;height:2px;border-radius:50%;background:#aeb8c7}
+#grip.is-ready .grip-dots i,#grip.is-dragging .grip-dots i{background:#f8fafc}
 .drawerTitle{--cell-color:#fca5a5}#settings-level{--cell-color:#c4b5fd}#general-setup{--cell-color:#a5f3fc}#settings-sections{--cell-color:#f5d0fe}#settings-footer{--cell-color:#bef264}
 #app-workspace.settings-closed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 #app-workspace.settings-closed #drawer,#app-workspace.settings-closed #grip{display:none}

@@ -69,8 +69,9 @@ Implemented features include
 - Metadata has 20px left padding. Branding is left-aligned. Offline label is centered.
 - Start button is approximately 100 by 30px at desktop size.
 - Drawer open/close and pointer/keyboard resizing. The settings divider matches
-  the 3px white grid gaps across its full width, has three 2px grip dots, and
-  turns gray after half a second of mouse hover before dragging is enabled.
+  the 3px white grid gaps across its full width and has three light-gray 2px
+  grip dots with 2px spacing. The bar turns gray after half a second of mouse
+  hover before dragging is enabled.
   Its 20px hit area does not widen the grid; touch and arrow-key resizing remain
   immediate.
 - Beginner/Intermediate/Expert levels, per-level Hints, accordion toggles,
@@ -212,6 +213,12 @@ seconds. The open paper was 884x681px; closed paper was 1418x681px. At
 390x844 the paper remained 374x429px with Settings open or closed, and the
 open drawer was 384px wide. No horizontal overflow was found. A close-up
 screenshot was inspected but not saved to screenshots/.
+
+January 1 grip-dot refinement: Chrome at 1440x900 measured 2px dots with 2px
+spacing and an unhovered color of rgb(174, 184, 199). The dots turn near-white
+against the gray active bar and the 3px divider track remains unchanged.
+Settings open and closed at desktop and 390x844 mobile widths had no horizontal
+overflow. A close-up of the unhovered grip was inspected but not saved.
 
 screenshots/ contains historical iterations and phase2-* images. Phase 2 images
 show an empty viewport intentionally. They do not show the latest live renderer.
