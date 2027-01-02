@@ -5,9 +5,8 @@ Updated January 1, 2027. Workspace is C:\github\clefstride.com on Windows/PowerS
 ## Repository rename
 
 The GitHub repository is pieroway/clefstride.com, and the local folder has been
-renamed to C:\github\clefstride.com. Origin tracks the feature branch at aa08cdc.
-Local handoff commits 4067235 and 680909f remain ahead of origin. The application
-package name need not change for the repository rename.
+renamed to C:\github\clefstride.com. Origin tracks the active feature branch.
+The application package name need not change for the repository rename.
 
 ## Goal and branch
 
@@ -19,13 +18,15 @@ and regression checks succeed.
 
 - Active branch is feature/professional-desktop-layout.
 - main and last-known origin/main are at 39c4e61, “Fix cached release asset version”.
-- Latest ClefStride implementation commit is 09aaaeb, “Integrate standalone ClefStride layout, settings, score and playback”.
+- Latest ClefStride implementation commit is 08f3add, “Tighten and lighten settings grip dots”.
 - The earlier phase 1 checkpoint is b71761c.
 - That checkpoint preserves the full earlier iframe experiment, including its
   simulated controls and renderer integration.
 - The standalone/settings/rendering/playback work was committed as 09aaaeb and
   pushed with handoff commit aa08cdc to origin/feature/professional-desktop-layout
   after the user specifically approved those two commits.
+- On January 1, the user authorized pushing all six newer local commits, ending
+  at 08f3add, to origin/feature/professional-desktop-layout. The push succeeded.
 - The user authorizes local commits for each major change after testing it.
   Stage only files belonging to that tested change. Do not push further commits
   or merge without the user's approval.
